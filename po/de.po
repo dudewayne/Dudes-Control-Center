@@ -58,6 +58,9 @@ msgstr "Socket konnte nicht erstellt werden: %s"
 msgid "Failed to connect to daemon: %s"
 msgstr "Verbindung zum Daemon fehlgeschlagen: %s"
 
+msgid "Overview"
+msgstr "Übersicht"
+
 msgid "Fan Profiles"
 msgstr "Lüfterprofile"
 
@@ -1240,8 +1243,8 @@ msgid "Keyboard backlight"
 msgstr "Tastaturbeleuchtung"
 
 #, no-c-format
-msgid "Fan daemon, Status and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
-msgstr "Lüfter-Daemon, Tabs Status und Lüfterprofile, Lüfterprofile im Tray-Menü. Ausgeschaltet laufen die Lüfter bis zum nächsten Neustart mit 100%; danach steuert sie die Firmware des Laptops."
+msgid "Fan daemon, Overview and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
+msgstr "Lüfter-Daemon, Tabs Übersicht und Lüfterprofile, Lüfterprofile im Tray-Menü. Ausgeschaltet laufen die Lüfter bis zum nächsten Neustart mit 100%; danach steuert sie die Firmware des Laptops."
 
 msgid "CPU daemon and hard-limit timer, CPU Profiles tab, CPU profiles in the tray menu. Governor and frequencies stay as they were last set."
 msgstr "CPU-Daemon und Hardlimit-Timer, Tab CPU-Profile, CPU-Profile im Tray-Menü. Governor und Frequenzen bleiben wie zuletzt eingestellt."

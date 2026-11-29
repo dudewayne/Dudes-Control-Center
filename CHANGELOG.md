@@ -6,6 +6,11 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ## [Unreleased]
 
+## [1.49.1] - 2026-11-29
+
+### Changed
+- The **Status** tab is now called **Overview**: it shows far more than status values (GPU, power, battery, active profiles, per-core frequencies, system information). Renamed everywhere: the tab label and the texts that mention it, the translations (Übersicht, Resumen, 概要, 개요), the source file (`src/gui/gui-overview.c`) and its functions, the screenshot (`docs/screenshots/overview.png`), README, man pages and the issue template. Other meanings of "status" (the daemons' `STATUS` command, the status bar, the daemon status lines on the other tabs) stay. Older entries below keep the old name.
+
 ## [1.49.0] - 2026-11-28
 
 ### Changed
@@ -1158,7 +1163,8 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 - Unix socket IPC between GUI and daemon
 - Watchdog timer and fail-safe mode in daemon
 
-[Unreleased]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.49.0...HEAD
+[Unreleased]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.49.1...HEAD
+[1.49.1]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.49.0...v1.49.1
 [1.49.0]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.48.2...v1.49.0
 [1.48.2]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.48.1...v1.48.2
 [1.48.1]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.48.0...v1.48.1

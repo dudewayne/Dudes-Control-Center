@@ -58,8 +58,8 @@ msgstr "No se pudo crear el socket: %s"
 msgid "Failed to connect to daemon: %s"
 msgstr "No se pudo conectar con el daemon: %s"
 
-msgid "Status"
-msgstr "Estado"
+msgid "Overview"
+msgstr "Resumen"
 
 msgid "Fan Profiles"
 msgstr "Perfiles de ventiladores"
@@ -1256,8 +1256,8 @@ msgid "Keyboard backlight"
 msgstr "Retroiluminación del teclado"
 
 #, no-c-format
-msgid "Fan daemon, Status and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
-msgstr "Daemon de ventiladores, pestañas Estado y Perfiles de ventiladores, perfiles de ventiladores en el menú de la bandeja. Desactivado, los ventiladores funcionan al 100% hasta el próximo reinicio; después los controla el firmware del portátil."
+msgid "Fan daemon, Overview and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
+msgstr "Daemon de ventiladores, pestañas Resumen y Perfiles de ventiladores, perfiles de ventiladores en el menú de la bandeja. Desactivado, los ventiladores funcionan al 100% hasta el próximo reinicio; después los controla el firmware del portátil."
 
 msgid "CPU daemon and hard-limit timer, CPU Profiles tab, CPU profiles in the tray menu. Governor and frequencies stay as they were last set."
 msgstr "Daemon de CPU y temporizador del límite máximo, pestaña Perfiles de CPU, perfiles de CPU en el menú de la bandeja. El governor y las frecuencias quedan como se ajustaron por última vez."

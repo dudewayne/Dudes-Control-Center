@@ -7,7 +7,7 @@ labels: hardware
 
 **Laptop model:**
 
-**What works / what does not** (fans, CPU profiles, keyboard backlight, GPU and sensors on the Status tab):
+**What works / what does not** (fans, CPU profiles, keyboard backlight, GPU and sensors on the Overview tab):
 
 **System report**
 Open the GUI's Help tab, click **System Report…**, read it, then **Copy** and paste it below.

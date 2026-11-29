@@ -58,8 +58,8 @@ msgstr "소켓을 만들지 못했습니다: %s"
 msgid "Failed to connect to daemon: %s"
 msgstr "데몬에 연결하지 못했습니다: %s"
 
-msgid "Status"
-msgstr "상태"
+msgid "Overview"
+msgstr "개요"
 
 msgid "Fan Profiles"
 msgstr "팬 프로필"
@@ -1275,8 +1275,8 @@ msgid "Keyboard backlight"
 msgstr "키보드 백라이트"
 
 #, no-c-format
-msgid "Fan daemon, Status and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
-msgstr "팬 데몬, 상태 및 팬 프로필 탭, 트레이 메뉴의 팬 프로필. 끄면 다음 재부팅까지 팬이 100%로 동작하고, 이후에는 노트북 펌웨어가 제어합니다."
+msgid "Fan daemon, Overview and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
+msgstr "팬 데몬, 개요 및 팬 프로필 탭, 트레이 메뉴의 팬 프로필. 끄면 다음 재부팅까지 팬이 100%로 동작하고, 이후에는 노트북 펌웨어가 제어합니다."
 
 msgid "CPU daemon and hard-limit timer, CPU Profiles tab, CPU profiles in the tray menu. Governor and frequencies stay as they were last set."
 msgstr "CPU 데몬과 최대 한도 타이머, CPU 프로필 탭, 트레이 메뉴의 CPU 프로필. 거버너와 주파수는 마지막 설정 그대로 유지됩니다."

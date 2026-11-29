@@ -58,8 +58,8 @@ msgstr "ソケットを作成できませんでした: %s"
 msgid "Failed to connect to daemon: %s"
 msgstr "デーモンに接続できませんでした: %s"
 
-msgid "Status"
-msgstr "状態"
+msgid "Overview"
+msgstr "概要"
 
 msgid "Fan Profiles"
 msgstr "ファンプロファイル"
@@ -1272,8 +1272,8 @@ msgid "Keyboard backlight"
 msgstr "キーボードバックライト"
 
 #, no-c-format
-msgid "Fan daemon, Status and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
-msgstr "ファンデーモン、状態タブとファンプロファイルタブ、トレイメニューのファンプロファイル。オフにすると次の再起動までファンは 100% で回り、その後はノートパソコンのファームウェアが制御します。"
+msgid "Fan daemon, Overview and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at 100% until the next reboot; after it the laptop's firmware controls them."
+msgstr "ファンデーモン、概要タブとファンプロファイルタブ、トレイメニューのファンプロファイル。オフにすると次の再起動までファンは 100% で回り、その後はノートパソコンのファームウェアが制御します。"
 
 msgid "CPU daemon and hard-limit timer, CPU Profiles tab, CPU profiles in the tray menu. Governor and frequencies stay as they were last set."
 msgstr "CPU デーモンと上限タイマー、CPU プロファイルタブ、トレイメニューの CPU プロファイル。ガバナーと周波数は最後の設定のままです。"

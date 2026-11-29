@@ -265,9 +265,9 @@ typedef struct {
     GtkWidget *window;
     GtkWidget *notebook;
 
-    /* Page 1: Status & Manual Control widgets */
+    /* Page 1: Overview & Manual Control widgets */
     GtkWidget *cpu_temp_label;
-    /* Status tab (1.37.0): power, GPU, battery, NVMe */
+    /* Overview tab (Status before 1.49.1; 1.37.0): power, GPU, battery, NVMe */
     GtkWidget *pw_cpu_label, *pw_gpu_label, *pw_bat_label;
     GtkWidget *gpu_name_label, *gpu_clock_label, *gpu_load_label, *gpu_vram_label;
     GtkWidget *bat_charge_label, *bat_state_label, *bat_health_label;
@@ -443,7 +443,7 @@ typedef struct {
     guint kbd_refresh_timer_id;
     int kbd_active_profile_idx;
     int kbd_profiles_modified; /* Track unsaved changes */
-    /* Status tab: Active Profiles (1.30.0) */
+    /* Overview tab: Active Profiles (1.30.0) */
     GtkWidget *active_fan_label, *active_cpu_label, *active_mode_label, *active_kbd_label;
     /* Settings tab (1.27.0) */
     GtkWidget *page_widgets[10];       /* notebook page per PAGE_* */
@@ -548,10 +548,10 @@ static void on_rename_profile_clicked(GtkWidget *widget, gpointer user_data);
 
 /* Forward declarations for page creation */
 /* Notebook pages (keep in sync with create_main_window) */
-enum { PAGE_STATUS = 0, PAGE_FAN = 1, PAGE_CPU = 2, PAGE_KEYBOARD = 3, PAGE_SETTINGS = 4, PAGE_LOGS = 5, PAGE_HELP = 6,
+enum { PAGE_OVERVIEW = 0, PAGE_FAN = 1, PAGE_CPU = 2, PAGE_KEYBOARD = 3, PAGE_SETTINGS = 4, PAGE_LOGS = 5, PAGE_HELP = 6,
        PAGE_ABOUT = 7, PAGE_COUNT = 8 };
 
-static GtkWidget *create_status_page(AppData *app);
+static GtkWidget *create_overview_page(AppData *app);
 static GtkWidget *create_curve_editor_page(AppData *app);
 static GtkWidget *create_log_page(AppData *app);
 static GtkWidget *create_about_page(void);
@@ -655,7 +655,7 @@ static void on_settings_layout_changed(GtkComboBox *combo, gpointer user_data);
 static void on_settings_appearance_changed(GtkComboBox *combo, gpointer user_data);
 static gboolean refresh_timer_callback(gpointer user_data);
 static void on_tray_show_app(GtkMenuItem *menuitem, gpointer user_data);
-static void status_show_ec(AppData *app);
+static void overview_show_ec(AppData *app);
 static void settings_update_ec(AppData *app);
 static void settings_update_hw(AppData *app);
 static void label_set_changed(GtkWidget *l, const char *t);
@@ -1329,7 +1329,7 @@ static void on_notebook_page_switched(GtkNotebook *notebook, GtkWidget *page, gi
         update_profile_tab_for_manual_mode(app, app->in_manual_mode);
     }
 
-    /* Page 3 is the CPU Profiles tab (0-indexed: Status=0, Curve Editor=1, Profiles=2, CPU Profiles=3) */
+    /* Page 3 is the CPU Profiles tab (0-indexed: Overview=0, Curve Editor=1, Profiles=2, CPU Profiles=3) */
     if (page_num == PAGE_CPU) {
         char ts[32];
         get_timestamp(ts, sizeof(ts));
@@ -1354,7 +1354,7 @@ static void on_notebook_page_switched(GtkNotebook *notebook, GtkWidget *page, gi
         g_idle_add(populate_cpu_core_grid_idle, app);
     }
 
-    /* Page 4 is the Keyboard Backlight tab (0-indexed: Status=0, Curve Editor=1, Profiles=2, CPU Profiles=3, Keyboard=4) */
+    /* Page 4 is the Keyboard Backlight tab (0-indexed: Overview=0, Curve Editor=1, Profiles=2, CPU Profiles=3, Keyboard=4) */
     if (page_num == PAGE_KEYBOARD) {
         char ts[32];
         get_timestamp(ts, sizeof(ts));
@@ -1413,7 +1413,7 @@ static GtkWidget *create_clickable_link(const char *url) {
 #include "gui/gui-fan.c"
 #include "gui/gui-cpu.c"
 #include "gui/gui-keyboard.c"
-#include "gui/gui-status.c"
+#include "gui/gui-overview.c"
 #include "gui/gui-logs.c"
 #include "gui/gui-help.c"
 #include "gui/gui-settings.c"
@@ -1449,7 +1449,7 @@ static GtkWidget *create_main_window(AppData *app) {
     /* Create notebook with pages */
     app->notebook = gtk_notebook_new();
 
-    GtkWidget *page1 = create_status_page(app);
+    GtkWidget *page1 = create_overview_page(app);
     GtkWidget *page2 = create_curve_editor_page(app);
 GtkWidget *page4 = create_log_page(app);
     GtkWidget *cpu_page = create_cpu_page(app);
@@ -1466,7 +1466,7 @@ GtkWidget *page4 = create_log_page(app);
     gtk_container_add(GTK_CONTAINER(kbd_scrolled), kbd_page);
 
     GtkWidget *settings_page = create_settings_page(app);   /* pages scroll themselves (1.49.0) */
-    app->page_widgets[PAGE_STATUS] = page1;
+    app->page_widgets[PAGE_OVERVIEW] = page1;
     app->page_widgets[PAGE_FAN] = page2;
     app->page_widgets[PAGE_CPU] = cpu_scrolled;
     app->page_widgets[PAGE_KEYBOARD] = kbd_scrolled;
@@ -1474,7 +1474,7 @@ GtkWidget *page4 = create_log_page(app);
     app->page_widgets[PAGE_LOGS] = page4;
     app->page_widgets[PAGE_HELP] = help_page;
     app->page_widgets[PAGE_ABOUT] = page6;
-    gtk_notebook_append_page(GTK_NOTEBOOK(app->notebook), page1, gtk_label_new(_("Status")));
+    gtk_notebook_append_page(GTK_NOTEBOOK(app->notebook), page1, gtk_label_new(_("Overview")));   /* "Status" before 1.49.1 */
     gtk_notebook_append_page(GTK_NOTEBOOK(app->notebook), page2, gtk_label_new(_("Fan Profiles")));
     gtk_notebook_append_page(GTK_NOTEBOOK(app->notebook), cpu_scrolled, gtk_label_new(_("CPU Profiles")));
     gtk_notebook_append_page(GTK_NOTEBOOK(app->notebook), kbd_scrolled, gtk_label_new(_("Keyboard Backlight")));
@@ -1739,8 +1739,8 @@ static gboolean on_window_delete_event(GtkWidget *widget, GdkEvent *event, gpoin
 static gboolean refresh_timer_callback(gpointer user_data) {
     AppData *app = (AppData *)user_data;
     update_daemon_status_labels(app);
-    status_update_active_profiles(app);
-    status_update_local(app);   /* battery, NVMe (1.37.0) */
+    overview_update_active_profiles(app);
+    overview_update_local(app);   /* battery, NVMe (1.37.0) */
     char ts[32];
     get_timestamp(ts, sizeof(ts));
 

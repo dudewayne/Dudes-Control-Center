@@ -26,7 +26,7 @@ REPORT_HDR = src/dcc-report.h
 # The GUI (1.48.1): dcc-gui.c #includes one file per tab from src/gui/ (one
 # translation unit); listed in that order for xgettext
 GUI_PARTS = src/gui/gui-kbd-layout.c src/gui/gui-fan.c src/gui/gui-cpu.c src/gui/gui-keyboard.c \
-            src/gui/gui-status.c src/gui/gui-logs.c src/gui/gui-help.c src/gui/gui-settings.c \
+            src/gui/gui-overview.c src/gui/gui-logs.c src/gui/gui-help.c src/gui/gui-settings.c \
             src/gui/gui-tray.c src/gui/gui-appearance.c
 LOG_SRC = src/dcc-log.c
 LOG_HDR = src/dcc-log.h

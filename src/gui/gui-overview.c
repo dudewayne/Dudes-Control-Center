@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * gui-status.c
- * Status tab: temperatures, fans, GPU, power, battery, active profiles, system information.
+ * gui-overview.c
+ * Overview tab (called Status before 1.49.1): temperatures, fans, GPU, power, battery, active profiles, system information.
  * Part of dcc-gui.c, which #includes it: one translation unit, so the
  * static functions and AppData stay shared (split up in 1.48.1).
  */
@@ -14,9 +14,9 @@ typedef struct {
     double power;
     int clock, mem_clock, util, vram_used, vram_total;
     char pstate[8];
-} StatusGpu;
+} OverviewGpu;
 
-static void status_gpu_field(StatusGpu *g, const char *kv) {
+static void overview_gpu_field(OverviewGpu *g, const char *kv) {
     const char *v = strchr(kv, '=');
     if (!v) return;
     v++;
@@ -31,7 +31,7 @@ static void status_gpu_field(StatusGpu *g, const char *kv) {
     else if (!strncmp(kv, "PSTATE=", 7)) snprintf(g->pstate, sizeof g->pstate, "%s", v);
 }
 
-static void status_show_gpu(AppData *app, const StatusGpu *g) {
+static void overview_show_gpu(AppData *app, const OverviewGpu *g) {
     if (!app->gpu_name_label) return;
     char a[128], b[128], c[128], d[128], pw[64];
     a[0] = b[0] = c[0] = d[0] = '\0';
@@ -75,7 +75,7 @@ static void parse_status(AppData *app, const char *response) {
     int cpu_temp = 0, gpu_temp = 0, cpu_fan_rpm = 0, gpu_fan_rpm = 0;
     int auto_mode = 1, fan_duty = 0, emergency_auto = -1;
     int cpu_fan_duty = -1, gpu_fan_duty = -1;   /* EC duty per fan (daemons before 1.19.2: missing) */
-    StatusGpu gpu = { "", "", -1, -1, -1, -1, -1, -1, "" };   /* GPU_* (1.37.0) */
+    OverviewGpu gpu = { "", "", -1, -1, -1, -1, -1, -1, "" };   /* GPU_* (1.37.0) */
 
     char *token = strtok(buffer, "\n");
     while (token != NULL) {
@@ -99,7 +99,7 @@ static void parse_status(AppData *app, const char *response) {
         } else if (strncmp(token, "EMERGENCY_AUTO=", 15) == 0) {
             emergency_auto = atoi(token + 15);
         } else if (strncmp(token, "GPU_", 4) == 0) {
-            status_gpu_field(&gpu, token + 4);
+            overview_gpu_field(&gpu, token + 4);
         } else if (strncmp(token, "EC_ACCESS=", 10) == 0) {
             g_strlcpy(app->ec_access, token + 10, sizeof app->ec_access);
             app->ec_reason[0] = '\0';
@@ -121,12 +121,12 @@ static void parse_status(AppData *app, const char *response) {
 
     gtk_label_set_text(GTK_LABEL(app->cpu_temp_label), cpu_text);
     gtk_label_set_text(GTK_LABEL(app->gpu_temp_label), gpu_text);
-    if (strcmp(app->ec_access, "none")) {           /* without EC access: "--" (status_show_ec) */
+    if (strcmp(app->ec_access, "none")) {           /* without EC access: "--" (overview_show_ec) */
         label_set_changed(app->cpu_fan_rpm_label, cpu_rpm_text);
         label_set_changed(app->gpu_fan_rpm_label, gpu_rpm_text);
     }
-    status_show_gpu(app, &gpu);
-    status_show_ec(app);
+    overview_show_gpu(app, &gpu);
+    overview_show_ec(app);
 
     /* Sync manual mode switch state with daemon */
     if (app->manual_mode_switch != NULL && gtk_widget_get_realized(app->manual_mode_switch)) {
@@ -186,10 +186,10 @@ static void parse_status(AppData *app, const char *response) {
     }
 }
 
-/* Create Page 1: Status & Manual Control */
+/* Create Page 1: Overview & Manual Control */
 static void drive_label(const char *dev, char *out, size_t size);   /* System section (1.39.0) */
 
-/* --- Status tab: battery and NVMe drives (1.37.0), read from sysfs --- */
+/* --- Overview tab: battery and NVMe drives (1.37.0), read from sysfs --- */
 #ifndef DCC_POWER_SUPPLY_DIR
 #define DCC_POWER_SUPPLY_DIR "/sys/class/power_supply"
 #endif
@@ -206,7 +206,7 @@ typedef struct {
     double hours;                /* to empty or to full (-1 unknown) */
     int health;                  /* full charge in % of the design (-1 unknown) */
     int cycles;                  /* (-1 unknown) */
-} StatusBattery;
+} OverviewBattery;
 
 static long ps_read(const char *dir, const char *attr) {
     char p[512], buf[64];
@@ -231,7 +231,7 @@ static void ps_read_str(const char *dir, const char *attr, char *out, size_t siz
 
 /* Battery values from <base>/<supply>: charge_* (uAh) with current/voltage,
  * or energy_* (uWh) with power_now - batteries report one or the other */
-static void status_battery_read(const char *base, StatusBattery *b) {
+static void overview_battery_read(const char *base, OverviewBattery *b) {
     memset(b, 0, sizeof *b);
     b->on_ac = -1; b->capacity = -1; b->power_w = -1; b->hours = -1; b->health = -1; b->cycles = -1;
     DIR *d = opendir(base);
@@ -283,8 +283,8 @@ static void fmt_hours(double h, char *out, size_t size) {
     snprintf(out, size, "%d:%02d h", m / 60, m % 60);
 }
 
-/* The three battery lines of the Status tab */
-static void status_battery_texts(const StatusBattery *b, char *charge, char *state, char *health, size_t size) {
+/* The three battery lines of the Overview tab */
+static void overview_battery_texts(const OverviewBattery *b, char *charge, char *state, char *health, size_t size) {
     if (!b->present) {
         snprintf(charge, size, "%s", _("No battery"));
         state[0] = health[0] = '\0';
@@ -322,7 +322,7 @@ static int nvme_line_cmp(const void *a, const void *b) {
 }
 
 /* "SSD 1: 36°C" per NVMe drive (1.39.0: numbered like the System section), newline separated */
-static void status_nvme_text(const char *base, char *out, size_t size) {
+static void overview_nvme_text(const char *base, char *out, size_t size) {
     out[0] = '\0';
     DIR *d = opendir(base);
     if (!d) return;
@@ -359,12 +359,12 @@ static void status_nvme_text(const char *base, char *out, size_t size) {
     }
 }
 
-static void status_update_local(AppData *app) {
+static void overview_update_local(AppData *app) {
     if (!app->bat_charge_label) return;
-    StatusBattery b;
+    OverviewBattery b;
     char c[128], st[128], h[128];
-    status_battery_read(DCC_POWER_SUPPLY_DIR, &b);
-    status_battery_texts(&b, c, st, h, sizeof c);
+    overview_battery_read(DCC_POWER_SUPPLY_DIR, &b);
+    overview_battery_texts(&b, c, st, h, sizeof c);
     gtk_label_set_text(GTK_LABEL(app->bat_charge_label), c);
     gtk_label_set_text(GTK_LABEL(app->bat_state_label), st);
     gtk_label_set_text(GTK_LABEL(app->bat_health_label), h);
@@ -376,13 +376,13 @@ static void status_update_local(AppData *app) {
         snprintf(c, sizeof c, "%s", _("Laptop: on AC power"));
     gtk_label_set_text(GTK_LABEL(app->pw_bat_label), c);
     char nv[512];
-    status_nvme_text(DCC_GUI_HWMON_DIR, nv, sizeof nv);
+    overview_nvme_text(DCC_GUI_HWMON_DIR, nv, sizeof nv);
     gtk_label_set_text(GTK_LABEL(app->nvme_box), nv);
     gtk_widget_set_visible(app->nvme_box, nv[0] != '\0');
 }
 
 /* frame with a vertical box of left-aligned labels */
-static GtkWidget *status_frame(const char *title, GtkWidget **box_out) {
+static GtkWidget *overview_frame(const char *title, GtkWidget **box_out) {
     GtkWidget *frame = gtk_frame_new(title);
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width(GTK_CONTAINER(box), 15);
@@ -391,7 +391,7 @@ static GtkWidget *status_frame(const char *title, GtkWidget **box_out) {
     return frame;
 }
 
-static GtkWidget *status_label(GtkWidget *box, const char *text) {
+static GtkWidget *overview_label(GtkWidget *box, const char *text) {
     GtkWidget *l = gtk_label_new(text);
     gtk_widget_set_halign(l, GTK_ALIGN_START);
     gtk_label_set_xalign(GTK_LABEL(l), 0.0f);
@@ -400,7 +400,7 @@ static GtkWidget *status_label(GtkWidget *box, const char *text) {
     return l;
 }
 
-/* --- Status tab: System section (1.39.0), read once at start ---
+/* --- Overview tab: System section (1.39.0), read once at start ---
  * Everything here is readable without root. RAM type/speed and the serial
  * number would need root and are left out; so is the host name (it would
  * end up in screenshots). */
@@ -619,7 +619,7 @@ static const SysInfo *sysinfo(void) {
 }
 
 /* label: value rows (Active Profiles, System) */
-static GtkWidget *status_grid(GtkWidget *frame) {
+static GtkWidget *overview_grid(GtkWidget *frame) {
     GtkWidget *grid = gtk_grid_new();
     gtk_container_set_border_width(GTK_CONTAINER(grid), 10);
     gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
@@ -628,7 +628,7 @@ static GtkWidget *status_grid(GtkWidget *frame) {
     return grid;
 }
 
-static GtkWidget *status_grid_row(GtkWidget *grid, int r, const char *name, const char *value) {
+static GtkWidget *overview_grid_row(GtkWidget *grid, int r, const char *name, const char *value) {
     GtkWidget *n = gtk_label_new(name);
     gtk_label_set_xalign(GTK_LABEL(n), 0.0f);
     gtk_label_set_yalign(GTK_LABEL(n), 0.0f);
@@ -641,7 +641,7 @@ static GtkWidget *status_grid_row(GtkWidget *grid, int r, const char *name, cons
     return v;
 }
 
-static GtkWidget *create_status_page(AppData *app) {
+static GtkWidget *create_overview_page(AppData *app) {
     GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width(GTK_CONTAINER(vbox), 20);
     /* Layout (1.39.0): three columns of two sections each, then the per-core
@@ -658,17 +658,17 @@ static GtkWidget *create_status_page(AppData *app) {
     GtkWidget *box, *f;
 
     /* Column 1: Temperatures, Fan Speed with the manual control */
-    f = status_frame(_("Temperatures"), &box);
-    app->cpu_temp_label = status_label(box, _("CPU: --°C"));
-    app->gpu_temp_label = status_label(box, _("GPU: --°C"));
-    app->nvme_box = status_label(box, "");   /* "SSD n: ..°C" */
+    f = overview_frame(_("Temperatures"), &box);
+    app->cpu_temp_label = overview_label(box, _("CPU: --°C"));
+    app->gpu_temp_label = overview_label(box, _("GPU: --°C"));
+    app->nvme_box = overview_label(box, "");   /* "SSD n: ..°C" */
     gtk_widget_set_no_show_all(app->nvme_box, TRUE);
     gtk_box_pack_start(GTK_BOX(col[0]), f, FALSE, FALSE, 0);
 
-    f = status_frame(_("Fan Speed"), &box);
-    app->cpu_fan_rpm_label = status_label(box, _("CPU Fan: -- RPM (--%)"));
-    app->gpu_fan_rpm_label = status_label(box, _("GPU Fan: -- RPM (--%)"));
-    app->fan_ec_label = status_label(box, "");   /* no fan control / direct EC access (1.41.0) */
+    f = overview_frame(_("Fan Speed"), &box);
+    app->cpu_fan_rpm_label = overview_label(box, _("CPU Fan: -- RPM (--%)"));
+    app->gpu_fan_rpm_label = overview_label(box, _("GPU Fan: -- RPM (--%)"));
+    app->fan_ec_label = overview_label(box, "");   /* no fan control / direct EC access (1.41.0) */
     gtk_label_set_line_wrap(GTK_LABEL(app->fan_ec_label), TRUE);
     gtk_widget_set_no_show_all(app->fan_ec_label, TRUE);
     {   /* manual speed in one row (was its own section before 1.39.0) */
@@ -700,37 +700,37 @@ static GtkWidget *create_status_page(AppData *app) {
     gtk_box_pack_start(GTK_BOX(col[0]), f, TRUE, TRUE, 0);
 
     /* Column 2: GPU, Power */
-    f = status_frame(_("GPU"), &box);
-    app->gpu_name_label = status_label(box, "--");   /* state line: sleeping, no GPU */
+    f = overview_frame(_("GPU"), &box);
+    app->gpu_name_label = overview_label(box, "--");   /* state line: sleeping, no GPU */
     gtk_widget_set_no_show_all(app->gpu_name_label, TRUE);
     gtk_widget_show(app->gpu_name_label);
-    app->gpu_clock_label = status_label(box, "");
-    app->gpu_load_label = status_label(box, "");
-    app->gpu_vram_label = status_label(box, "");
+    app->gpu_clock_label = overview_label(box, "");
+    app->gpu_load_label = overview_label(box, "");
+    app->gpu_vram_label = overview_label(box, "");
     gtk_box_pack_start(GTK_BOX(col[1]), f, FALSE, FALSE, 0);
 
-    f = status_frame(_("Power"), &box);
-    app->pw_cpu_label = status_label(box, _("CPU: -- W"));
-    app->pw_gpu_label = status_label(box, _("GPU: -- W"));
-    app->pw_bat_label = status_label(box, "");
+    f = overview_frame(_("Power"), &box);
+    app->pw_cpu_label = overview_label(box, _("CPU: -- W"));
+    app->pw_gpu_label = overview_label(box, _("GPU: -- W"));
+    app->pw_bat_label = overview_label(box, "");
     gtk_box_pack_start(GTK_BOX(col[1]), f, TRUE, TRUE, 0);
 
     /* Column 3: Battery, Active Profiles */
-    f = status_frame(_("Battery"), &box);
-    app->bat_charge_label = status_label(box, "--");
-    app->bat_state_label = status_label(box, "");
-    app->bat_health_label = status_label(box, "");
+    f = overview_frame(_("Battery"), &box);
+    app->bat_charge_label = overview_label(box, "--");
+    app->bat_state_label = overview_label(box, "");
+    app->bat_health_label = overview_label(box, "");
     gtk_widget_set_no_show_all(app->bat_health_label, TRUE);
-    app->bat_limit_label = status_label(box, "");
+    app->bat_limit_label = overview_label(box, "");
     gtk_widget_set_no_show_all(app->bat_limit_label, TRUE);
     gtk_box_pack_start(GTK_BOX(col[2]), f, FALSE, FALSE, 0);
 
     f = gtk_frame_new(_("Active Profiles"));
     {
-        GtkWidget *grid = status_grid(f);
+        GtkWidget *grid = overview_grid(f);
         const char *names[4] = { _("Fan profile:"), _("CPU profile:"), _("Power mode:"), _("Keyboard profile:") };
         GtkWidget **vals[4] = { &app->active_fan_label, &app->active_cpu_label, &app->active_mode_label, &app->active_kbd_label };
-        for (int r = 0; r < 4; r++) *vals[r] = status_grid_row(grid, r, names[r], "--");
+        for (int r = 0; r < 4; r++) *vals[r] = overview_grid_row(grid, r, names[r], "--");
     }
     gtk_box_pack_start(GTK_BOX(col[2]), f, TRUE, TRUE, 0);
 
@@ -756,25 +756,25 @@ static GtkWidget *create_status_page(AppData *app) {
     {
         const SysInfo *si = sysinfo();
         GtkWidget *sf = gtk_frame_new(_("System"));
-        GtkWidget *grid = status_grid(sf);
+        GtkWidget *grid = overview_grid(sf);
         char cpu[160];
         cpu_ident_text(cpu_ident(), cpu, sizeof cpu);
         int r = 0;
-        if (si->model[0]) status_grid_row(grid, r++, _("Model:"), si->model);
-        if (si->bios[0]) status_grid_row(grid, r++, _("BIOS:"), si->bios);
-        status_grid_row(grid, r++, _("Processor:"), cpu);
-        if (si->gpus[0]) status_grid_row(grid, r++, _("Graphics:"), si->gpus);
-        if (si->ram[0]) status_grid_row(grid, r++, _("Memory:"), si->ram);
-        if (si->drives[0]) status_grid_row(grid, r++, _("Drives:"), si->drives);
-        if (si->os[0]) status_grid_row(grid, r++, _("Operating system:"), si->os);
-        if (si->kernel[0]) status_grid_row(grid, r++, _("Kernel:"), si->kernel);
+        if (si->model[0]) overview_grid_row(grid, r++, _("Model:"), si->model);
+        if (si->bios[0]) overview_grid_row(grid, r++, _("BIOS:"), si->bios);
+        overview_grid_row(grid, r++, _("Processor:"), cpu);
+        if (si->gpus[0]) overview_grid_row(grid, r++, _("Graphics:"), si->gpus);
+        if (si->ram[0]) overview_grid_row(grid, r++, _("Memory:"), si->ram);
+        if (si->drives[0]) overview_grid_row(grid, r++, _("Drives:"), si->drives);
+        if (si->os[0]) overview_grid_row(grid, r++, _("Operating system:"), si->os);
+        if (si->kernel[0]) overview_grid_row(grid, r++, _("Kernel:"), si->kernel);
         gtk_box_pack_start(GTK_BOX(row2), sf, TRUE, TRUE, 0);
     }
 
     return vbox;
 }
 
-static void status_show_ec(AppData *app) {
+static void overview_show_ec(AppData *app) {
     if (!app->fan_ec_label) return;
     gboolean none = !strcmp(app->ec_access, "none");
     if (none) {
@@ -804,8 +804,8 @@ static void status_show_ec(AppData *app) {
 }
 
 /* Refresh timer callback - fetch STATUS and update UI every 2 seconds */
-/* Status tab: the profiles in use right now (1.30.0) */
-static void status_set(GtkWidget *label, const char *text, int grey) {
+/* Overview tab: the profiles in use right now (1.30.0) */
+static void overview_set(GtkWidget *label, const char *text, int grey) {
     if (!label) return;
     if (grey) {
         gchar *m = g_markup_printf_escaped("<span foreground='#888888'>%s</span>", text);
@@ -816,26 +816,26 @@ static void status_set(GtkWidget *label, const char *text, int grey) {
     }
 }
 
-static void status_update_active_profiles(AppData *app) {
+static void overview_update_active_profiles(AppData *app) {
     if (!app->active_fan_label) return;
     char buf[256];
     /* fan */
-    if (dcc_component_disabled(COMP_FAN)) status_set(app->active_fan_label, _("Fan control switched off"), 1);
-    else if (!app->connected) status_set(app->active_fan_label, _("Fan daemon not connected"), 1);
+    if (dcc_component_disabled(COMP_FAN)) overview_set(app->active_fan_label, _("Fan control switched off"), 1);
+    else if (!app->connected) overview_set(app->active_fan_label, _("Fan daemon not connected"), 1);
     else {
         const char *name = (app->profile_names && app->active_profile_idx >= 0 && app->active_profile_idx < app->num_profiles)
                          ? app->profile_names[app->active_profile_idx] : "--";
         if (app->in_manual_mode) snprintf(buf, sizeof buf, _("%s (manual mode: %d%%)"), name, app->manual_current_speed);
         else snprintf(buf, sizeof buf, "%s", name);
-        status_set(app->active_fan_label, buf, 0);
+        overview_set(app->active_fan_label, buf, 0);
     }
     /* CPU profile and power mode */
     if (dcc_component_disabled(COMP_CPU)) {
-        status_set(app->active_cpu_label, _("CPU control switched off"), 1);
-        status_set(app->active_mode_label, _("CPU control switched off"), 1);
+        overview_set(app->active_cpu_label, _("CPU control switched off"), 1);
+        overview_set(app->active_mode_label, _("CPU control switched off"), 1);
     } else if (!app->cpu_connected) {
-        status_set(app->active_cpu_label, _("CPU daemon not connected"), 1);
-        status_set(app->active_mode_label, _("CPU daemon not connected"), 1);
+        overview_set(app->active_cpu_label, _("CPU daemon not connected"), 1);
+        overview_set(app->active_mode_label, _("CPU daemon not connected"), 1);
     } else {
         const char *cpu = "--";
         gchar *disp = NULL;
@@ -845,19 +845,19 @@ static void status_update_active_profiles(AppData *app) {
             gtk_tree_model_get(GTK_TREE_MODEL(app->cpu_custom_profile_store), &it, 0, &disp, -1);
             if (disp) cpu = cpu_profile_name_from_display(disp);
         }
-        status_set(app->active_cpu_label, cpu, 0);
+        overview_set(app->active_cpu_label, cpu, 0);
         g_free(disp);
         const char *mode = app->cpu_page_governor_label ? gtk_label_get_text(GTK_LABEL(app->cpu_page_governor_label)) : NULL;
         if (app->cpu_pp_current[0]) {          /* firmware power profile (1.43.0) */
             snprintf(buf, sizeof buf, _("%s (firmware: %s)"), mode && *mode ? mode : "--", app->cpu_pp_current);
-            status_set(app->active_mode_label, buf, 0);
+            overview_set(app->active_mode_label, buf, 0);
         } else {
-            status_set(app->active_mode_label, mode && *mode ? mode : "--", 0);
+            overview_set(app->active_mode_label, mode && *mode ? mode : "--", 0);
         }
     }
     /* keyboard: asked over an existing connection only (no reconnect here) */
-    if (dcc_component_disabled(COMP_KEYBOARD)) status_set(app->active_kbd_label, _("Keyboard backlight switched off"), 1);
-    else if (!app->kbd_connected || app->kbd_socket_fd < 0) status_set(app->active_kbd_label, _("Keyboard daemon not connected"), 1);
+    if (dcc_component_disabled(COMP_KEYBOARD)) overview_set(app->active_kbd_label, _("Keyboard backlight switched off"), 1);
+    else if (!app->kbd_connected || app->kbd_socket_fd < 0) overview_set(app->active_kbd_label, _("Keyboard daemon not connected"), 1);
     else {
         const char *r = send_keyboard_command_once(app, "LIST_PROFILES");
         const char *act = r ? strstr(r, "[*] ") : NULL;
@@ -865,9 +865,9 @@ static void status_update_active_profiles(AppData *app) {
             act += 4;
             size_t n = strcspn(act, "\n");
             snprintf(buf, sizeof buf, "%.*s", (int)MIN(n, sizeof buf - 1), act);
-            status_set(app->active_kbd_label, buf, 0);
+            overview_set(app->active_kbd_label, buf, 0);
         } else {
-            status_set(app->active_kbd_label, "--", 0);
+            overview_set(app->active_kbd_label, "--", 0);
         }
     }
 }

@@ -15,10 +15,10 @@
  * their flag exists, also not at boot or after an update.
  * ============================================================ */
 
-/* Tabs of switched-off components are hidden (Status shows fan data only) */
+/* Tabs of switched-off components are hidden (Overview shows fan data only) */
 static void settings_apply_visibility(AppData *app) {
     int hide[PAGE_COUNT] = { 0 };
-    hide[PAGE_STATUS] = hide[PAGE_FAN] = dcc_component_disabled(COMP_FAN);
+    hide[PAGE_OVERVIEW] = hide[PAGE_FAN] = dcc_component_disabled(COMP_FAN);
     hide[PAGE_CPU] = dcc_component_disabled(COMP_CPU);
     hide[PAGE_KEYBOARD] = dcc_component_disabled(COMP_KEYBOARD);
     for (int p = 0; p < PAGE_COUNT; p++) {
@@ -462,7 +462,7 @@ static gboolean on_settings_minimized_set(GtkSwitch *sw, gboolean state, gpointe
 /* ============================================================
  * Refresh interval (1.40.0): how often the GUI asks the daemons for
  * temperatures, fan speeds, CPU frequencies, power and GPU values. It used
- * to be fixed (fan/Status 2 s, CPU 5 s); now one setting for both timers,
+ * to be fixed (fan/Overview 2 s, CPU 5 s); now one setting for both timers,
  * stored as "refresh_interval" (seconds) in config.json.
  * ============================================================ */
 static const int refresh_choices[] = { 1, 2, 3, 5, 10 };
@@ -902,7 +902,7 @@ static GtkWidget *create_settings_page(AppData *app) {
     const char *titles[COMP_COUNT] = { _("Fan control"), _("CPU control"), _("Keyboard backlight") };
     const char *texts[COMP_COUNT] = {
         /* xgettext:no-c-format */
-        _("Fan daemon, Status and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at "
+        _("Fan daemon, Overview and Fan Profiles tabs, fan profiles in the tray menu. Switched off, the fans run at "
         "100% until the next reboot; after it the laptop's firmware controls them."),
         _("CPU daemon and hard-limit timer, CPU Profiles tab, CPU profiles in the tray menu. Governor and "
         "frequencies stay as they were last set."),

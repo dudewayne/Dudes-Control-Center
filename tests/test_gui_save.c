@@ -879,7 +879,7 @@ int main(int argc, char **argv) {
         static AppData ea;
         ea.socket_fd = ea.cpu_socket_fd = ea.kbd_socket_fd = -1;
         GtkWidget *ew = gtk_offscreen_window_new();
-        gtk_container_add(GTK_CONTAINER(ew), create_status_page(&ea));
+        gtk_container_add(GTK_CONTAINER(ew), create_overview_page(&ea));
         gtk_widget_show_all(ew);
         parse_status(&ea, "STATUS OK\nCPU_TEMP=48\nGPU_TEMP=0\nCPU_FAN_RPM=0\nGPU_FAN_RPM=0\nFAN_DUTY=50\nAUTO_MODE=1\n"
                           "EC_ACCESS=none\nEC_DIRECT=disabled\nEC_REASON=no dcc_fan module and direct EC access is not enabled\nGPU_STATE=none\n");
@@ -1086,7 +1086,7 @@ int main(int argc, char **argv) {
         printf("SKIP  O: no display\n");
     }
 
-    /* P: Status tab power, battery, NVMe, GPU (v1.37.0) */
+    /* P: Overview tab power, battery, NVMe, GPU (v1.37.0) */
     {
         g_mkdir_with_parents("ps/BAT0", 0755);
         g_mkdir_with_parents("ps/AC", 0755);
@@ -1101,10 +1101,10 @@ int main(int argc, char **argv) {
         g_file_set_contents("ps/BAT0/charge_full", "5926000\n", -1, NULL);
         g_file_set_contents("ps/BAT0/charge_full_design", "6300000\n", -1, NULL);
         g_file_set_contents("ps/BAT0/cycle_count", "0\n", -1, NULL);
-        StatusBattery b;
-        status_battery_read("ps", &b);
+        OverviewBattery b;
+        overview_battery_read("ps", &b);
         char c[128], st[128], h[128];
-        status_battery_texts(&b, c, st, h, sizeof c);
+        overview_battery_texts(&b, c, st, h, sizeof c);
         CHECK(b.present && b.on_ac == 0 && b.capacity == 64 && b.power_w > 29.9 && b.power_w < 30.1 &&
               b.hours > 2.24 && b.hours < 2.26 && b.health == 94,
               "P: battery from charge/current/voltage: 30 W, 2.25 h left, 94 % health");
@@ -1120,12 +1120,12 @@ int main(int argc, char **argv) {
         g_file_set_contents("ps2/BAT1/energy_full", "80000000\n", -1, NULL);
         g_file_set_contents("ps2/BAT1/energy_full_design", "80000000\n", -1, NULL);
         g_file_set_contents("ps2/BAT1/cycle_count", "120\n", -1, NULL);
-        status_battery_read("ps2", &b);
-        status_battery_texts(&b, c, st, h, sizeof c);
+        overview_battery_read("ps2", &b);
+        overview_battery_texts(&b, c, st, h, sizeof c);
         CHECK(b.power_w > 39.9 && b.power_w < 40.1 && b.hours > 0.99 && b.hours < 1.01 && strstr(st, "1:00 h") &&
               strstr(h, "100 %") && strstr(h, "120"), "P: energy-based battery, charging: full in 1:00 h, cycles shown");
-        status_battery_read("nowhere", &b);
-        status_battery_texts(&b, c, st, h, sizeof c);
+        overview_battery_read("nowhere", &b);
+        overview_battery_texts(&b, c, st, h, sizeof c);
         CHECK(!b.present && !strcmp(c, _("No battery")), "P: no battery");
         /* NVMe drives from hwmon */
         /* sensors in hwmon order nvme1, nvme0 (like on the X58xWNx); device -> controller */
@@ -1142,14 +1142,14 @@ int main(int argc, char **argv) {
         g_file_set_contents("hw/hwmon3/temp1_input", "35850\n", -1, NULL);
         symlink("../../ctrl/nvme0", "hw/hwmon3/device");
         char nv[256];
-        status_nvme_text("hw", nv, sizeof nv);
+        overview_nvme_text("hw", nv, sizeof nv);
         CHECK(!strcmp(nv, "SSD 1: 36°C\nSSD 2: 32°C"), "P: NVMe temperatures as SSD n by controller, sorted, other sensors ignored");
         /* GPU fields of the fan daemon's STATUS */
-        StatusGpu g = { "", "", -1, -1, -1, -1, -1, -1, "" };
-        status_gpu_field(&g, "STATE=awake");
-        status_gpu_field(&g, "NAME=NVIDIA GeForce RTX 5090 Laptop GPU");
-        status_gpu_field(&g, "POWER_W=26.3");
-        status_gpu_field(&g, "VRAM_TOTAL_MB=24463");
+        OverviewGpu g = { "", "", -1, -1, -1, -1, -1, -1, "" };
+        overview_gpu_field(&g, "STATE=awake");
+        overview_gpu_field(&g, "NAME=NVIDIA GeForce RTX 5090 Laptop GPU");
+        overview_gpu_field(&g, "POWER_W=26.3");
+        overview_gpu_field(&g, "VRAM_TOTAL_MB=24463");
         CHECK(!strcmp(g.state, "awake") && g.power > 26.29 && g.power < 26.31 && g.vram_total == 24463,
               "P: GPU fields of STATUS parsed");
         /* daemon numbers keep their decimals in a comma locale */

@@ -481,7 +481,7 @@ static long read_long_at(const char *path) {
     return end == buf ? -1 : v;
 }
 
-/* The GPU the Status tab shows (1.42.0, Intel 1.47.0): an NVIDIA GPU
+/* The GPU the Overview tab shows (1.42.0, Intel 1.47.0): an NVIDIA GPU
  * first, then a discrete AMD GPU, a discrete Intel GPU (Arc), an integrated
  * AMD GPU (boot_vga 1), an integrated Intel GPU. Returns GPU_NONE, GPU_SLEEPING (runtime-suspended:
  * nothing is read, reading would wake it) or GPU_AWAKE; dev gets the PCI

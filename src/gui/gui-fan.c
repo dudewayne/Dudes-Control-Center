@@ -1637,7 +1637,7 @@ static void on_disable_manual_mode_clicked(GtkWidget *widget, gpointer user_data
         app->auto_mode_enabled = 1;
         app->in_manual_mode = 0;
 
-        /* Update manual mode UI on Status tab */
+        /* Update manual mode UI on the Overview tab */
         gtk_widget_set_sensitive(app->manual_minus_btn, FALSE);
         gtk_widget_set_sensitive(app->manual_plus_btn, FALSE);
         gtk_label_set_text(GTK_LABEL(app->manual_speed_label), "--");

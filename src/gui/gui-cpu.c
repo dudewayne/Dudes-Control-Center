@@ -290,7 +290,7 @@ static void parse_cpu_status(AppData *app, const char *response) {
     gtk_label_set_text(GTK_LABEL(app->cpu_page_temp_label), temp_text);
     gtk_label_set_text(GTK_LABEL(app->cpu_page_load_label), load_text);
     gtk_label_set_text(GTK_LABEL(app->cpu_page_num_label), num_text);
-    if (app->pw_cpu_label) {   /* Status tab, Power (1.37.0) */
+    if (app->pw_cpu_label) {   /* Overview tab, Power (1.37.0) */
         char pw[96];
         if (cpu_power >= 0 && cpu_power_limit > 0)
             snprintf(pw, sizeof pw, _("CPU: %.1f W (sustained limit %d W)"), cpu_power, cpu_power_limit);

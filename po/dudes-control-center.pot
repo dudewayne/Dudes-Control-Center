@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dudes-control-center\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 15:04+0100\n"
+"POT-Creation-Date: 2026-11-29 06:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -99,7 +99,7 @@ msgid "Dudes Control Center"
 msgstr ""
 
 #: src/dcc-gui.c:1477
-msgid "Status"
+msgid "Overview"
 msgstr ""
 
 #: src/dcc-gui.c:1478 src/gui/gui-tray.c:153
@@ -294,7 +294,7 @@ msgstr ""
 msgid "Fan Daemon Status"
 msgstr ""
 
-#: src/gui/gui-fan.c:1230 src/gui/gui-status.c:824
+#: src/gui/gui-fan.c:1230 src/gui/gui-overview.c:824
 msgid "Fan daemon not connected"
 msgstr ""
 
@@ -402,7 +402,7 @@ msgstr ""
 msgid "CPU: %.1f W"
 msgstr ""
 
-#: src/gui/gui-cpu.c:300 src/gui/gui-status.c:713
+#: src/gui/gui-cpu.c:300 src/gui/gui-overview.c:713
 msgid "CPU: -- W"
 msgstr ""
 
@@ -546,7 +546,7 @@ msgstr ""
 msgid "CPU Daemon Status"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1728 src/gui/gui-status.c:837 src/gui/gui-status.c:838
+#: src/gui/gui-cpu.c:1728 src/gui/gui-overview.c:837 src/gui/gui-overview.c:838
 msgid "CPU daemon not connected"
 msgstr ""
 
@@ -554,7 +554,7 @@ msgstr ""
 msgid "CPU Information"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1752 src/gui/gui-status.c:765
+#: src/gui/gui-cpu.c:1752 src/gui/gui-overview.c:765
 msgid "Processor:"
 msgstr ""
 
@@ -586,7 +586,7 @@ msgstr ""
 msgid "Governor Profiles"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1853 src/gui/gui-status.c:731
+#: src/gui/gui-cpu.c:1853 src/gui/gui-overview.c:731
 msgid "Power mode:"
 msgstr ""
 
@@ -654,7 +654,7 @@ msgid "%s"
 msgstr ""
 
 #: src/gui/gui-keyboard.c:410 src/gui/gui-keyboard.c:836
-#: src/gui/gui-keyboard.c:1843 src/gui/gui-status.c:860
+#: src/gui/gui-keyboard.c:1843 src/gui/gui-overview.c:860
 msgid "Keyboard daemon not connected"
 msgstr ""
 
@@ -1132,288 +1132,289 @@ msgstr ""
 msgid "Save the profile with its zones"
 msgstr ""
 
-#: src/gui/gui-status.c:41
+#: src/gui/gui-overview.c:41
 #, c-format
 msgid "Clock: %d MHz, memory %d MHz"
 msgstr ""
 
-#: src/gui/gui-status.c:43
+#: src/gui/gui-overview.c:43
 #, c-format
 msgid "Clock: %d MHz"
 msgstr ""
 
-#: src/gui/gui-status.c:45
+#: src/gui/gui-overview.c:45
 #, c-format
 msgid "Load: %d %% (power state %s)"
 msgstr ""
 
-#: src/gui/gui-status.c:45
+#: src/gui/gui-overview.c:45
 #, c-format
 msgid "Load: %d %%"
 msgstr ""
 
-#: src/gui/gui-status.c:47
+#: src/gui/gui-overview.c:47
 #, c-format
 msgid "Video memory: %.1f / %.1f GB"
 msgstr ""
 
-#: src/gui/gui-status.c:48
+#: src/gui/gui-overview.c:48
 #, c-format
 msgid "GPU: %.1f W"
 msgstr ""
 
-#: src/gui/gui-status.c:49 src/gui/gui-status.c:56 src/gui/gui-status.c:714
+#: src/gui/gui-overview.c:49 src/gui/gui-overview.c:56
+#: src/gui/gui-overview.c:714
 msgid "GPU: -- W"
 msgstr ""
 
-#: src/gui/gui-status.c:51
+#: src/gui/gui-overview.c:51
 msgid "Sleeping (powered down)"
 msgstr ""
 
-#: src/gui/gui-status.c:52
+#: src/gui/gui-overview.c:52
 msgid "Not woken up for readings"
 msgstr ""
 
-#: src/gui/gui-status.c:53
+#: src/gui/gui-overview.c:53
 msgid "GPU: sleeping"
 msgstr ""
 
-#: src/gui/gui-status.c:55
+#: src/gui/gui-overview.c:55
 msgid "No NVIDIA, AMD or Intel GPU"
 msgstr ""
 
-#: src/gui/gui-status.c:116
+#: src/gui/gui-overview.c:116
 #, c-format
 msgid "CPU: %d°C"
 msgstr ""
 
-#: src/gui/gui-status.c:117
+#: src/gui/gui-overview.c:117
 #, c-format
 msgid "GPU: %d°C"
 msgstr ""
 
-#: src/gui/gui-status.c:119
+#: src/gui/gui-overview.c:119
 msgid "CPU Fan"
 msgstr ""
 
-#: src/gui/gui-status.c:120
+#: src/gui/gui-overview.c:120
 msgid "GPU Fan"
 msgstr ""
 
-#: src/gui/gui-status.c:165
+#: src/gui/gui-overview.c:165
 #, no-c-format
 msgid ""
 "Manual fan mode ended: the CPU/GPU reached 95°C - fans at 100% until it "
 "cools down, then the fan curve (auto mode)"
 msgstr ""
 
-#: src/gui/gui-status.c:289
+#: src/gui/gui-overview.c:289
 msgid "No battery"
 msgstr ""
 
-#: src/gui/gui-status.c:293
+#: src/gui/gui-overview.c:293
 #, c-format
 msgid "Charge: %d %%"
 msgstr ""
 
-#: src/gui/gui-status.c:297
+#: src/gui/gui-overview.c:297
 #, c-format
 msgid "Discharging: %.1f W, %s left"
 msgstr ""
 
-#: src/gui/gui-status.c:298
+#: src/gui/gui-overview.c:298
 msgid "Discharging"
 msgstr ""
 
-#: src/gui/gui-status.c:300
+#: src/gui/gui-overview.c:300
 #, c-format
 msgid "Charging: %.1f W, full in %s"
 msgstr ""
 
-#: src/gui/gui-status.c:301
+#: src/gui/gui-overview.c:301
 msgid "Charging"
 msgstr ""
 
-#: src/gui/gui-status.c:303
+#: src/gui/gui-overview.c:303
 msgid "Full, on AC power"
 msgstr ""
 
-#: src/gui/gui-status.c:305
+#: src/gui/gui-overview.c:305
 msgid "Not charging, on AC power"
 msgstr ""
 
-#: src/gui/gui-status.c:308
+#: src/gui/gui-overview.c:308
 #, c-format
 msgid "Health: %d %% of design, %d cycles"
 msgstr ""
 
-#: src/gui/gui-status.c:310
+#: src/gui/gui-overview.c:310
 #, c-format
 msgid "Health: %d %% of design"
 msgstr ""
 
-#: src/gui/gui-status.c:374
+#: src/gui/gui-overview.c:374
 #, c-format
 msgid "Laptop (battery): %.1f W"
 msgstr ""
 
-#: src/gui/gui-status.c:376
+#: src/gui/gui-overview.c:376
 msgid "Laptop: on AC power"
 msgstr ""
 
-#: src/gui/gui-status.c:442
+#: src/gui/gui-overview.c:442
 #, c-format
 msgid "SSD %d"
 msgstr ""
 
-#: src/gui/gui-status.c:504
+#: src/gui/gui-overview.c:504
 #, c-format
 msgid " (board %s)"
 msgstr ""
 
-#: src/gui/gui-status.c:526
+#: src/gui/gui-overview.c:526
 #, c-format
 msgid "%d GB (%.1f GB usable)"
 msgstr ""
 
-#: src/gui/gui-status.c:661
+#: src/gui/gui-overview.c:661
 msgid "Temperatures"
 msgstr ""
 
-#: src/gui/gui-status.c:662
+#: src/gui/gui-overview.c:662
 msgid "CPU: --°C"
 msgstr ""
 
-#: src/gui/gui-status.c:663
+#: src/gui/gui-overview.c:663
 msgid "GPU: --°C"
 msgstr ""
 
-#: src/gui/gui-status.c:668
+#: src/gui/gui-overview.c:668
 msgid "Fan Speed"
 msgstr ""
 
-#: src/gui/gui-status.c:669
+#: src/gui/gui-overview.c:669
 msgid "CPU Fan: -- RPM (--%)"
 msgstr ""
 
-#: src/gui/gui-status.c:670
+#: src/gui/gui-overview.c:670
 msgid "GPU Fan: -- RPM (--%)"
 msgstr ""
 
-#: src/gui/gui-status.c:677
+#: src/gui/gui-overview.c:677
 msgid ""
 "Note: Enable Manual Mode to override automatic fan control. Changes take "
 "effect immediately."
 msgstr ""
 
-#: src/gui/gui-status.c:678
+#: src/gui/gui-overview.c:678
 msgid "Manual Mode:"
 msgstr ""
 
-#: src/gui/gui-status.c:703
+#: src/gui/gui-overview.c:703
 msgid "GPU"
 msgstr ""
 
-#: src/gui/gui-status.c:712
+#: src/gui/gui-overview.c:712
 msgid "Power"
 msgstr ""
 
-#: src/gui/gui-status.c:719 src/gui/gui-settings.c:1103
+#: src/gui/gui-overview.c:719 src/gui/gui-settings.c:1103
 msgid "Battery"
 msgstr ""
 
-#: src/gui/gui-status.c:728
+#: src/gui/gui-overview.c:728
 msgid "Active Profiles"
 msgstr ""
 
-#: src/gui/gui-status.c:731
+#: src/gui/gui-overview.c:731
 msgid "Fan profile:"
 msgstr ""
 
-#: src/gui/gui-status.c:731
+#: src/gui/gui-overview.c:731
 msgid "CPU profile:"
 msgstr ""
 
-#: src/gui/gui-status.c:731
+#: src/gui/gui-overview.c:731
 msgid "Keyboard profile:"
 msgstr ""
 
-#: src/gui/gui-status.c:742
+#: src/gui/gui-overview.c:742
 msgid "Per-Core CPU Frequencies"
 msgstr ""
 
-#: src/gui/gui-status.c:758
+#: src/gui/gui-overview.c:758
 msgid "System"
 msgstr ""
 
-#: src/gui/gui-status.c:763
+#: src/gui/gui-overview.c:763
 msgid "Model:"
 msgstr ""
 
-#: src/gui/gui-status.c:764
+#: src/gui/gui-overview.c:764
 msgid "BIOS:"
 msgstr ""
 
-#: src/gui/gui-status.c:766
+#: src/gui/gui-overview.c:766
 msgid "Graphics:"
 msgstr ""
 
-#: src/gui/gui-status.c:767
+#: src/gui/gui-overview.c:767
 msgid "Memory:"
 msgstr ""
 
-#: src/gui/gui-status.c:768
+#: src/gui/gui-overview.c:768
 msgid "Drives:"
 msgstr ""
 
-#: src/gui/gui-status.c:769
+#: src/gui/gui-overview.c:769
 msgid "Operating system:"
 msgstr ""
 
-#: src/gui/gui-status.c:770
+#: src/gui/gui-overview.c:770
 msgid "Kernel:"
 msgstr ""
 
-#: src/gui/gui-status.c:781
+#: src/gui/gui-overview.c:781
 msgid "No fan control on this laptop: the firmware controls the fans."
 msgstr ""
 
-#: src/gui/gui-status.c:784
+#: src/gui/gui-overview.c:784
 msgid "CPU Fan: --"
 msgstr ""
 
-#: src/gui/gui-status.c:785
+#: src/gui/gui-overview.c:785
 msgid "GPU Fan: --"
 msgstr ""
 
-#: src/gui/gui-status.c:787
+#: src/gui/gui-overview.c:787
 msgid "Direct EC access (switched on in Settings; only safe on Clevo laptops)"
 msgstr ""
 
-#: src/gui/gui-status.c:792
+#: src/gui/gui-overview.c:792
 #, c-format
 msgid "Generic fan control: fans of the %s driver (switched on in Settings)"
 msgstr ""
 
-#: src/gui/gui-status.c:823
+#: src/gui/gui-overview.c:823
 msgid "Fan control switched off"
 msgstr ""
 
-#: src/gui/gui-status.c:828
+#: src/gui/gui-overview.c:828
 #, c-format
 msgid "%s (manual mode: %d%%)"
 msgstr ""
 
-#: src/gui/gui-status.c:834 src/gui/gui-status.c:835
+#: src/gui/gui-overview.c:834 src/gui/gui-overview.c:835
 msgid "CPU control switched off"
 msgstr ""
 
-#: src/gui/gui-status.c:852
+#: src/gui/gui-overview.c:852
 #, c-format
 msgid "%s (firmware: %s)"
 msgstr ""
 
-#: src/gui/gui-status.c:859
+#: src/gui/gui-overview.c:859
 msgid "Keyboard backlight switched off"
 msgstr ""
 
@@ -1875,7 +1876,7 @@ msgstr ""
 #: src/gui/gui-settings.c:905
 #, no-c-format
 msgid ""
-"Fan daemon, Status and Fan Profiles tabs, fan profiles in the tray menu. "
+"Fan daemon, Overview and Fan Profiles tabs, fan profiles in the tray menu. "
 "Switched off, the fans run at 100% until the next reboot; after it the "
 "laptop's firmware controls them."
 msgstr ""
