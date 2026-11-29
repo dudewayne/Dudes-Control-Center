@@ -1195,6 +1195,13 @@ static int create_socket_server(void) {
 }
 
 /* --- Main function --- */
+/* The difference does not change without standby (to the nanosecond), so
+ * half a second catches even a short standby (a 5 s one was missed with a
+ * 5 s threshold in the 1.50.0 test) */
+#ifndef STANDBY_MIN_SEC
+#define STANDBY_MIN_SEC 0.5
+#endif
+
 /* Time spent in standby so far: CLOCK_BOOTTIME minus CLOCK_MONOTONIC */
 static double boot_minus_mono(void) {
     struct timespec b, m;
@@ -1309,7 +1316,7 @@ int main(int argc, char *argv[]) {
         /* Resumed from standby (the boot clock counts the sleep, the
          * monotonic clock does not): set the firmware mode again (1.50.0) */
         double susp = boot_minus_mono();
-        if (susp - suspended > 5.0) {
+        if (susp - suspended > STANDBY_MIN_SEC) {
             LOG_INFO("[DAEMON] Resumed after %.0f s of standby", susp - suspended);
             platform_profile_restore("resume");
         }

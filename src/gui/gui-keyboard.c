@@ -496,6 +496,9 @@ static void kbd_edit_changed(AppData *app, int send_preview, int light_on) {
 
 /* kbd_edit = kbd_saved = the saved profile name */
 static int kbd_load_edit_profile(AppData *app, const char *name) {
+    /* no profile selected yet (e.g. while the daemon restarts): nothing to
+     * ask for - it used to log an error for profile '' (1.50.0) */
+    if (!name || !*name) return -1;
     char cmd[512];
     snprintf(cmd, sizeof cmd, "GET_PROFILE::%s", name);
     const char *r = send_keyboard_command(app, cmd);

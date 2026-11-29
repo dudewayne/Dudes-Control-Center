@@ -1492,6 +1492,14 @@ int main(int argc, char **argv) {
         g_object_unref(ma.statusbar);
     }
 
+    /* Keyboard: an empty profile name is not asked for (1.50.0) */
+    {
+        static AppData ka2;
+        ka2.socket_fd = ka2.cpu_socket_fd = ka2.kbd_socket_fd = -1;
+        CHECK(kbd_load_edit_profile(&ka2, "") == -1 && kbd_load_edit_profile(&ka2, NULL) == -1,
+              "Keyboard: no request (and no error) for an empty profile name");
+    }
+
     /* Firmware power modes (1.50.0): readable labels, raw names for unknown ones */
     CHECK(!strcmp(cpu_pp_label("power_saving"), "Power saving") && !strcmp(cpu_pp_label("low-power"), "Low power") &&
           !strcmp(cpu_pp_label("entertainment"), "Entertainment") && !strcmp(cpu_pp_label("custom-x"), "custom-x"),
