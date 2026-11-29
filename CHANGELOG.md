@@ -11,8 +11,23 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 The remaining (low-severity) findings of the code and security review of 1.50.0.
 
 ### Security
+- **Sandboxed services.** All root services now run with systemd sandboxing: no new privileges, a private `/tmp`, `/usr`, `/boot` and `/etc` read-only (except the CPU daemon's stored charge limit), no kernel module loading, kernel log or clock access, Unix and netlink sockets only, restricted namespaces, native system calls only, and no writable-and-executable memory where possible. Not used: `ProtectHome` (the daemons write your profiles) and `ProtectKernelTunables` (they write to `/sys`).
+- **Services moved to `/usr/local/lib/systemd/system`.** The units were installed in `/etc/systemd/system`, which belongs to the administrator (and overrides package units). The update replaces the links that enabled the old files.
+- **Symlinks on the path to profiles.json.** The daemons only checked the last part of the path. A symlink further up (e.g. `~/.config`) pointing into another user's home made root act on that user's file with that user's identity. Such a symlink must now be root's or belong to the owner of the folder (dotfile setups keep working).
+- **dcc_fan: fewer WMI calls for everyone.** Every read of `pwm1`/`pwm2` (readable by all users) ran a Clevo WMI method; the value is now kept for a second. `wmi_faninfo` and `ec_values` (three WMI calls or six EC reads per read) are readable by root only.
+- **Socket clients are checked against their own group list first** (from the kernel) before the user database, whose lookups can be slow with LDAP/SSSD and ran inside the fan control loop.
 
 ### Fixed
+- **profiles.json: two saves at the same moment could lose an update.** The GUI, the CPU daemon and the keyboard daemon each read, change and replace the file. They now take a lock (`profiles.json.lock`) for that; the GUI asks the daemons first and holds the lock only while reading and writing the file. After 2 seconds a save goes ahead anyway, so nothing can block the daemons.
+- **Refused CPU settings reported as set.** Writes to the CPU's sysfs files did not check the kernel's answer (it arrives when the file is closed), so a governor, preference or frequency the driver refused still gave "OK". The error is now reported and logged.
+- **Hard limit range.** `SET_HARD_LIMIT` accepted any non-zero value (1 Hz pinned the CPU at its lowest speed through the enforcer). It now has to lie between the cores' lowest frequency and 20 GHz (above the cores' maximum means no limit), also when read from profiles.json. When the daemon refuses a value, the GUI shows the limit in force again, so the refused value is not saved; the enforcer never applies a limit below the cores' minimum.
+- **Fan profiles:** an empty name or one that already exists is refused when a profile is created, like when it is renamed (a second "Default" could never be deleted).
+- **Purging the package** removed `~/.config/dudes-control-center` in every home folder; it now removes only that of the desktop user the daemons served.
+- The keyboard daemon's output is no longer thrown away (start-up problems show in the journal).
+- Small fixes: status messages leaked their text, an unchecked memory allocation in the keyboard daemon, an unknown auto-switch condition is refused.
+
+### Removed
+- `start-daemon.sh` and `restart-daemon.sh`: outdated developer scripts (they killed the daemon and copied a unit into `/etc/systemd/system`).
 
 ## [1.50.1] - 2026-11-29
 
