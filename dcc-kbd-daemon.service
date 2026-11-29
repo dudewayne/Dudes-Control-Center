@@ -9,8 +9,25 @@ Type=simple
 ExecStart=/usr/local/bin/dcc-kbd-daemon
 Restart=always
 RestartSec=3
-StandardOutput=null
-StandardError=null
+
+# Sandboxing (1.50.2): limits what a bug in this root daemon could do.
+# Not used: ProtectHome (the daemon writes the desktop user's profiles.json)
+# and ProtectKernelTunables (it writes to /sys).
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+MemoryDenyWriteExecute=yes
 
 [Install]
 WantedBy=multi-user.target

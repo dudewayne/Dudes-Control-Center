@@ -20,7 +20,7 @@ done
 check "'$R/usr/local/bin/dcc-fan-cli' --help | grep -q -- '--report'" "dcc-fan-cli --help lists --report"
 check "'$R/usr/local/bin/dcc-fan-cli' --report | head -1 | grep -q 'Dudes Control Center system report'" "dcc-fan-cli --report prints the report"
 for u in dcc-fan-daemon.service dcc-cpu-daemon.service dcc-kbd-daemon.service dcc-hard-limit-enforcer.service dcc-hard-limit-enforcer.timer; do
-    check "[ -f '$R/etc/systemd/system/$u' ]" "unit $u installed"
+    check "[ -f '$R/usr/local/lib/systemd/system/$u' ]" "unit $u installed"
 done
 
 # ownership and permissions (1.24.1): everything root:root, nothing writable
@@ -75,7 +75,7 @@ check "echo \"\$listing\" | grep -qE '^-rwxr-xr-x root/root .*usr/local/sbin/dcc
 check "grep -q 'org.freedesktop.policykit.exec.path\">/usr/local/sbin/dcc-component<' '$R/usr/share/polkit-1/actions/org.dudes-control-center.component.policy' && grep -q '<allow_active>auth_admin_keep</allow_active>' '$R/usr/share/polkit-1/actions/org.dudes-control-center.component.policy'" "polkit action for dcc-component asks for the admin password"
 for pair in fan:dcc-fan-daemon.service cpu:dcc-cpu-daemon.service cpu:dcc-hard-limit-enforcer.service cpu:dcc-hard-limit-enforcer.timer keyboard:dcc-kbd-daemon.service; do
     c=${pair%%:*}; u=${pair#*:}
-    check "grep -q '^ConditionPathExists=!/etc/dudes-control-center/disabled-$c\$' '$R/etc/systemd/system/$u'" "$u does not start while $c is switched off"
+    check "grep -q '^ConditionPathExists=!/etc/dudes-control-center/disabled-$c\$' '$R/usr/local/lib/systemd/system/$u'" "$u does not start while $c is switched off"
 done
 check "sh '$H' bogus fan >/dev/null 2>&1; [ \$? -eq 2 ] && sh '$H' disable nothing >/dev/null 2>&1; [ \$? -eq 2 ]" "helper rejects unknown actions and components"
 if [ "$(id -u)" -ne 0 ]; then
@@ -92,7 +92,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 # every ExecStart/ExecStopPost and the desktop Exec point to a program in the package
-for f in "$R"/etc/systemd/system/*.service "$R"/usr/share/applications/*.desktop; do
+for f in "$R"/usr/local/lib/systemd/system/*.service "$R"/usr/share/applications/*.desktop; do
     for p in $(grep -hoE '^(ExecStart|ExecStopPost|Exec)=-?/[^ ]+' "$f" | sed -E 's/^[^=]+=-?//'); do
         check "[ -e '$R$p' ]" "$(basename "$f") runs $p, which is in the package"
     done

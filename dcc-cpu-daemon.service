@@ -10,5 +10,26 @@ ExecStart=/usr/local/bin/dcc-cpu-daemon --foreground
 Restart=always
 User=root
 
+# Sandboxing (1.50.2): limits what a bug in this root daemon could do.
+# Not used: ProtectHome (the daemon writes the desktop user's profiles.json)
+# and ProtectKernelTunables (it writes to /sys).
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+MemoryDenyWriteExecute=yes
+# the stored battery charge limit
+ReadWritePaths=-/etc/dudes-control-center
+
 [Install]
 WantedBy=multi-user.target

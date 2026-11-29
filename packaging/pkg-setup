@@ -49,6 +49,10 @@ configure() {
           /etc/systemd/system/*.wants/dudes-control-center-*.timer \
           /etc/systemd/system/dudes-control-center-*.service \
           /etc/systemd/system/dudes-control-center-*.timer
+    # 1.50.2 moved the units from /etc/systemd/system (the administrator's
+    # place) to /usr/local/lib/systemd/system: the links that enabled the
+    # old files point nowhere now; "systemctl enable" below makes new ones
+    find /etc/systemd/system -path '*.wants/dcc-*' -xtype l -delete 2>/dev/null || true
     have_systemd && systemctl daemon-reload
     # DKMS: register and build the ite_829x and dcc_fan kernel modules
     if [ -d "/usr/src/$DKMS_MOD-$VERSION" ] && command -v dkms >/dev/null 2>&1; then

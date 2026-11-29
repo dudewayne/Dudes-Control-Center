@@ -122,7 +122,7 @@ stage: all
 	@mkdir -p $(STAGE_DIR)/usr/share/applications
 	@mkdir -p $(STAGE_DIR)/usr/share/pixmaps
 	@mkdir -p $(STAGE_DIR)/usr/share/icons/hicolor/256x256/apps
-	@mkdir -p $(STAGE_DIR)/etc/systemd/system
+	@mkdir -p $(STAGE_DIR)/usr/local/lib/systemd/system
 	@mkdir -p $(STAGE_DIR)/usr/share/doc/dudes-control-center/images
 	@cp $(CLI_TARGET) $(STAGE_DIR)/usr/local/bin/
 	@cp $(CPU_CLI_TARGET) $(STAGE_DIR)/usr/local/bin/
@@ -146,11 +146,11 @@ stage: all
 	@# Smaller icon sizes for menus and panels (1.34.4)
 	@for n in 128 64 48; do mkdir -p $(STAGE_DIR)/usr/share/icons/hicolor/$${n}x$${n}/apps && \
 	  cp resources/icons/dudes-control-center_$$n.png $(STAGE_DIR)/usr/share/icons/hicolor/$${n}x$${n}/apps/dudes-control-center.png; done
-	@cp dcc-fan-daemon.service $(STAGE_DIR)/etc/systemd/system/
-	@cp dcc-cpu-daemon.service $(STAGE_DIR)/etc/systemd/system/
-	@cp dcc-kbd-daemon.service $(STAGE_DIR)/etc/systemd/system/
-	@cp dcc-hard-limit-enforcer.service $(STAGE_DIR)/etc/systemd/system/
-	@cp dcc-hard-limit-enforcer.timer $(STAGE_DIR)/etc/systemd/system/
+	@cp dcc-fan-daemon.service $(STAGE_DIR)/usr/local/lib/systemd/system/
+	@cp dcc-cpu-daemon.service $(STAGE_DIR)/usr/local/lib/systemd/system/
+	@cp dcc-kbd-daemon.service $(STAGE_DIR)/usr/local/lib/systemd/system/
+	@cp dcc-hard-limit-enforcer.service $(STAGE_DIR)/usr/local/lib/systemd/system/
+	@cp dcc-hard-limit-enforcer.timer $(STAGE_DIR)/usr/local/lib/systemd/system/
 	@cp scripts/dcc-hard-limit-enforce.sh $(STAGE_DIR)/usr/local/bin/dcc-hard-limit-enforce
 	@# Man pages (1.33.0), compressed, next to the programs in /usr/local
 	@for p in $(MAN_PAGES); do n=$${p##*.}; mkdir -p $(STAGE_DIR)/usr/local/share/man/man$$n && \
@@ -228,12 +228,12 @@ install: all
 		echo "NOTE: add your desktop user: sudo usermod -aG $(DCC_GROUP) <user>"; \
 	fi
 	@echo "Creating systemd service for daemon..."
-	install -d /etc/systemd/system
-	cp dcc-fan-daemon.service /etc/systemd/system/
-	cp dcc-cpu-daemon.service /etc/systemd/system/
-	cp dcc-kbd-daemon.service /etc/systemd/system/
-	cp dcc-hard-limit-enforcer.service /etc/systemd/system/
-	cp dcc-hard-limit-enforcer.timer /etc/systemd/system/
+	install -d /usr/local/lib/systemd/system
+	cp dcc-fan-daemon.service /usr/local/lib/systemd/system/
+	cp dcc-cpu-daemon.service /usr/local/lib/systemd/system/
+	cp dcc-kbd-daemon.service /usr/local/lib/systemd/system/
+	cp dcc-hard-limit-enforcer.service /usr/local/lib/systemd/system/
+	cp dcc-hard-limit-enforcer.timer /usr/local/lib/systemd/system/
 	@echo "Installing hard limit enforcer script..."
 	install -m 755 scripts/dcc-hard-limit-enforce.sh /usr/local/bin/dcc-hard-limit-enforce
 	install -D -m 755 scripts/dcc-component.sh /usr/local/sbin/dcc-component
@@ -284,11 +284,11 @@ uninstall:
 	rm -f /usr/local/bin/$(CPU_DAEMON_TARGET)
 	rm -f /usr/local/bin/$(KBD_DAEMON_TARGET)
 	rm -f /usr/local/bin/$(GUI_TARGET)
-	rm -f /etc/systemd/system/dcc-fan-daemon.service
-	rm -f /etc/systemd/system/dcc-cpu-daemon.service
-	rm -f /etc/systemd/system/dcc-kbd-daemon.service
-	rm -f /etc/systemd/system/dcc-hard-limit-enforcer.service
-	rm -f /etc/systemd/system/dcc-hard-limit-enforcer.timer
+	rm -f /usr/local/lib/systemd/system/dcc-fan-daemon.service /etc/systemd/system/dcc-fan-daemon.service
+	rm -f /usr/local/lib/systemd/system/dcc-cpu-daemon.service /etc/systemd/system/dcc-cpu-daemon.service
+	rm -f /usr/local/lib/systemd/system/dcc-kbd-daemon.service /etc/systemd/system/dcc-kbd-daemon.service
+	rm -f /usr/local/lib/systemd/system/dcc-hard-limit-enforcer.service /etc/systemd/system/dcc-hard-limit-enforcer.service
+	rm -f /usr/local/lib/systemd/system/dcc-hard-limit-enforcer.timer /etc/systemd/system/dcc-hard-limit-enforcer.timer
 	rm -f /usr/local/bin/dcc-hard-limit-enforce
 	for p in $(MAN_PAGES); do rm -f /usr/local/share/man/man$${p##*.}/$$p.gz; done
 	rm -f /usr/share/applications/dudes-control-center.desktop

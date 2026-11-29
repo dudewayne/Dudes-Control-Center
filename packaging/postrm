@@ -2,7 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-only
 set -e
 if [ "$1" = "purge" ]; then
-    rm -rf /home/*/.config/dudes-control-center/ 2>/dev/null || true
+    # Only the desktop user's profiles (1.50.2; it used to remove the folder
+    # in every home): the user the daemons served, read before /etc goes
+    U=$(head -n 1 /etc/dudes-control-center/user 2>/dev/null | tr -d '[:space:]')
+    H=$( [ -n "$U" ] && getent passwd "$U" | cut -d: -f6)
+    if [ -n "$H" ] && [ "$H" != "/" ] && [ -d "$H/.config/dudes-control-center" ] && [ ! -L "$H/.config/dudes-control-center" ]; then
+        rm -rf "$H/.config/dudes-control-center" 2>/dev/null || true
+    fi
     rm -rf /var/log/dudes-control-center/ 2>/dev/null || true
     rm -rf /etc/dudes-control-center/ 2>/dev/null || true
     rm -rf /var/lib/dudes-control-center/ 2>/dev/null || true
