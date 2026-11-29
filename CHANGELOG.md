@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.50.3] - 2026-11-29
 
 ### Fixed
+- **Menus and drop-down lists after a display scale change.** After unplugging an external 1080p screen, the laptop's 4K screen switches to 2× scale (Cinnamon first sends a doubled font size, then the right one after a restart). Drop-down lists and the tray menu then opened in a frame of the wrong size, cut off or with empty space, even after restarting Cinnamon: GTK 3 keeps the size hidden popups had when they were last shown. When the scale, the font DPI or the monitors change, the GUI now resets its hidden popup windows, rebuilds the lists of all drop-downs and the tray menu.
 
 ## [1.50.2] - 2026-11-29
 

@@ -303,6 +303,9 @@ typedef struct {
     /* Flag to prevent callback recursion during menu creation */
     int updating_tray_menu;
 
+    /* Pending popup refresh after a display scale/DPI change (1.50.3) */
+    guint popup_refresh_id;
+
     /* Flag to prevent profile loading during refresh */
     int refreshing_profile_list;
 
@@ -1473,6 +1476,70 @@ static GtkWidget *create_clickable_link(const char *url) {
 
 
 /* Create main window */
+/* --- Menus after a display scale change (1.50.3) ---
+ * Unplugging an external 1080p screen switches the laptop's 4K screen to
+ * 2x scale; Cinnamon first sends a doubled font DPI, then (after a restart)
+ * the right one. GTK 3 keeps the size that hidden popups (drop-down lists,
+ * the tray menu) had when they were last shown, so afterwards they opened
+ * in a frame of the wrong size, partly cut off or with empty space. When the
+ * scale, the font DPI or the monitors change, the hidden popup windows are
+ * reset, every drop-down rebuilds its list and the tray menu is rebuilt. */
+static void popup_queue_resize_all(GtkWidget *w, gpointer data) {
+    (void)data;
+    gtk_widget_queue_resize(w);
+    if (GTK_IS_CONTAINER(w)) gtk_container_forall(GTK_CONTAINER(w), popup_queue_resize_all, NULL);
+}
+
+static void combo_rebuild_lists(GtkWidget *w, gpointer data) {
+    (void)data;
+    if (GTK_IS_COMBO_BOX(w)) {
+        /* a new wrap width makes GTK create the list items anew; the
+         * selection and its signals are not touched */
+        int ww = gtk_combo_box_get_wrap_width(GTK_COMBO_BOX(w));
+        gtk_combo_box_set_wrap_width(GTK_COMBO_BOX(w), ww + 1);
+        gtk_combo_box_set_wrap_width(GTK_COMBO_BOX(w), ww);
+    }
+    if (GTK_IS_CONTAINER(w)) gtk_container_forall(GTK_CONTAINER(w), combo_rebuild_lists, NULL);
+}
+
+static gboolean popups_refresh(gpointer user_data) {
+    AppData *app = (AppData *)user_data;
+    app->popup_refresh_id = 0;
+    GList *tl = gtk_window_list_toplevels();
+    for (GList *i = tl; i; i = i->next) {
+        GtkWidget *w = i->data;
+        if (gtk_window_get_window_type(GTK_WINDOW(w)) == GTK_WINDOW_POPUP) {
+            if (gtk_widget_get_mapped(w)) continue;   /* open right now: leave it */
+            gtk_window_resize(GTK_WINDOW(w), 1, 1);
+            gtk_widget_unrealize(w);
+            gtk_widget_reset_style(w);
+            popup_queue_resize_all(w, NULL);
+        } else {
+            combo_rebuild_lists(w, NULL);
+        }
+    }
+    g_list_free(tl);
+    if (app->tray_menu && GTK_IS_WIDGET(app->tray_menu) && !gtk_widget_get_mapped(app->tray_menu))
+        update_tray_menu(app);
+    g_print("[GUI] Display scale %d: menus and drop-down lists refreshed\n",
+            app->window ? gtk_widget_get_scale_factor(app->window) : 0);
+    return FALSE;
+}
+
+/* Several changes arrive within a moment: refresh once, after the last */
+static void popups_refresh_later(AppData *app) {
+    if (app->popup_refresh_id) g_source_remove(app->popup_refresh_id);
+    app->popup_refresh_id = g_timeout_add(700, popups_refresh, app);
+}
+static void on_scale_notify(GObject *obj, GParamSpec *pspec, gpointer user_data) {
+    (void)obj; (void)pspec;
+    popups_refresh_later((AppData *)user_data);
+}
+static void on_monitors_changed(GdkScreen *screen, gpointer user_data) {
+    (void)screen;
+    popups_refresh_later((AppData *)user_data);
+}
+
 static GtkWidget *create_main_window(AppData *app) {
     app->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(app->window), _("Dudes Control Center"));
@@ -1539,6 +1606,10 @@ GtkWidget *page4 = create_log_page(app);
     g_signal_connect(gtk_settings_get_default(), "notify::gtk-theme-name", G_CALLBACK(on_gtk_theme_changed), app);
     g_signal_connect(gtk_settings_get_default(), "notify::gtk-application-prefer-dark-theme",
                      G_CALLBACK(on_gtk_theme_changed), app);
+    /* display scale, font DPI or monitors changed (1.50.3) */
+    g_signal_connect(app->window, "notify::scale-factor", G_CALLBACK(on_scale_notify), app);
+    g_signal_connect(gtk_settings_get_default(), "notify::gtk-xft-dpi", G_CALLBACK(on_scale_notify), app);
+    g_signal_connect(gtk_widget_get_screen(app->window), "monitors-changed", G_CALLBACK(on_monitors_changed), app);
 
     /* Connect notebook page-switch signal to update profile tab when switching to it */
     app->page_switched_handler_id = g_signal_connect(app->notebook, "switch-page", G_CALLBACK(on_notebook_page_switched), app);
