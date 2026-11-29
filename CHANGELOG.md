@@ -9,7 +9,9 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.49.2] - 2026-11-29
 
 ### Fixed
-- CPU Profiles tab: the Per-Core Frequency Profiles section had about twice as much free space at the bottom as the other sections. The empty status line below the Create ... Activate buttons took a row of its own; its messages now appear next to the buttons (shortened with "…" if too long, in full as the tooltip), so the section is about 20 pixels shorter and a message no longer changes its height.
+- **All messages in the status bar at the bottom of the window.** The CPU Profiles and Keyboard Backlight tabs showed theirs in a line of their own inside a section (on the CPU tab also for Hard Limit Apply, under the profile section), the other tabs in the status bar. Now every message goes to the status bar; the empty message lines are gone, which also removes the extra free space below the Create ... Activate buttons on the CPU and Keyboard tabs.
+- The status bar showed a return symbol after some messages and the daemon's raw replies ("OK Profile created: 456 (index 3)"). Messages are now one clean line; the Fan Profiles tab's actions show readable, translated texts ("Profile '456' created", "Curve saved", "Fan speed set to 40%"), and a failed action shows "Error: ..." with the reason.
+- Tests: messages in the status bar (line breaks, OK/ERROR replies, success and error of an action), no message line of its own on the CPU tab.
 
 ## [1.49.1] - 2026-11-29
 
