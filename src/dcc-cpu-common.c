@@ -1435,7 +1435,7 @@ static cJSON* cpu_custom_profile_to_json(const CpuCustomProfile *p) {
 }
 
 /* Save all custom profiles to the main profiles.json (cpu_freq_profiles section) */
-int cpu_custom_profile_save_json(void) {
+static int cpu_custom_profile_save_json_locked(void) {
     const char *path = get_main_profiles_path();
 
     /* Read existing file if it exists, otherwise create empty root */
@@ -1499,6 +1499,14 @@ int cpu_custom_profile_save_json(void) {
     cJSON_free(json_str);
     cJSON_Delete(root);
     return 0;
+}
+
+/* The whole read-modify-write under the profiles.json lock (1.50.2) */
+int cpu_custom_profile_save_json(void) {
+    int lk = dcc_user_file_lock(get_main_profiles_path());
+    int ret = cpu_custom_profile_save_json_locked();
+    dcc_user_file_unlock(lk);
+    return ret;
 }
 
 /* Load all custom profiles from the main profiles.json (cpu_freq_profiles section) */

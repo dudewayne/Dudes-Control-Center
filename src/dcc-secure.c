@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/fsuid.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -71,6 +72,22 @@ int dcc_peer_authorized(int client_fd) {
         return 0;
     }
     gid_t auth_gid = gr->gr_gid;   /* copy before the next NSS call reuses the buffer */
+
+    /* 1.50.2: the peer's own groups (from the kernel) first. The user
+     * database lookups below can be slow with LDAP/SSSD, and the fan daemon
+     * runs them in its control loop. They stay as the fallback: a user just
+     * added to the group has it there before logging in again. */
+    if (cred.gid == auth_gid) return 1;
+#ifdef SO_PEERGROUPS
+    {
+        gid_t pg[256];
+        socklen_t pl = sizeof pg;
+        if (getsockopt(client_fd, SOL_SOCKET, SO_PEERGROUPS, pg, &pl) == 0) {
+            for (size_t i = 0; i < pl / sizeof pg[0]; i++)
+                if (pg[i] == auth_gid) return 1;
+        }
+    }
+#endif
 
     struct passwd *pw = getpwuid(cred.uid);
     if (!pw) {
@@ -131,6 +148,28 @@ static int resolve_dir_owner(const char *path, uid_t *uid, gid_t *gid) {
         LOG_ERROR("[SECURE] %s is not a real directory (symlink or other) - refusing file access", dir);
         errno = EPERM;
         return -1;
+    }
+    /* 1.50.2: a symlink further up the path (lstat above only sees the last
+     * component) may only be root's (e.g. /home -> /var/home) or belong to
+     * the directory's owner (dotfile setups). One owned by someone else -
+     * e.g. ~/.config pointed into another user's home - would make root
+     * act on that user's file with that user's identity. */
+    {
+        char pre[PATH_MAX];
+        for (const char *q = dir + 1; ; q++) {
+            if (*q != '/' && *q != '\0') continue;
+            size_t l = (size_t)(q - dir);
+            memcpy(pre, dir, l);
+            pre[l] = '\0';
+            struct stat ls;
+            if (lstat(pre, &ls) == 0 && S_ISLNK(ls.st_mode) && ls.st_uid != 0 && ls.st_uid != st.st_uid) {
+                LOG_ERROR("[SECURE] %s is a symlink of uid %u into a directory of uid %u - refusing file access",
+                          pre, (unsigned)ls.st_uid, (unsigned)st.st_uid);
+                errno = EPERM;
+                return -1;
+            }
+            if (*q == '\0') break;
+        }
     }
     if (st.st_uid == 0 && geteuid() == 0) {
         LOG_ERROR("[SECURE] %s is owned by root; expected the desktop user. "
@@ -291,6 +330,43 @@ int dcc_user_file_write(const char *path, const char *data, size_t len) {
 out:
     fs_restore(&id);
     return ret;
+}
+
+int dcc_user_file_lock(const char *path) {
+    uid_t uid; gid_t gid;
+    char lock[PATH_MAX];
+    if (!path || snprintf(lock, sizeof lock, "%s.lock", path) >= (int)sizeof lock) return -1;
+    if (resolve_dir_owner(path, &uid, &gid) != 0) return -1;
+
+    FsIdentity id;
+    if (fs_switch(uid, gid, &id) != 0) return -1;
+    int fd = open(lock, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0600);
+    int err = errno;
+    fs_restore(&id);
+    if (fd < 0) {
+        LOG_WARN("[SECURE] Cannot open lock file %s: %s - saving without lock", lock, strerror(err));
+        return -1;
+    }
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        close(fd);
+        return -1;
+    }
+    for (int waited = 0; ; waited += 50) {
+        if (flock(fd, LOCK_EX | LOCK_NB) == 0) return fd;
+        if (errno != EWOULDBLOCK && errno != EINTR) break;
+        if (waited >= DCC_LOCK_WAIT_MS) {
+            LOG_WARN("[SECURE] %s is still locked after %d ms - saving without lock", lock, DCC_LOCK_WAIT_MS);
+            break;
+        }
+        usleep(50 * 1000);
+    }
+    close(fd);
+    return -1;
+}
+
+void dcc_user_file_unlock(int fd) {
+    if (fd >= 0) close(fd);   /* closing releases the flock */
 }
 
 /* ------------------------------------------------------------------------ */

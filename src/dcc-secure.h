@@ -45,6 +45,17 @@ char *dcc_user_file_read(const char *path, size_t max_size, size_t *out_len);
 /* Atomically replace path with data. Returns 0 on success, -1 on error. */
 int dcc_user_file_write(const char *path, const char *data, size_t len);
 
+/* Exclusive lock for a read-modify-write of path (1.50.2): flock() on
+ * "<path>.lock", created with the owner's identity. The GUI, the CPU daemon
+ * and the keyboard daemon all rewrite profiles.json; without the lock two
+ * saves at the same moment lost one section's update. Waits up to
+ * DCC_LOCK_WAIT_MS, then gives up (returns -1: the caller saves anyway,
+ * so a process holding the lock forever cannot stop the daemons saving).
+ * Returns a descriptor for dcc_user_file_unlock(). */
+#define DCC_LOCK_WAIT_MS 2000
+int dcc_user_file_lock(const char *path);
+void dcc_user_file_unlock(int fd);
+
 /*
  * Which user's ~/.config/dudes-control-center/profiles.json the root daemons
  * use (they run with HOME=/root). First match wins:

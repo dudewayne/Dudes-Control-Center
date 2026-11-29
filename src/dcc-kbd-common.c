@@ -1238,7 +1238,7 @@ void kbd_set_active_profile_index(int idx) {
 }
 
 /* Save all keyboard profiles to profiles.json (keyboard_profiles section) */
-int kbd_profiles_save_json(void) {
+static int kbd_profiles_save_json_locked(void) {
 #ifdef MAIN_PROFILES_PATH
     const char *path = MAIN_PROFILES_PATH;
 #else
@@ -1304,6 +1304,20 @@ int kbd_profiles_save_json(void) {
     cJSON_free(json_str);
     cJSON_Delete(root);
     return 0;
+}
+
+/* The whole read-modify-write under the profiles.json lock (1.50.2) */
+int kbd_profiles_save_json(void) {
+#ifdef MAIN_PROFILES_PATH
+    const char *path = MAIN_PROFILES_PATH;
+#else
+    const char *path = dcc_profiles_path();
+    if (!path) return -1;
+#endif
+    int lk = dcc_user_file_lock(path);
+    int ret = kbd_profiles_save_json_locked();
+    dcc_user_file_unlock(lk);
+    return ret;
 }
 
 /* Load all keyboard profiles from profiles.json */

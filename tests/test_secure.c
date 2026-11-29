@@ -17,6 +17,8 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/file.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 static int fails = 0;
@@ -113,6 +115,31 @@ int main(int argc, char **argv) {
     write_plain(p, "0123456789");
     r = dcc_user_file_read(p, 5, NULL);
     CHECK(r == NULL, "file larger than the limit is refused");
+
+    /* 1.50.2: a symlink further up the path owned by the directory's owner
+     * (here: us) is fine (dotfile setups); another user's case needs root */
+    char real_parent[1100], link_parent[1100], sub[1200];
+    snprintf(real_parent, sizeof real_parent, "%s/realparent", dir);
+    mkdir(real_parent, 0755);
+    snprintf(sub, sizeof sub, "%s/cfg2", real_parent);
+    mkdir(sub, 0755);
+    snprintf(link_parent, sizeof link_parent, "%s/linkparent", dir);
+    unlink(link_parent);
+    if (symlink("realparent", link_parent) != 0) perror("symlink");
+    snprintf(q, sizeof q, "%s/cfg2/profiles.json", link_parent);
+    CHECK(dcc_user_file_write(q, "OWN", 3) == 0, "own symlink further up the path is allowed");
+
+    /* 1.50.2: the profiles.json lock */
+    int lk = dcc_user_file_lock(p);
+    char lp[1200];
+    snprintf(lp, sizeof lp, "%s.lock", p);
+    int other = open(lp, O_RDWR);
+    CHECK(lk >= 0 && other >= 0 && flock(other, LOCK_EX | LOCK_NB) != 0, "lock is held: a second locker must wait");
+    dcc_user_file_unlock(lk);
+    CHECK(other >= 0 && flock(other, LOCK_EX | LOCK_NB) == 0, "unlock releases it");
+    int lk2 = dcc_user_file_lock(p);   /* still held by 'other': gives up after the wait */
+    CHECK(lk2 == -1, "a lock held too long is given up (the caller saves anyway)");
+    if (other >= 0) close(other);
 
     printf("\n%d failure(s)\n", fails);
     return fails != 0;

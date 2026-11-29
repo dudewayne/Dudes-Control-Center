@@ -944,37 +944,6 @@ static void gui_save_profiles_to_disk(AppData *app) {
     snprintf(dir_path, sizeof(dir_path), "%s/.config/dudes-control-center", home);
     mkdir(dir_path, 0755);
 
-    /* Start from the existing file so sections owned by others
-     * (keyboard_profiles, future keys) are preserved */
-    cJSON *root = NULL;
-    gchar *existing = NULL;
-    gsize existing_len = 0;
-    GError *read_err = NULL;
-    if (g_file_get_contents(profiles_path, &existing, &existing_len, &read_err)) {
-        root = cJSON_Parse(existing);
-        g_free(existing);
-        if (!root) {
-            LOG_ERROR("Profile save aborted: %s is not valid JSON (not overwriting it, to avoid data loss)",
-                      profiles_path);
-            return;
-        }
-    } else {
-        if (!g_error_matches(read_err, G_FILE_ERROR, G_FILE_ERROR_NOENT)) {
-            LOG_ERROR("Profile save aborted: cannot read %s: %s", profiles_path, read_err->message);
-            g_error_free(read_err);
-            return;
-        }
-        g_error_free(read_err);
-        root = cJSON_CreateObject();
-        if (!root) {
-            LOG_ERROR("Failed to create JSON root for profile save");
-            return;
-        }
-    }
-    if (!cJSON_GetObjectItem(root, "version")) {
-        cJSON_AddStringToObject(root, "version", "1.0");
-    }
-
     /* Build fan_profiles section (nested object) */
     cJSON *fan_section = cJSON_CreateObject();
     cJSON_AddNumberToObject(fan_section, "active_profile_index", app->active_profile_idx);
@@ -1049,19 +1018,15 @@ static void gui_save_profiles_to_disk(AppData *app) {
         cJSON_AddItemToArray(fan_profiles_array, profile_obj);
     }
     cJSON_AddItemToObject(fan_section, "profiles", fan_profiles_array);
-    if (fan_complete) {
-        if (cJSON_GetObjectItem(root, "fan_profiles")) {
-            cJSON_ReplaceItemInObject(root, "fan_profiles", fan_section);
-        } else {
-            cJSON_AddItemToObject(root, "fan_profiles", fan_section);
-        }
-    } else {
+    if (!fan_complete) {
         LOG_WARN("Fan daemon profiles incomplete (connected=%d, profiles=%d) - keeping saved fan section",
                  app->connected, app->num_profiles);
         cJSON_Delete(fan_section);
+        fan_section = NULL;
     }
 
     /* Build cpu_freq_profiles section (nested object) */
+    cJSON *cpu_out = NULL;
     if (app->cpu_connected) {
         const char *cpu_response = send_cpu_command(app, "LIST_CUSTOM_PROFILES_JSON");
         if (cpu_response && strncmp(cpu_response, "ERROR", 5) != 0) {
@@ -1096,23 +1061,11 @@ static void gui_save_profiles_to_disk(AppData *app) {
                     guint64 hz = (guint64)(ghz * 1000000000.0 + 0.5);
                     if (hz > 0) {
                         cJSON_AddNumberToObject(cpu_section, "cpu_hard_limit_hz", (double)hz);
-                    } else {
-                        /* Spinner unavailable: carry over the saved limit so the
-                         * hard-limit enforcer never loses its value */
-                        cJSON *old_cpu = cJSON_GetObjectItem(root, "cpu_freq_profiles");
-                        cJSON *old_limit = old_cpu ? cJSON_GetObjectItem(old_cpu, "cpu_hard_limit_hz") : NULL;
-                        if (cJSON_IsNumber(old_limit) && old_limit->valuedouble > 0) {
-                            cJSON_AddNumberToObject(cpu_section, "cpu_hard_limit_hz", old_limit->valuedouble);
-                        }
-                    }
+                    }   /* else: carried over from the file below */
                 }
 
                 cJSON_AddItemToObject(cpu_section, "profiles", cpu_profiles_array);
-                if (cJSON_GetObjectItem(root, "cpu_freq_profiles")) {
-                    cJSON_ReplaceItemInObject(root, "cpu_freq_profiles", cpu_section);
-                } else {
-                    cJSON_AddItemToObject(root, "cpu_freq_profiles", cpu_section);
-                }
+                cpu_out = cpu_section;
             } else {
                 LOG_WARN("Could not parse CPU profiles from daemon - keeping saved CPU section");
                 if (cpu_profiles_array) cJSON_Delete(cpu_profiles_array);
@@ -1123,6 +1076,68 @@ static void gui_save_profiles_to_disk(AppData *app) {
     } else {
         /* CPU daemon not connected: leave the saved CPU section (and hard limit) untouched */
         LOG_WARN("CPU daemon not connected - keeping saved CPU section");
+    }
+
+    /* Read, merge and write under the lock the daemons use too (1.50.2):
+     * the sections were collected first, so the lock is held only for the
+     * file operations, not while the daemons are asked */
+    char lock_path[600];
+    snprintf(lock_path, sizeof lock_path, "%s.lock", profiles_path);
+    int lk = open(lock_path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (lk >= 0) {
+        int waited = 0;
+        while (flock(lk, LOCK_EX | LOCK_NB) != 0 && waited < 2000) { g_usleep(50 * 1000); waited += 50; }
+        if (waited >= 2000) LOG_WARN("%s is still locked after 2 s - saving without lock", lock_path);
+    }
+
+    /* Start from the existing file so sections owned by others
+     * (keyboard_profiles, future keys) are preserved */
+    cJSON *root = NULL;
+    gchar *existing = NULL;
+    gsize existing_len = 0;
+    GError *read_err = NULL;
+    if (g_file_get_contents(profiles_path, &existing, &existing_len, &read_err)) {
+        root = cJSON_Parse(existing);
+        g_free(existing);
+        if (!root) {
+            LOG_ERROR("Profile save aborted: %s is not valid JSON (not overwriting it, to avoid data loss)",
+                      profiles_path);
+            goto out;
+        }
+    } else {
+        if (!g_error_matches(read_err, G_FILE_ERROR, G_FILE_ERROR_NOENT)) {
+            LOG_ERROR("Profile save aborted: cannot read %s: %s", profiles_path, read_err->message);
+            g_error_free(read_err);
+            goto out;
+        }
+        g_error_free(read_err);
+        root = cJSON_CreateObject();
+        if (!root) {
+            LOG_ERROR("Failed to create JSON root for profile save");
+            goto out;
+        }
+    }
+    if (!cJSON_GetObjectItem(root, "version")) {
+        cJSON_AddStringToObject(root, "version", "1.0");
+    }
+
+    if (fan_section) {
+        if (cJSON_GetObjectItem(root, "fan_profiles")) cJSON_ReplaceItemInObject(root, "fan_profiles", fan_section);
+        else cJSON_AddItemToObject(root, "fan_profiles", fan_section);
+        fan_section = NULL;   /* owned by root now */
+    }
+    if (cpu_out) {
+        if (!cJSON_GetObjectItem(cpu_out, "cpu_hard_limit_hz")) {
+            /* Spinner unavailable: carry over the saved limit so the
+             * hard-limit enforcer never loses its value */
+            cJSON *old_cpu = cJSON_GetObjectItem(root, "cpu_freq_profiles");
+            cJSON *old_limit = old_cpu ? cJSON_GetObjectItem(old_cpu, "cpu_hard_limit_hz") : NULL;
+            if (cJSON_IsNumber(old_limit) && old_limit->valuedouble > 0)
+                cJSON_AddNumberToObject(cpu_out, "cpu_hard_limit_hz", old_limit->valuedouble);
+        }
+        if (cJSON_GetObjectItem(root, "cpu_freq_profiles")) cJSON_ReplaceItemInObject(root, "cpu_freq_profiles", cpu_out);
+        else cJSON_AddItemToObject(root, "cpu_freq_profiles", cpu_out);
+        cpu_out = NULL;
     }
 
     /* Write atomically (temp file + rename), so a crash never leaves a
@@ -1140,7 +1155,11 @@ static void gui_save_profiles_to_disk(AppData *app) {
         }
         cJSON_free(json_str);
     }
-    cJSON_Delete(root);
+out:
+    if (root) cJSON_Delete(root);
+    if (fan_section) cJSON_Delete(fan_section);
+    if (cpu_out) cJSON_Delete(cpu_out);
+    if (lk >= 0) close(lk);   /* releases the lock */
 }
 
 /* Load curve points for a specific profile into the tree view */

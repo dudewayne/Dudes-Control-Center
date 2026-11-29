@@ -23,6 +23,8 @@
 #include <stdbool.h>
 #include <cjson/cJSON.h>
 #include <poll.h>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <locale.h>
 #include <libintl.h>
 #include <dirent.h>
