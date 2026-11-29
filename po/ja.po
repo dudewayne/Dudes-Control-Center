@@ -287,6 +287,30 @@ msgstr "前のプロファイルを再度有効化できませんでした"
 msgid "Failed to disable manual mode"
 msgstr "手動モードを解除できませんでした"
 
+msgid "Low power"
+msgstr "低電力"
+
+msgid "Cool"
+msgstr "低温"
+
+msgid "Quiet"
+msgstr "静音"
+
+msgid "Balanced"
+msgstr "バランス"
+
+msgid "Balanced performance"
+msgstr "バランス (パフォーマンス寄り)"
+
+msgid "Performance"
+msgstr "パフォーマンス"
+
+msgid "Power saving"
+msgstr "省電力"
+
+msgid "Entertainment"
+msgstr "エンターテインメント"
+
 msgid "Unchanged"
 msgstr "変更しない"
 
@@ -437,8 +461,8 @@ msgstr "電源モード:"
 msgid "Firmware power profile:"
 msgstr "ファームウェアの電源プロファイル:"
 
-msgid "Set by the laptop's firmware (platform_profile) when the frequency profile is applied; Unchanged leaves it as it is. Saved with the frequency profile."
-msgstr "周波数プロファイルを適用すると、ノートPCのファームウェア (platform_profile) に設定されます。「変更しない」はそのままにします。周波数プロファイルと一緒に保存されます。"
+msgid "The laptop's own power mode, set when the frequency profile is applied (platform_profile, or on Clevo laptops the firmware's modes through the dcc_fan module). Unlike frequency limits it lowers the CPU's power limit: Power saving holds about 28 W instead of 46 W on an X58xWNx. Unchanged leaves it as it is. Saved with the frequency profile."
+msgstr "ノートPC 自体の電力モードです。周波数プロファイルの適用時に設定されます (platform_profile、または Clevo ノートPC では dcc_fan モジュール経由のファームウェアのモード)。周波数の上限と違い、CPU の電力上限を下げます: X58xWNx では省電力で 46 W の代わりに約 28 W に保たれます。「変更しない」はそのままにします。周波数プロファイルと一緒に保存されます。"
 
 msgid "Per-Core Frequency Profiles"
 msgstr "コアごとの周波数プロファイル"

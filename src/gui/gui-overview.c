@@ -849,7 +849,7 @@ static void overview_update_active_profiles(AppData *app) {
         g_free(disp);
         const char *mode = app->cpu_page_governor_label ? gtk_label_get_text(GTK_LABEL(app->cpu_page_governor_label)) : NULL;
         if (app->cpu_pp_current[0]) {          /* firmware power profile (1.43.0) */
-            snprintf(buf, sizeof buf, _("%s (firmware: %s)"), mode && *mode ? mode : "--", app->cpu_pp_current);
+            snprintf(buf, sizeof buf, _("%s (firmware: %s)"), mode && *mode ? mode : "--", cpu_pp_label(app->cpu_pp_current));
             overview_set(app->active_mode_label, buf, 0);
         } else {
             overview_set(app->active_mode_label, mode && *mode ? mode : "--", 0);

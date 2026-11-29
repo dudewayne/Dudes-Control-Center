@@ -287,6 +287,30 @@ msgstr "Vorheriges Profil konnte nicht wieder aktiviert werden"
 msgid "Failed to disable manual mode"
 msgstr "Manueller Modus konnte nicht beendet werden"
 
+msgid "Low power"
+msgstr "Niedrige Leistung"
+
+msgid "Cool"
+msgstr "Kühl"
+
+msgid "Quiet"
+msgstr "Leise"
+
+msgid "Balanced"
+msgstr "Ausgewogen"
+
+msgid "Balanced performance"
+msgstr "Ausgewogene Leistung"
+
+msgid "Performance"
+msgstr "Leistung"
+
+msgid "Power saving"
+msgstr "Energiesparen"
+
+msgid "Entertainment"
+msgstr "Unterhaltung"
+
 msgid "Unchanged"
 msgstr "Unverändert"
 
@@ -440,8 +464,8 @@ msgstr "Energiemodus:"
 msgid "Firmware power profile:"
 msgstr "Firmware-Energieprofil:"
 
-msgid "Set by the laptop's firmware (platform_profile) when the frequency profile is applied; Unchanged leaves it as it is. Saved with the frequency profile."
-msgstr "Wird von der Firmware des Laptops (platform_profile) gesetzt, wenn das Frequenzprofil angewendet wird; Unverändert lässt es, wie es ist. Wird mit dem Frequenzprofil gespeichert."
+msgid "The laptop's own power mode, set when the frequency profile is applied (platform_profile, or on Clevo laptops the firmware's modes through the dcc_fan module). Unlike frequency limits it lowers the CPU's power limit: Power saving holds about 28 W instead of 46 W on an X58xWNx. Unchanged leaves it as it is. Saved with the frequency profile."
+msgstr "Der eigene Energiemodus des Laptops, gesetzt beim Anwenden des Frequenzprofils (platform_profile, oder auf Clevo-Laptops die Modi der Firmware über das Modul dcc_fan). Anders als Frequenzgrenzen senkt er das Leistungslimit der CPU: Energiesparen hält auf einem X58xWNx etwa 28 W statt 46 W. Unverändert lässt ihn, wie er ist. Wird mit dem Frequenzprofil gespeichert."
 
 msgid "Per-Core Frequency Profiles"
 msgstr "Frequenzprofile pro Kern"

@@ -185,6 +185,26 @@ try:
     check(open("acpi/platform_profile").read().strip() == "low-power" and
           "PLATFORM_PROFILE:\n" in ask(a, "GET_CUSTOM_PROFILE_INFO|0"), "'unchanged' leaves it alone")
 
+    # Clevo firmware modes through dcc_fan where the ACPI interface is missing (1.50.0)
+    check("PLATFORM_PROFILE_SOURCE=acpi\n" in ask(a, "STATUS"), "STATUS names the source: acpi")
+    os.rename("acpi/platform_profile_choices", "acpi/choices.off")
+    wr("clevo/perf_profile", "unknown\n")
+    st = ask(a, "STATUS")
+    check("PLATFORM_PROFILE_SOURCE=clevo\n" in st and "PLATFORM_PROFILE=\n" in st and
+          "PLATFORM_PROFILE_CHOICES=quiet power_saving performance entertainment\n" in st,
+          "without ACPI: Clevo's four firmware modes, mode unknown")
+    r = ask(a, "SET_CUSTOM_PROFILE_PLATFORM|0|power_saving")
+    check(r.startswith("OK") and open("clevo/perf_profile").read().strip() == "power_saving",
+          "a Clevo mode is saved with the profile and set when it is active")
+    check(ask(a, "SET_CUSTOM_PROFILE_PLATFORM|0|low-power").startswith("ERROR"), "an ACPI name is refused on Clevo")
+    wr("clevo/perf_profile", "power_saving\n")              # the module's value: last written
+    ask(a, "APPLY_CUSTOM_PROFILE|0")
+    check("firmware power profile set to 'power_saving' (Clevo firmware mode)" in open("logs/CPU_DAEMON.log").read(),
+          "the Clevo mode is written again on apply (the firmware cannot be read)")
+    ask(a, "SET_CUSTOM_PROFILE_PLATFORM|0|-")
+    os.remove("clevo/perf_profile")
+    os.rename("acpi/choices.off", "acpi/platform_profile_choices")
+
     # saving keeps the other sections; the hard limit no longer touches EPP
     wr("sys/cpu1/cpufreq/energy_performance_preference", "balance_power")
     ask(a, "SET_HARD_LIMIT|4800000000")

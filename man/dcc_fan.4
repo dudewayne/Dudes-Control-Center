@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: GPL-2.0-only
-.TH DCC_FAN 4 2026-11-26 "Dudes Control Center @VERSION@" "Kernel Interfaces"
+.TH DCC_FAN 4 2026-11-29 "Dudes Control Center @VERSION@" "Kernel Interfaces"
 .nh
 .SH NAME
 dcc_fan \- fan and temperature kernel module for Clevo notebooks
@@ -89,6 +89,19 @@ Raw results of the WMI fan information commands.
 .TP
 .I /sys/devices/platform/dcc_fan/ec_values
 The EC values the module reads.
+.TP
+.I /sys/devices/platform/dcc_fan/perf_profile
+The firmware power mode (1.50.0): writing
+.BR quiet ", " power_saving ", " performance " or " entertainment
+sends Clevo WMI command 0x79 with sub-command 0x19 and the mode, as Clevo's
+own software does.
+The firmware cannot be asked for its mode; reading shows the last mode
+written here
+.RB ( unknown
+before).
+.BR dcc-cpu-daemon (8)
+sets it from the CPU profiles where the laptop has no ACPI
+.IR platform_profile .
 .TP
 .I /usr/lib/modules-load.d/dudes-control-center.conf
 Loads the module at boot.

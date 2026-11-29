@@ -287,6 +287,30 @@ msgstr "이전 프로필을 다시 활성화하지 못했습니다"
 msgid "Failed to disable manual mode"
 msgstr "수동 모드를 끄지 못했습니다"
 
+msgid "Low power"
+msgstr "저전력"
+
+msgid "Cool"
+msgstr "저온"
+
+msgid "Quiet"
+msgstr "저소음"
+
+msgid "Balanced"
+msgstr "균형"
+
+msgid "Balanced performance"
+msgstr "균형 잡힌 성능"
+
+msgid "Performance"
+msgstr "성능"
+
+msgid "Power saving"
+msgstr "절전"
+
+msgid "Entertainment"
+msgstr "엔터테인먼트"
+
 msgid "Unchanged"
 msgstr "변경 안 함"
 
@@ -440,8 +464,8 @@ msgstr "전원 모드:"
 msgid "Firmware power profile:"
 msgstr "펌웨어 전원 프로필:"
 
-msgid "Set by the laptop's firmware (platform_profile) when the frequency profile is applied; Unchanged leaves it as it is. Saved with the frequency profile."
-msgstr "주파수 프로필을 적용할 때 노트북 펌웨어(platform_profile)에 설정됩니다. 변경 안 함은 그대로 둡니다. 주파수 프로필과 함께 저장됩니다."
+msgid "The laptop's own power mode, set when the frequency profile is applied (platform_profile, or on Clevo laptops the firmware's modes through the dcc_fan module). Unlike frequency limits it lowers the CPU's power limit: Power saving holds about 28 W instead of 46 W on an X58xWNx. Unchanged leaves it as it is. Saved with the frequency profile."
+msgstr "노트북 자체의 전원 모드로, 주파수 프로필을 적용할 때 설정됩니다 (platform_profile, 또는 Clevo 노트북에서는 dcc_fan 모듈을 통한 펌웨어 모드). 주파수 제한과 달리 CPU 전력 제한을 낮춥니다: X58xWNx에서 절전은 46 W 대신 약 28 W를 유지합니다. 변경 안 함은 그대로 둡니다. 주파수 프로필과 함께 저장됩니다."
 
 msgid "Per-Core Frequency Profiles"
 msgstr "코어별 주파수 프로필"

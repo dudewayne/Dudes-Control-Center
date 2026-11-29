@@ -1492,6 +1492,25 @@ int main(int argc, char **argv) {
         g_object_unref(ma.statusbar);
     }
 
+    /* Firmware power modes (1.50.0): readable labels, raw names for unknown ones */
+    CHECK(!strcmp(cpu_pp_label("power_saving"), "Power saving") && !strcmp(cpu_pp_label("low-power"), "Low power") &&
+          !strcmp(cpu_pp_label("entertainment"), "Entertainment") && !strcmp(cpu_pp_label("custom-x"), "custom-x"),
+          "Firmware modes: readable labels for Clevo and ACPI names, others as they are");
+    if (gdk_display_get_default()) {
+        static AppData fa;
+        fa.socket_fd = fa.cpu_socket_fd = fa.kbd_socket_fd = -1;
+        GtkWidget *cp = create_cpu_page(&fa);
+        g_object_ref_sink(cp);
+        cpu_pp_set_choices(&fa, "quiet power_saving performance entertainment");
+        gtk_combo_box_set_active_id(GTK_COMBO_BOX(fa.cpu_pp_combo), "power_saving");
+        gchar *txt = gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(fa.cpu_pp_combo));
+        CHECK(txt && !strcmp(txt, "Power saving") && !strcmp(cpu_pp_selected(&fa), "power_saving") &&
+              gtk_widget_get_visible(fa.cpu_pp_row),
+              "Firmware modes: the CPU editor shows Clevo's modes readable, stores the firmware name");
+        g_free(txt);
+        g_object_unref(cp);
+    }
+
     /* Curve editor: editing a curve point changes its temperature too (1.48.2) */
     {
         static AppData ca;

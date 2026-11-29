@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dudes-control-center\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 07:06+0100\n"
+"POT-Creation-Date: 2026-11-29 10:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -166,17 +166,17 @@ msgid ""
 "What would you like to do?"
 msgstr ""
 
-#: src/gui/gui-fan.c:36 src/gui/gui-cpu.c:851 src/gui/gui-cpu.c:1089
-#: src/gui/gui-cpu.c:1289 src/gui/gui-keyboard.c:270 src/gui/gui-keyboard.c:553
+#: src/gui/gui-fan.c:36 src/gui/gui-cpu.c:865 src/gui/gui-cpu.c:1103
+#: src/gui/gui-cpu.c:1303 src/gui/gui-keyboard.c:270 src/gui/gui-keyboard.c:553
 #: src/gui/gui-settings.c:632 src/gui/gui-settings.c:710
 msgid "_Cancel"
 msgstr ""
 
-#: src/gui/gui-fan.c:37 src/gui/gui-cpu.c:1290 src/gui/gui-keyboard.c:554
+#: src/gui/gui-fan.c:37 src/gui/gui-cpu.c:1304 src/gui/gui-keyboard.c:554
 msgid "_Discard Changes"
 msgstr ""
 
-#: src/gui/gui-fan.c:38 src/gui/gui-cpu.c:1291 src/gui/gui-keyboard.c:555
+#: src/gui/gui-fan.c:38 src/gui/gui-cpu.c:1305 src/gui/gui-keyboard.c:555
 msgid "_Save Changes"
 msgstr ""
 
@@ -216,7 +216,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/gui/gui-fan.c:266 src/gui/gui-fan.c:1284 src/gui/gui-cpu.c:1957
+#: src/gui/gui-fan.c:266 src/gui/gui-fan.c:1284 src/gui/gui-cpu.c:1973
 #: src/gui/gui-keyboard.c:1884 src/gui/gui-keyboard.c:2120
 msgid "Create"
 msgstr ""
@@ -261,7 +261,7 @@ msgstr ""
 msgid "Rename Profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:423 src/gui/gui-fan.c:1288 src/gui/gui-cpu.c:1961
+#: src/gui/gui-fan.c:423 src/gui/gui-fan.c:1288 src/gui/gui-cpu.c:1977
 #: src/gui/gui-keyboard.c:1888 src/gui/gui-keyboard.c:2122
 msgid "Rename"
 msgstr ""
@@ -324,8 +324,8 @@ msgstr ""
 msgid "%s (Active)"
 msgstr ""
 
-#: src/gui/gui-fan.c:1218 src/gui/gui-fan.c:1610 src/gui/gui-cpu.c:999
-#: src/gui/gui-cpu.c:1066 src/gui/gui-cpu.c:1334 src/gui/gui-cpu.c:1398
+#: src/gui/gui-fan.c:1218 src/gui/gui-fan.c:1610 src/gui/gui-cpu.c:1013
+#: src/gui/gui-cpu.c:1080 src/gui/gui-cpu.c:1348 src/gui/gui-cpu.c:1412
 #: src/gui/gui-keyboard.c:657 src/gui/gui-keyboard.c:685
 #: src/gui/gui-keyboard.c:716 src/gui/gui-keyboard.c:726
 msgid "No profile selected"
@@ -360,7 +360,7 @@ msgstr ""
 msgid "Profile:"
 msgstr ""
 
-#: src/gui/gui-fan.c:1294 src/gui/gui-cpu.c:1966 src/gui/gui-keyboard.c:1890
+#: src/gui/gui-fan.c:1294 src/gui/gui-cpu.c:1982 src/gui/gui-keyboard.c:1890
 #: src/gui/gui-keyboard.c:2124
 msgid "Save"
 msgstr ""
@@ -369,12 +369,12 @@ msgstr ""
 msgid "Save the curve points of the selected profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:1299 src/gui/gui-cpu.c:1971 src/gui/gui-keyboard.c:1886
+#: src/gui/gui-fan.c:1299 src/gui/gui-cpu.c:1987 src/gui/gui-keyboard.c:1886
 #: src/gui/gui-keyboard.c:2127
 msgid "Delete"
 msgstr ""
 
-#: src/gui/gui-fan.c:1304 src/gui/gui-cpu.c:1976 src/gui/gui-keyboard.c:1892
+#: src/gui/gui-fan.c:1304 src/gui/gui-cpu.c:1992 src/gui/gui-keyboard.c:1892
 msgid "Activate"
 msgstr ""
 
@@ -423,246 +423,281 @@ msgstr ""
 msgid "Failed to disable manual mode"
 msgstr ""
 
-#: src/gui/gui-cpu.c:16 src/gui/gui-cpu.c:1876
+#: src/gui/gui-cpu.c:13
+msgid "Low power"
+msgstr ""
+
+#: src/gui/gui-cpu.c:13
+msgid "Cool"
+msgstr ""
+
+#: src/gui/gui-cpu.c:13
+msgid "Quiet"
+msgstr ""
+
+#: src/gui/gui-cpu.c:14
+msgid "Balanced"
+msgstr ""
+
+#: src/gui/gui-cpu.c:14
+msgid "Balanced performance"
+msgstr ""
+
+#: src/gui/gui-cpu.c:15
+msgid "Performance"
+msgstr ""
+
+#: src/gui/gui-cpu.c:15
+msgid "Power saving"
+msgstr ""
+
+#: src/gui/gui-cpu.c:16
+msgid "Entertainment"
+msgstr ""
+
+#: src/gui/gui-cpu.c:30 src/gui/gui-cpu.c:1890
 msgid "Unchanged"
 msgstr ""
 
-#: src/gui/gui-cpu.c:194 src/gui/gui-cpu.c:1768 src/gui/gui-cpu.c:1781
-#: src/gui/gui-cpu.c:1794 src/gui/gui-cpu.c:1807 src/gui/gui-cpu.c:1820
-#: src/gui/gui-cpu.c:1833
+#: src/gui/gui-cpu.c:208 src/gui/gui-cpu.c:1782 src/gui/gui-cpu.c:1795
+#: src/gui/gui-cpu.c:1808 src/gui/gui-cpu.c:1821 src/gui/gui-cpu.c:1834
+#: src/gui/gui-cpu.c:1847
 msgid "N/A"
 msgstr ""
 
-#: src/gui/gui-cpu.c:196
+#: src/gui/gui-cpu.c:210
 #, c-format
 msgid "%s (%d P-cores, %d E-cores)"
 msgstr ""
 
-#: src/gui/gui-cpu.c:296
+#: src/gui/gui-cpu.c:310
 #, c-format
 msgid "CPU: %.1f W (sustained limit %d W)"
 msgstr ""
 
-#: src/gui/gui-cpu.c:298
+#: src/gui/gui-cpu.c:312
 #, c-format
 msgid "CPU: %.1f W"
 msgstr ""
 
-#: src/gui/gui-cpu.c:300 src/gui/gui-overview.c:713
+#: src/gui/gui-cpu.c:314 src/gui/gui-overview.c:713
 msgid "CPU: -- W"
 msgstr ""
 
-#: src/gui/gui-cpu.c:321 src/gui/gui-cpu.c:339
+#: src/gui/gui-cpu.c:335 src/gui/gui-cpu.c:353
 #, c-format
 msgid "Core %d%s: %s"
 msgstr ""
 
-#: src/gui/gui-cpu.c:582
+#: src/gui/gui-cpu.c:596
 msgid "Power mode applied - click Save to keep it in the profile"
 msgstr ""
 
-#: src/gui/gui-cpu.c:583
+#: src/gui/gui-cpu.c:597
 msgid "Failed to apply the power mode"
 msgstr ""
 
-#: src/gui/gui-cpu.c:587
+#: src/gui/gui-cpu.c:601
 msgid ""
 "Power mode changed - click Save to store it in the profile, Activate to "
 "apply it"
 msgstr ""
 
-#: src/gui/gui-cpu.c:601
+#: src/gui/gui-cpu.c:615
 msgid "Governor applied successfully"
 msgstr ""
 
-#: src/gui/gui-cpu.c:604
+#: src/gui/gui-cpu.c:618
 msgid "Failed to apply governor"
 msgstr ""
 
-#: src/gui/gui-cpu.c:806
+#: src/gui/gui-cpu.c:820
 msgid "Profile selected - click Activate to use it"
 msgstr ""
 
-#: src/gui/gui-cpu.c:848
+#: src/gui/gui-cpu.c:862
 msgid "Create CPU Frequency Profile"
 msgstr ""
 
-#: src/gui/gui-cpu.c:852 src/gui/gui-keyboard.c:628 src/gui/gui-keyboard.c:778
+#: src/gui/gui-cpu.c:866 src/gui/gui-keyboard.c:628 src/gui/gui-keyboard.c:778
 msgid "_Create"
 msgstr ""
 
-#: src/gui/gui-cpu.c:860 src/gui/gui-keyboard.c:628
+#: src/gui/gui-cpu.c:874 src/gui/gui-keyboard.c:628
 msgid "Enter profile name:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:897
+#: src/gui/gui-cpu.c:911
 #, c-format
 msgid "A CPU frequency profile with the name '%s' already exists."
 msgstr ""
 
-#: src/gui/gui-cpu.c:984
+#: src/gui/gui-cpu.c:998
 msgid "Created profile: "
 msgstr ""
 
-#: src/gui/gui-cpu.c:1011 src/gui/gui-cpu.c:1078
+#: src/gui/gui-cpu.c:1025 src/gui/gui-cpu.c:1092
 msgid "Could not read profile name"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1020
+#: src/gui/gui-cpu.c:1034
 #, c-format
 msgid "Are you sure you want to delete the CPU frequency profile '%s'?"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1051
+#: src/gui/gui-cpu.c:1065
 msgid "Deleted profile: "
 msgstr ""
 
-#: src/gui/gui-cpu.c:1086
+#: src/gui/gui-cpu.c:1100
 msgid "Rename CPU Frequency Profile"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1090 src/gui/gui-keyboard.c:688 src/gui/gui-keyboard.c:799
+#: src/gui/gui-cpu.c:1104 src/gui/gui-keyboard.c:688 src/gui/gui-keyboard.c:799
 msgid "_Rename"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1098 src/gui/gui-keyboard.c:688
+#: src/gui/gui-cpu.c:1112 src/gui/gui-keyboard.c:688
 msgid "Enter new profile name:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1132
+#: src/gui/gui-cpu.c:1146
 msgid "Renamed profile to: "
 msgstr ""
 
-#: src/gui/gui-cpu.c:1134
+#: src/gui/gui-cpu.c:1148
 msgid "Name cannot be empty"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1204
+#: src/gui/gui-cpu.c:1218
 #, c-format
 msgid "Saved profile"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1288
+#: src/gui/gui-cpu.c:1302
 msgid ""
 "<b>Warning:</b> You have unsaved changes to the CPU profile.\n"
 "\n"
 "What would you like to do?"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1341
+#: src/gui/gui-cpu.c:1355
 msgid "Core count not available"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1351
+#: src/gui/gui-cpu.c:1365
 msgid "Saving..."
 msgstr ""
 
-#: src/gui/gui-cpu.c:1383
+#: src/gui/gui-cpu.c:1397
 #, c-format
 msgid "Activated profile"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1409
+#: src/gui/gui-cpu.c:1423
 msgid "Activating..."
 msgstr ""
 
-#: src/gui/gui-cpu.c:1429
+#: src/gui/gui-cpu.c:1443
 #, c-format
 msgid "Hard limit applied: %.2f GHz"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1443
+#: src/gui/gui-cpu.c:1457
 msgid "Failed to apply hard limit"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1577
+#: src/gui/gui-cpu.c:1591
 #, c-format
 msgid "Core %d%s"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1622
+#: src/gui/gui-cpu.c:1636
 msgid "Min (MHz)"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1627
+#: src/gui/gui-cpu.c:1641
 msgid "Max (MHz)"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1722
+#: src/gui/gui-cpu.c:1736
 msgid "CPU Daemon Status"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1724 src/gui/gui-overview.c:837 src/gui/gui-overview.c:838
+#: src/gui/gui-cpu.c:1738 src/gui/gui-overview.c:837 src/gui/gui-overview.c:838
 msgid "CPU daemon not connected"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1733
+#: src/gui/gui-cpu.c:1747
 msgid "CPU Information"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1748 src/gui/gui-overview.c:765
+#: src/gui/gui-cpu.c:1762 src/gui/gui-overview.c:765
 msgid "Processor:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1764
+#: src/gui/gui-cpu.c:1778
 msgid "CPU Temperature:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1777
+#: src/gui/gui-cpu.c:1791
 msgid "CPU Load:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1790
+#: src/gui/gui-cpu.c:1804
 msgid "Number of CPUs:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1803
+#: src/gui/gui-cpu.c:1817
 msgid "Current Frequency:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1816
+#: src/gui/gui-cpu.c:1830
 msgid "Min / Max Frequency:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1829
+#: src/gui/gui-cpu.c:1843
 msgid "Active Power Mode:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1840
+#: src/gui/gui-cpu.c:1854
 msgid "Governor Profiles"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1849 src/gui/gui-overview.c:731
+#: src/gui/gui-cpu.c:1863 src/gui/gui-overview.c:731
 msgid "Power mode:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1871
+#: src/gui/gui-cpu.c:1885
 msgid "Firmware power profile:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1879
+#: src/gui/gui-cpu.c:1893
 msgid ""
-"Set by the laptop's firmware (platform_profile) when the frequency profile "
-"is applied; Unchanged leaves it as it is. Saved with the frequency profile."
+"The laptop's own power mode, set when the frequency profile is applied "
+"(platform_profile, or on Clevo laptops the firmware's modes through the "
+"dcc_fan module). Unlike frequency limits it lowers the CPU's power limit: "
+"Power saving holds about 28 W instead of 46 W on an X58xWNx. Unchanged "
+"leaves it as it is. Saved with the frequency profile."
 msgstr ""
 
-#: src/gui/gui-cpu.c:1889
+#: src/gui/gui-cpu.c:1905
 msgid "Per-Core Frequency Profiles"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1898
+#: src/gui/gui-cpu.c:1914
 msgid "Frequency Profile:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1918
+#: src/gui/gui-cpu.c:1934
 msgid "Apply values to all cores"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1987
+#: src/gui/gui-cpu.c:2003
 msgid "Hard Frequency Limit"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1997
+#: src/gui/gui-cpu.c:2013
 msgid ""
 "<span foreground='#e74c3c' weight='bold'>WARNING:</span> This is a safety "
 "limit to protect your hardware. Setting it too high may cause CPU "
@@ -670,11 +705,11 @@ msgid ""
 "know your CPU's safe operating limits."
 msgstr ""
 
-#: src/gui/gui-cpu.c:2009
+#: src/gui/gui-cpu.c:2025
 msgid "Hard Limit (GHz):"
 msgstr ""
 
-#: src/gui/gui-cpu.c:2020
+#: src/gui/gui-cpu.c:2036
 msgid "Apply"
 msgstr ""
 

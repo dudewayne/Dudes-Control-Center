@@ -313,16 +313,48 @@ static int pp_read(const char *file, char *buf, size_t n) {
     return 0;
 }
 
+/* Clevo firmware modes through dcc_fan (1.50.0): used only where the ACPI
+ * platform_profile is missing */
+static int pp_acpi_offered(void) {
+    char c[256];
+    return pp_read("platform_profile_choices", c, sizeof c) == 0 && c[0];
+}
+
+static int pp_clevo_offered(void) {
+    return access(DCC_CLEVO_PERF_PROFILE, F_OK) == 0;
+}
+
+const char *platform_profile_source(void) {
+    if (pp_acpi_offered()) return "acpi";
+    if (pp_clevo_offered()) return "clevo";
+    return "";
+}
+
 int platform_profile_get(char *cur, size_t cur_size, char *choices, size_t choices_size) {
     char c[256];
-    if (pp_read("platform_profile_choices", c, sizeof c) != 0 || !c[0]) {
-        if (cur_size) cur[0] = '\0';
-        if (choices_size) choices[0] = '\0';
-        return -1;
+    if (pp_read("platform_profile_choices", c, sizeof c) == 0 && c[0]) {
+        if (choices_size) snprintf(choices, choices_size, "%s", c);
+        if (cur_size && pp_read("platform_profile", cur, cur_size) != 0) cur[0] = '\0';
+        return 0;
     }
-    if (choices_size) snprintf(choices, choices_size, "%s", c);
-    if (cur_size && pp_read("platform_profile", cur, cur_size) != 0) cur[0] = '\0';
-    return 0;
+    if (pp_clevo_offered()) {
+        if (choices_size) snprintf(choices, choices_size, "%s", CLEVO_PERF_PROFILES);
+        if (cur_size) {
+            /* the module knows only the last mode written through it */
+            FILE *f = fopen(DCC_CLEVO_PERF_PROFILE, "r");
+            cur[0] = '\0';
+            if (f) {
+                if (!fgets(cur, (int)cur_size, f)) cur[0] = '\0';
+                fclose(f);
+            }
+            cur[strcspn(cur, "\n")] = '\0';
+            if (!strcmp(cur, "unknown")) cur[0] = '\0';
+        }
+        return 0;
+    }
+    if (cur_size) cur[0] = '\0';
+    if (choices_size) choices[0] = '\0';
+    return -1;
 }
 
 int platform_profile_offered(const char *choice) {
@@ -339,10 +371,16 @@ int platform_profile_set(const char *choice, const char *context) {
                  context, choice ? choice : "");
         return -1;
     }
-    char cur[64];
-    if (pp_read("platform_profile", cur, sizeof cur) == 0 && !strcmp(cur, choice)) return 0;
+    int acpi = pp_acpi_offered();
     char path[512];
-    snprintf(path, sizeof path, "%s/platform_profile", DCC_PLATFORM_PROFILE_DIR);
+    if (acpi) {
+        char cur[64];
+        if (pp_read("platform_profile", cur, sizeof cur) == 0 && !strcmp(cur, choice)) return 0;
+        snprintf(path, sizeof path, "%s/platform_profile", DCC_PLATFORM_PROFILE_DIR);
+    } else {
+        /* Clevo: always written - the firmware cannot be asked for its mode */
+        snprintf(path, sizeof path, "%s", DCC_CLEVO_PERF_PROFILE);
+    }
     FILE *f = fopen(path, "w");
     int ok = f && fprintf(f, "%s\n", choice) > 0;
     if (f && fclose(f) != 0) ok = 0;
@@ -350,8 +388,19 @@ int platform_profile_set(const char *choice, const char *context) {
         LOG_WARN("[CPU] %s: could not set the firmware power profile '%s'", context, choice);
         return -1;
     }
-    LOG_INFO("[CPU] %s: firmware power profile set to '%s'", context, choice);
+    LOG_INFO("[CPU] %s: firmware power profile set to '%s'%s", context, choice, acpi ? "" : " (Clevo firmware mode)");
     return 0;
+}
+
+/* After start and resume: the firmware may be back in its default mode */
+void platform_profile_restore(const char *why) {
+    int idx = g_cpu_state.active_custom_profile_idx;
+    if (idx < 0 || idx >= g_cpu_state.num_custom_profiles) return;
+    const CpuCustomProfile *p = &g_cpu_state.custom_profiles[idx];
+    if (!p->platform_profile[0]) return;
+    char ctx[160];
+    snprintf(ctx, sizeof ctx, "%s (%s)", p->name, why);
+    platform_profile_set(p->platform_profile, ctx);
 }
 
 int cpu_epp_available(const char *epp) {

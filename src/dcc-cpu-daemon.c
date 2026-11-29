@@ -244,6 +244,7 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
             "CPU_POWER_LIMIT_W=%d\n"
             "PLATFORM_PROFILE=%s\n"
             "PLATFORM_PROFILE_CHOICES=%s\n"
+            "PLATFORM_PROFILE_SOURCE=%s\n"
             "BATTERY_LIMIT=%d\n"
             "BATTERY_LIMIT_SAVED=%d\n"
             "BATTERY_LIMIT_DEVICE=%s\n",
@@ -259,7 +260,7 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
             g_cpu_state.auto_mode_enabled,
             cpu_package_power_w(),
             cpu_power_limit_w(),
-            pp_cur, pp_choices, bat_limit, bat_saved, bat);
+            pp_cur, pp_choices, platform_profile_source(), bat_limit, bat_saved, bat);
 
         /* Add CPU details */
         size_t pos = strlen(response);
@@ -1194,6 +1195,14 @@ static int create_socket_server(void) {
 }
 
 /* --- Main function --- */
+/* Time spent in standby so far: CLOCK_BOOTTIME minus CLOCK_MONOTONIC */
+static double boot_minus_mono(void) {
+    struct timespec b, m;
+    clock_gettime(CLOCK_BOOTTIME, &b);
+    clock_gettime(CLOCK_MONOTONIC, &m);
+    return (double)(b.tv_sec - m.tv_sec) + (b.tv_nsec - m.tv_nsec) / 1e9;
+}
+
 int main(int argc, char *argv[]) {
     int foreground = 0;
 
@@ -1245,6 +1254,8 @@ int main(int argc, char *argv[]) {
 
     double last_check = 0, last_enforce = 0, last_battery = 0;
     battery_limit_enforce(0);   /* the stored charge limit (1.46.0) */
+    platform_profile_restore("start");   /* firmware mode of the active profile (1.50.0) */
+    double suspended = boot_minus_mono();
 
     /* Main loop: sleep in select() until a client talks or a timer is due */
     while (g_running) {
@@ -1294,6 +1305,15 @@ int main(int argc, char *argv[]) {
             check_auto_conditions();
             last_check = now;
         }
+
+        /* Resumed from standby (the boot clock counts the sleep, the
+         * monotonic clock does not): set the firmware mode again (1.50.0) */
+        double susp = boot_minus_mono();
+        if (susp - suspended > 5.0) {
+            LOG_INFO("[DAEMON] Resumed after %.0f s of standby", susp - suspended);
+            platform_profile_restore("resume");
+        }
+        suspended = susp;
 
         /* Firmware may reset the charge limit (standby, reboot) */
         if (now - last_battery >= BATTERY_LIMIT_CHECK_SEC) {

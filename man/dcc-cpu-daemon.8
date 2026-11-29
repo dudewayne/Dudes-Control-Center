@@ -1,5 +1,5 @@
 .\" SPDX-License-Identifier: GPL-2.0-only
-.TH DCC-CPU-DAEMON 8 2026-11-27 "Dudes Control Center @VERSION@" "System Administration"
+.TH DCC-CPU-DAEMON 8 2026-11-29 "Dudes Control Center @VERSION@" "System Administration"
 .nh
 .SH NAME
 dcc-cpu-daemon, dcc-hard-limit-enforce \- CPU frequency daemon of Dudes Control Center
@@ -33,10 +33,21 @@ in the profile, empty = unchanged; set with
 or
 .BR \- ).
 STATUS reports
-.B PLATFORM_PROFILE=
+.BR PLATFORM_PROFILE= ,
+.B PLATFORM_PROFILE_CHOICES=
 and
-.BR PLATFORM_PROFILE_CHOICES= .
+.B PLATFORM_PROFILE_SOURCE=
+.RB ( acpi ", " clevo " or empty)."
 If power-profiles-daemon runs, it may change the profile as well.
+On Clevo laptops without the ACPI interface (1.50.0) the firmware's own
+modes take its place: quiet, power_saving, performance and entertainment,
+written to
+.I /sys/devices/platform/dcc_fan/perf_profile
+(see
+.BR dcc_fan (4)).
+The firmware cannot be asked for its mode, so it is written on every apply,
+and the active profile's mode is set again when the daemon starts and after
+resume from standby.
 .PP
 Battery charge limit (1.46.0): where the first battery in
 .I /sys/class/power_supply

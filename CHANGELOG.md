@@ -6,10 +6,17 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ## [Unreleased]
 
-## [1.50.0] - unreleased (test version)
+## [1.50.0] - 2026-11-29
 
 ### Added
-- `dcc_fan` module: `/sys/devices/platform/dcc_fan/perf_profile` sets Clevo's firmware power mode (quiet, power_saving, performance, entertainment) through the Clevo WMI interface (command 0x79, sub-command 0x19), as Clevo's own software and TUXEDO's driver do. Reading shows the last mode written here. Not used by the program yet: a test version to measure what the modes do.
+- **Clevo firmware power modes in the CPU profiles.** On Clevo laptops without the ACPI `platform_profile` (such as the X58xWNx), the **Firmware power profile** of a frequency profile now offers the firmware's own modes: **Quiet**, **Power saving**, **Performance** and **Entertainment**, set through Clevo's WMI interface (command 0x79, sub-command 0x19) by the `dcc_fan` module, as Clevo's own software does. Unlike frequency limits, the firmware respects them: measured on the X58xWNx under full load, Power saving held the CPU at **28 W and 55 °C** and Quiet at 30 W, instead of 46 W and 62 °C with Performance or Entertainment.
+- `dcc_fan` module: `/sys/devices/platform/dcc_fan/perf_profile` (write a mode; reading shows the last one written, since the firmware cannot be asked).
+- The CPU daemon writes the Clevo mode on every apply, and sets the active profile's mode again at its start and after resume from standby (the firmware may fall back to its default). STATUS reports `PLATFORM_PROFILE_SOURCE=acpi|clevo`.
+- Readable, translated names for the firmware power profiles in the CPU profile editor and the Overview tab (Low power, Balanced, Power saving, ...).
+- Tests: Clevo modes without the ACPI interface (choices, saved and set, refused names, written on every apply), the labels in the GUI.
+
+### Changed
+- README troubleshooting *A low maximum frequency seems to be ignored*: the measured floor (2.2 GHz P-cores, 1.5 GHz E-cores, also in passive mode) and the firmware power modes as what actually lowers power and heat.
 
 ## [1.49.2] - 2026-11-29
 

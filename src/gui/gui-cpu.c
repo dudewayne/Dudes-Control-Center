@@ -6,6 +6,20 @@
  * static functions and AppData stay shared (split up in 1.48.1).
  */
 
+/* Readable name of a firmware power profile (1.50.0): the kernel's
+ * platform_profile names and Clevo's firmware modes; others as they are */
+static const char *cpu_pp_label(const char *name) {
+    static const struct { const char *id, *label; } names[] = {
+        { "low-power", N_("Low power") }, { "cool", N_("Cool") }, { "quiet", N_("Quiet") },
+        { "balanced", N_("Balanced") }, { "balanced-performance", N_("Balanced performance") },
+        { "performance", N_("Performance") }, { "power_saving", N_("Power saving") },
+        { "entertainment", N_("Entertainment") },
+    };
+    for (size_t i = 0; name && i < G_N_ELEMENTS(names); i++)
+        if (!strcmp(name, names[i].id)) return _(names[i].label);
+    return name ? name : "";
+}
+
 /* Firmware power profile (1.43.0): the choices the laptop offers fill the
  * CPU profile editor's combo; without any the row stays hidden */
 static void cpu_pp_set_choices(AppData *app, const char *choices) {
@@ -16,7 +30,7 @@ static void cpu_pp_set_choices(AppData *app, const char *choices) {
     gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(app->cpu_pp_combo), "", _("Unchanged"));
     gchar **v = g_strsplit(choices, " ", -1);
     for (int i = 0; v[i]; i++)
-        if (v[i][0]) gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(app->cpu_pp_combo), v[i], v[i]);
+        if (v[i][0]) gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(app->cpu_pp_combo), v[i], cpu_pp_label(v[i]));
     g_strfreev(v);
     if (!keep || !gtk_combo_box_set_active_id(GTK_COMBO_BOX(app->cpu_pp_combo), keep))
         gtk_combo_box_set_active_id(GTK_COMBO_BOX(app->cpu_pp_combo), "");
@@ -1876,7 +1890,9 @@ static GtkWidget *create_cpu_page(AppData *app) {
         gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(app->cpu_pp_combo), "", _("Unchanged"));
         gtk_combo_box_set_active_id(GTK_COMBO_BOX(app->cpu_pp_combo), "");
         gtk_widget_set_tooltip_text(app->cpu_pp_combo,
-            _("Set by the laptop's firmware (platform_profile) when the frequency profile is applied; "
+            _("The laptop's own power mode, set when the frequency profile is applied (platform_profile, or "
+              "on Clevo laptops the firmware's modes through the dcc_fan module). Unlike frequency limits it "
+              "lowers the CPU's power limit: Power saving holds about 28 W instead of 46 W on an X58xWNx. "
               "Unchanged leaves it as it is. Saved with the frequency profile."));
         gtk_widget_set_hexpand(app->cpu_pp_combo, TRUE);
         gtk_box_pack_start(GTK_BOX(app->cpu_pp_row), app->cpu_pp_combo, TRUE, TRUE, 0);

@@ -199,6 +199,15 @@ CpuGovernor cpu_governor_resolve_enum(CpuGovernor gov, const char *context);  /*
 int platform_profile_get(char *cur, size_t cur_size, char *choices, size_t choices_size);  /* 0: offered */
 int platform_profile_offered(const char *choice);         /* 1 if listed in platform_profile_choices */
 int platform_profile_set(const char *choice, const char *context);  /* 0 on success */
+/* Clevo laptops without the ACPI interface (1.50.0): the firmware power
+ * modes through the dcc_fan module (quiet, power_saving, performance,
+ * entertainment) take its place */
+#ifndef DCC_CLEVO_PERF_PROFILE
+#define DCC_CLEVO_PERF_PROFILE "/sys/devices/platform/dcc_fan/perf_profile"
+#endif
+#define CLEVO_PERF_PROFILES "quiet power_saving performance entertainment"
+const char *platform_profile_source(void);               /* "acpi", "clevo" or "" */
+void platform_profile_restore(const char *why);          /* the active profile's mode again */
 
 /* Battery charge limit (1.46.0): charge_control_end_threshold of the first
  * battery in /sys/class/power_supply. Stored system-wide; 100 = off. */

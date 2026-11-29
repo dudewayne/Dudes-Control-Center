@@ -283,6 +283,30 @@ msgstr "No se pudo reactivar el perfil anterior"
 msgid "Failed to disable manual mode"
 msgstr "No se pudo desactivar el modo manual"
 
+msgid "Low power"
+msgstr "Bajo consumo"
+
+msgid "Cool"
+msgstr "Fresco"
+
+msgid "Quiet"
+msgstr "Silencioso"
+
+msgid "Balanced"
+msgstr "Equilibrado"
+
+msgid "Balanced performance"
+msgstr "Rendimiento equilibrado"
+
+msgid "Performance"
+msgstr "Rendimiento"
+
+msgid "Power saving"
+msgstr "Ahorro de energía"
+
+msgid "Entertainment"
+msgstr "Entretenimiento"
+
 msgid "Unchanged"
 msgstr "Sin cambios"
 
@@ -436,8 +460,8 @@ msgstr "Modo de energía:"
 msgid "Firmware power profile:"
 msgstr "Perfil de energía del firmware:"
 
-msgid "Set by the laptop's firmware (platform_profile) when the frequency profile is applied; Unchanged leaves it as it is. Saved with the frequency profile."
-msgstr "Lo establece el firmware del portátil (platform_profile) al aplicar el perfil de frecuencia; Sin cambios lo deja como está. Se guarda con el perfil de frecuencia."
+msgid "The laptop's own power mode, set when the frequency profile is applied (platform_profile, or on Clevo laptops the firmware's modes through the dcc_fan module). Unlike frequency limits it lowers the CPU's power limit: Power saving holds about 28 W instead of 46 W on an X58xWNx. Unchanged leaves it as it is. Saved with the frequency profile."
+msgstr "El modo de energía propio del portátil, aplicado al usar el perfil de frecuencia (platform_profile o, en portátiles Clevo, los modos del firmware mediante el módulo dcc_fan). A diferencia de los límites de frecuencia, reduce el límite de potencia de la CPU: Ahorro de energía mantiene unos 28 W en lugar de 46 W en un X58xWNx. Sin cambios lo deja como está. Se guarda con el perfil de frecuencia."
 
 msgid "Per-Core Frequency Profiles"
 msgstr "Perfiles de frecuencia por núcleo"
