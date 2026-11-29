@@ -1712,6 +1712,14 @@ static void mark_cpu_freq_profiles_modified(AppData *app) {
 }
 
 /* Create Page 6: CPU Control */
+/* A shortened message shows in full as the tooltip (1.49.2) */
+static void on_cpu_status_label_changed(GObject *label, GParamSpec *pspec, gpointer user_data) {
+    (void)pspec;
+    (void)user_data;
+    const char *t = gtk_label_get_text(GTK_LABEL(label));
+    gtk_widget_set_tooltip_text(GTK_WIDGET(label), t && *t ? t : NULL);
+}
+
 static GtkWidget *create_cpu_page(AppData *app) {
     GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 15);
     /* 12 px at the top like the Keyboard tab, so the daemon status lines of
@@ -1981,14 +1989,18 @@ static GtkWidget *create_cpu_page(AppData *app) {
             gtk_box_pack_start(GTK_BOX(btn_box), app->cpu_freq_profile_activate_btn, FALSE, FALSE, 0);
             g_signal_connect(app->cpu_freq_profile_activate_btn, "clicked", G_CALLBACK(on_cpu_activate_freq_profile_clicked), app);
             gtk_widget_set_sensitive(app->cpu_freq_profile_activate_btn, FALSE); /* Disabled until profile selected */
-        }
 
-        /* Status label */
-        {
+            /* Status messages next to the buttons (1.49.2): in a row of its own
+             * below them the empty label left a blank line at the bottom */
             app->cpu_freq_profile_status_label = gtk_label_new("");
             gtk_widget_set_halign(app->cpu_freq_profile_status_label, GTK_ALIGN_START);
-            gtk_box_pack_start(GTK_BOX(freq_box), app->cpu_freq_profile_status_label, FALSE, FALSE, 0);
+            gtk_widget_set_hexpand(app->cpu_freq_profile_status_label, TRUE);
+            gtk_widget_set_margin_start(app->cpu_freq_profile_status_label, 8);
+            gtk_label_set_ellipsize(GTK_LABEL(app->cpu_freq_profile_status_label), PANGO_ELLIPSIZE_END);
+            g_signal_connect(app->cpu_freq_profile_status_label, "notify::label", G_CALLBACK(on_cpu_status_label_changed), NULL);
+            gtk_box_pack_start(GTK_BOX(btn_box), app->cpu_freq_profile_status_label, TRUE, TRUE, 0);
         }
+
     }
 
     /* Section: Hard Frequency Limit */

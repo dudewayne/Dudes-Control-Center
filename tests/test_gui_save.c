@@ -1448,6 +1448,21 @@ int main(int argc, char **argv) {
         g_object_unref(page);
     }
 
+    /* CPU tab: the profile status message sits in the button row, no blank line below it (1.49.2) */
+    if (gdk_display_get_default()) {
+        static AppData pa;
+        pa.socket_fd = pa.cpu_socket_fd = pa.kbd_socket_fd = -1;
+        GtkWidget *cp = create_cpu_page(&pa);
+        g_object_ref_sink(cp);
+        CHECK(gtk_widget_get_parent(pa.cpu_freq_profile_status_label) == gtk_widget_get_parent(pa.cpu_freq_profile_create_btn),
+              "CPU: the profile status message is next to the Create ... Activate buttons");
+        gtk_label_set_text(GTK_LABEL(pa.cpu_freq_profile_status_label), "Saved profile");
+        gchar *tip = gtk_widget_get_tooltip_text(pa.cpu_freq_profile_status_label);
+        CHECK(tip && !strcmp(tip, "Saved profile"), "CPU: the status message shows in full as its tooltip");
+        g_free(tip);
+        g_object_unref(cp);
+    }
+
     /* Curve editor: editing a curve point changes its temperature too (1.48.2) */
     {
         static AppData ca;

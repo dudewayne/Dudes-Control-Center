@@ -6,6 +6,11 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ## [Unreleased]
 
+## [1.49.2] - 2026-11-29
+
+### Fixed
+- CPU Profiles tab: the Per-Core Frequency Profiles section had about twice as much free space at the bottom as the other sections. The empty status line below the Create ... Activate buttons took a row of its own; its messages now appear next to the buttons (shortened with "…" if too long, in full as the tooltip), so the section is about 20 pixels shorter and a message no longer changes its height.
+
 ## [1.49.1] - 2026-11-29
 
 ### Changed
@@ -1163,7 +1168,8 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 - Unix socket IPC between GUI and daemon
 - Watchdog timer and fail-safe mode in daemon
 
-[Unreleased]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.49.1...HEAD
+[Unreleased]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.49.2...HEAD
+[1.49.2]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.49.1...v1.49.2
 [1.49.1]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.49.0...v1.49.1
 [1.49.0]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.48.2...v1.49.0
 [1.48.2]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.48.1...v1.48.2
