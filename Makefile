@@ -5,8 +5,12 @@
 MAKEFLAGS += -j$(shell nproc)
 
 CC = gcc
-# EXTRA_CFLAGS=-Werror is used by CI so new warnings fail the build
-CFLAGS = -Wall -Wextra -O2 $(EXTRA_CFLAGS)
+# EXTRA_CFLAGS=-Werror is used by CI so new warnings fail the build.
+# CFLAGS and LDFLAGS from the environment or the command line are used
+# (1.50.1): distribution builds pass their hardening flags this way (makepkg
+# exports them; the CI's RPM job passes them). Without any, -O2.
+CFLAGS ?= -O2
+override CFLAGS += -Wall -Wextra $(EXTRA_CFLAGS)
 LDFLAGS_COMMON = -lpthread
 
 # GTK3 flags (will be obtained via pkg-config)
@@ -66,35 +70,35 @@ DKMS_MODULE_VERSION = $(VERSION)
 all: $(CLI_TARGET) $(CPU_CLI_TARGET) $(KBD_CLI_TARGET) $(DAEMON_TARGET) $(CPU_DAEMON_TARGET) $(KBD_DAEMON_TARGET) $(GUI_TARGET)
 
 $(CLI_TARGET): $(COMMON_SRC) $(REPORT_SRC) src/dcc-fan-cli.c $(COMMON_HDR) $(REPORT_HDR) VERSION
-	$(CC) $(CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-fan-cli.c $(LDFLAGS_COMMON)
+	$(CC) $(CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-fan-cli.c $(LDFLAGS_COMMON) $(LDFLAGS)
 
 $(DAEMON_TARGET): $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) src/dcc-fan-daemon.c $(COMMON_HDR) $(LOG_HDR) $(SECURE_HDR) VERSION
-	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) src/dcc-fan-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS)
+	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) src/dcc-fan-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
 
 $(CPU_DAEMON_TARGET): src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-daemon.c src/dcc-cpu-common.h src/dcc-hwmon.h $(LOG_HDR) $(SECURE_HDR) VERSION
-	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS)
+	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
 
 $(GUI_TARGET): $(COMMON_SRC) $(REPORT_SRC) $(LOG_SRC) src/dcc-gui.c $(GUI_PARTS) $(COMMON_HDR) $(REPORT_HDR) $(LOG_HDR) src/dcc-kbd-common.h src/dcc-cpu-common.h VERSION
-	$(CC) $(CFLAGS) $(GTK_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-log.c src/dcc-gui.c $(LDFLAGS_COMMON) $(GTK_LIBS) $(CJSON_LIBS)
+	$(CC) $(CFLAGS) $(GTK_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-log.c src/dcc-gui.c $(LDFLAGS_COMMON) $(GTK_LIBS) $(CJSON_LIBS) $(LDFLAGS)
 
 cli: $(CLI_TARGET)
 
 cpu-cli: $(CPU_CLI_TARGET)
 
 $(CPU_CLI_TARGET): src/dcc-cpu-cli.c src/dcc-cpu-common.h
-	$(CC) $(CFLAGS) -o $@ src/dcc-cpu-cli.c $(LDFLAGS_COMMON)
+	$(CC) $(CFLAGS) -o $@ src/dcc-cpu-cli.c $(LDFLAGS_COMMON) $(LDFLAGS)
 
 kbd-cli: $(KBD_CLI_TARGET)
 
 $(KBD_CLI_TARGET): src/dcc-kbd-cli.c
-	$(CC) $(CFLAGS) -o $@ src/dcc-kbd-cli.c $(LDFLAGS_COMMON)
+	$(CC) $(CFLAGS) -o $@ src/dcc-kbd-cli.c $(LDFLAGS_COMMON) $(LDFLAGS)
 
 daemon: $(DAEMON_TARGET)
 
 cpu-daemon: $(CPU_DAEMON_TARGET)
 
 $(KBD_DAEMON_TARGET): src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-kbd-daemon.c src/dcc-kbd-common.h $(COMMON_HDR) $(LOG_HDR) $(SECURE_HDR) VERSION
-	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-kbd-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS)
+	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-kbd-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
 
 kbd-daemon: $(KBD_DAEMON_TARGET)
 

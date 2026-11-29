@@ -77,7 +77,10 @@ jobs:
 
       - name: Build RPM
         run: |
-          make stage STAGE_DIR="$PWD/build-stage/root" EXTRA_CFLAGS=-Werror
+          # Fedora's GCC enables little hardening by itself (1.50.1)
+          make stage STAGE_DIR="$PWD/build-stage/root" EXTRA_CFLAGS=-Werror \
+            CFLAGS="-O2 -g -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection -fcf-protection -fPIE" \
+            LDFLAGS="-pie -Wl,-z,relro,-z,now"
           rpmbuild -bb packaging/dudes-control-center.spec --define "_topdir $PWD/build-rpm" \
             --define "_stagedir $PWD/build-stage/root" --define "pkgversion $(cat VERSION)"
 
