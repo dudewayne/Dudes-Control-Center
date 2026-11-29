@@ -278,6 +278,15 @@ try:
     r = ask(a, "SET_MAX_FREQ|4.5 GHz")
     check(r.startswith("OK") and read_khz("sys", 6, "scaling_max_freq") == 4500000, "'4.5 GHz' (with a space) is parsed")
 
+    # 1.50.2: hard limit range (fake cores: 0.8-5.3 GHz)
+    check(ask(a, "SET_HARD_LIMIT|1").startswith("ERROR Hard limit refused"), "a 1 Hz hard limit is refused")
+    check(ask(a, "SET_HARD_LIMIT|700000000").startswith("ERROR"), "a hard limit below the cores' minimum is refused")
+    check(ask(a, "SET_HARD_LIMIT|4.5GHz").startswith("ERROR") and ask(a, "SET_HARD_LIMIT|99999999999").startswith("ERROR"),
+          "garbage and absurd hard limits are refused")
+    check("HARD_LIMIT=4800000000" in ask(a, "GET_HARD_LIMIT"), "a refused hard limit leaves the old one")
+    check(ask(a, "SET_HARD_LIMIT|8000000000").startswith("OK"), "a hard limit above the cores' maximum is allowed (no limit)")
+    ask(a, "SET_HARD_LIMIT|4800000000")
+
     # 1.50.1: deleting a profile keeps the active one active
     for n in ("P1", "P2", "P3"):
         ask(a, f"CREATE_CUSTOM_PROFILE|{n}|performance")

@@ -75,6 +75,18 @@ fi
 # Convert Hz to kHz (sysfs uses kHz)
 HARD_LIMIT_KHZ=$((HARD_LIMIT_HZ / 1000))
 
+# Never below what the cores can run at (1.50.2): a too low value in the
+# user's file must not pin the CPU at its lowest speed (the daemon refuses
+# such values; this script reads the file directly)
+for f in /sys/devices/system/cpu/cpufreq/policy*/cpuinfo_min_freq; do
+    [ -r "$f" ] || continue
+    min_khz=$(cat "$f" 2>/dev/null)
+    if [ -n "$min_khz" ] && [ "$HARD_LIMIT_KHZ" -lt "$min_khz" ]; then
+        log "ERROR: hard limit ${HARD_LIMIT_KHZ} kHz is below the minimum ${min_khz} kHz of $(dirname "$f") - not applied"
+        exit 1
+    fi
+done
+
 # Write to all policy directories
 ENFORCED=0
 FAILED=0

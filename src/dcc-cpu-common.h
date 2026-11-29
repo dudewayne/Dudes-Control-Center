@@ -38,6 +38,7 @@
 
 /* Runtime hard limit accessors */
 uint64_t get_hard_max_freq_hz(void);
+int hard_limit_check(uint64_t hz, char *why, size_t why_size);   /* 0 = valid (1.50.2) */
 void set_hard_max_freq_hz(uint64_t freq_hz);
 
 /* --- CPU Governor types --- */

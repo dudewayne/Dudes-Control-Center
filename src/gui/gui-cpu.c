@@ -1455,6 +1455,15 @@ static void on_cpu_hard_limit_apply_clicked(GtkWidget *widget, gpointer user_dat
         }
     } else {
         show_status(app, response ? response : _("Failed to apply hard limit"));
+        /* Show the limit the daemon keeps (1.50.2): a refused value left in
+         * the spinner was saved to profiles.json by the next save, and the
+         * hard-limit enforcer applied it from there */
+        const char *cur = send_cpu_command(app, "GET_HARD_LIMIT");
+        const char *eq = cur ? strstr(cur, "HARD_LIMIT=") : NULL;
+        if (eq) {
+            guint64 keep = g_ascii_strtoull(eq + 11, NULL, 10);
+            if (keep > 0) gtk_spin_button_set_value(GTK_SPIN_BUTTON(app->cpu_hard_limit_spinner), keep / 1e9);
+        }
     }
 }
 

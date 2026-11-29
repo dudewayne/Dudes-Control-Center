@@ -39,6 +39,26 @@ uint64_t get_hard_max_freq_hz(void) {
     return g_hard_max_freq_hz;
 }
 
+/* A hard limit must lie between the lowest frequency the cores can run at
+ * and 20 GHz (1.50.2): any non-zero value used to be accepted and stored,
+ * e.g. 1 Hz. Above the cores' maximum is allowed (= no limit). */
+#define HARD_LIMIT_CEILING_HZ 20000000000ULL
+static uint64_t sysfs_read_freq(int cpu_id, const char *filename);
+int hard_limit_check(uint64_t hz, char *why, size_t why_size) {
+    uint64_t lo = 0;
+    for (int i = 0; i < get_cpu_count() && i < MAX_CPUS; i++) {
+        uint64_t m = sysfs_read_freq(i, "cpufreq/cpuinfo_min_freq");
+        if (m && (!lo || m < lo)) lo = m;
+    }
+    if (!lo) lo = 100000000ULL;   /* 100 MHz if unknown */
+    if (hz < lo || hz > HARD_LIMIT_CEILING_HZ) {
+        if (why_size) snprintf(why, why_size, "%.2f GHz is outside %.2f-%.0f GHz", hz / 1e9, lo / 1e9,
+                               HARD_LIMIT_CEILING_HZ / 1e9);
+        return -1;
+    }
+    return 0;
+}
+
 void set_hard_max_freq_hz(uint64_t freq_hz) {
     g_hard_max_freq_hz = freq_hz;
     LOG_INFO("[CPU] Hard max frequency limit changed to %" PRIu64 " Hz (%.2f GHz)", freq_hz, freq_hz / 1e9);
@@ -182,50 +202,39 @@ static uint64_t sysfs_read_freq(int cpu_id, const char *filename) {
     return val_khz * 1000;  /* sysfs reports in kHz, convert to Hz */
 }
 
-/* Write a string to a sysfs file */
-static int sysfs_write_string(int cpu_id, const char *filename, const char *value) {
-    char path[512];
-    snprintf(path, sizeof(path), "%s/cpu%d/%s", CPUSYSFS, cpu_id, filename);
-
+/* Write text to a (sysfs) file. 1.50.1 and older ignored fclose(), which is
+ * where the kernel's answer arrives for a buffered write: a value the driver
+ * refused (EINVAL, EBUSY) was reported as set. */
+static int write_text(const char *path, const char *text) {
     FILE *fp = fopen(path, "w");
     if (!fp) {
         LOG_ERROR("[CPU] Failed to open %s for writing: %s", path, strerror(errno));
         return -1;
     }
-
-    int ret = fprintf(fp, "%s", value);
-    if (ret < 0) {
-        LOG_ERROR("[CPU] Failed to write to %s: %s", path, strerror(errno));
-        fclose(fp);
+    int ok = fputs(text, fp) >= 0;
+    int err = errno;
+    if (fclose(fp) != 0) { ok = 0; err = errno; }
+    if (!ok) {
+        LOG_ERROR("[CPU] Writing '%s' to %s failed: %s", text, path, strerror(err));
         return -1;
     }
-    fclose(fp);
     return 0;
+}
+
+/* Write a string to a sysfs file */
+static int sysfs_write_string(int cpu_id, const char *filename, const char *value) {
+    char path[512];
+    snprintf(path, sizeof(path), "%s/cpu%d/%s", CPUSYSFS, cpu_id, filename);
+    return write_text(path, value);
 }
 
 /* Write an unsigned integer (as kHz) to a sysfs file */
 static int sysfs_write_freq(int cpu_id, const char *filename, uint64_t freq_hz) {
     if (!freq_hz) return -1;
-
-    char path[512];
+    char path[512], v[32];
     snprintf(path, sizeof(path), "%s/cpu%d/%s", CPUSYSFS, cpu_id, filename);
-
-    FILE *fp = fopen(path, "w");
-    if (!fp) {
-        LOG_ERROR("[CPU] Failed to open %s for writing: %s", path, strerror(errno));
-        return -1;
-    }
-
-    /* sysfs expects kHz */
-    uint64_t freq_khz = freq_hz / 1000;
-    int ret = fprintf(fp, "%" PRIu64 "", freq_khz);
-    if (ret < 0) {
-        LOG_ERROR("[CPU] Failed to write to %s: %s", path, strerror(errno));
-        fclose(fp);
-        return -1;
-    }
-    fclose(fp);
-    return 0;
+    snprintf(v, sizeof v, "%" PRIu64, freq_hz / 1000);   /* sysfs expects kHz */
+    return write_text(path, v);
 }
 
 /* --- Governor availability ---
@@ -738,19 +747,9 @@ int set_intel_pstate_min_perf_pct(int pct) {
     if (pct < 0 || pct > 100) return -1;
 
     const char *path = CPUSYSFS "/intel_pstate/min_perf_pct";
-    FILE *fp = fopen(path, "w");
-    if (!fp) {
-        LOG_ERROR("[CPU] Failed to open %s for writing: %s", path, strerror(errno));
-        return -1;
-    }
-
-    int ret = fprintf(fp, "%d", pct);
-    if (ret < 0) {
-        LOG_ERROR("[CPU] Failed to write to %s: %s", path, strerror(errno));
-        fclose(fp);
-        return -1;
-    }
-    fclose(fp);
+    char v[8];
+    snprintf(v, sizeof v, "%d", pct);
+    if (write_text(path, v) != 0) return -1;
     LOG_INFO("[CPU] Set intel_pstate min_perf_pct to %d", pct);
     return 0;
 }
@@ -1545,7 +1544,12 @@ int cpu_custom_profile_load_json(void) {
 
         /* Read hard limit from JSON */
         cJSON *hard_limit_item = cJSON_GetObjectItem(cpu_section, "cpu_hard_limit_hz");
-        if (hard_limit_item && hard_limit_item->valuedouble > 0) {
+        char why[96];
+        if (hard_limit_item && hard_limit_item->valuedouble > 0 &&
+            hard_limit_check((uint64_t)hard_limit_item->valuedouble, why, sizeof why) != 0) {
+            LOG_WARN("[CPU] Hard limit in profiles.json ignored: %s - keeping %" PRIu64 " Hz", why,
+                     get_hard_max_freq_hz());
+        } else if (hard_limit_item && hard_limit_item->valuedouble > 0) {
             uint64_t loaded_limit = (uint64_t)hard_limit_item->valuedouble;
             set_hard_max_freq_hz(loaded_limit);
             LOG_INFO("[CPU] Loaded hard limit from profiles.json: %" PRIu64 " Hz (%.2f GHz)",

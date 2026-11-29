@@ -19,6 +19,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <ctype.h>
 #include <time.h>
 #include <stdarg.h>
 
@@ -855,9 +856,15 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
             return;
         }
 
-        uint64_t new_limit = (uint64_t)strtoull(arg1, NULL, 10);
-        if (new_limit == 0) {
+        char *end = NULL, why[96];
+        errno = 0;
+        uint64_t new_limit = (uint64_t)strtoull(arg1, &end, 10);
+        if (errno || *end || !isdigit((unsigned char)arg1[0])) {
             snprintf(response, resp_size, "ERROR Invalid hard limit value: %s\n", arg1);
+            return;
+        }
+        if (hard_limit_check(new_limit, why, sizeof why) != 0) {
+            snprintf(response, resp_size, "ERROR Hard limit refused: %s\n", why);
             return;
         }
 
