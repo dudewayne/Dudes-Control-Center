@@ -20,6 +20,13 @@ msgid "A maximum frequency is a ceiling, not a target: the CPU picks its own spe
 msgstr "最大周波数は目標ではなく上限です。CPU はその範囲内で自分で速度を選びます。多くの CPU は処理があると、最大値をどれだけ低くしても一定の速度より下がりません(Intel Core Ultra 9 275HX では P コアで約 2.2 GHz、E コアで約 1.5 GHz)。それより低い最大値はほとんど効果がなく、高い値は正確に守られます。"
 
 #, c-format
+msgid "Error: %s"
+msgstr "エラー: %s"
+
+msgid "Error: no answer from the daemon"
+msgstr "エラー: デーモンから応答がありません"
+
+#, c-format
 msgid "%s daemon connected"
 msgstr "%s デーモン接続済み"
 
@@ -109,11 +116,24 @@ msgstr "変更を破棄(_D)"
 msgid "_Save Changes"
 msgstr "変更を保存(_S)"
 
+msgid "Manual fan speed on"
+msgstr "手動ファン速度オン"
+
+msgid "Automatic fan control on"
+msgstr "自動ファン制御オン"
+
 msgid "Fans stopped (0%) - they switch to 100% automatically at 95°C or on a sensor error"
 msgstr "ファン停止 (0%) - 95°C またはセンサーエラーで自動的に 100% になります"
 
+#, c-format
+msgid "Fan speed set to %d%%"
+msgstr "ファン速度を %d%% に設定しました"
+
 msgid "ERROR No profile selected"
 msgstr "エラー: プロファイルが選択されていません"
+
+msgid "Curve saved"
+msgstr "カーブを保存しました"
 
 msgid "Create New Profile"
 msgstr "新しいプロファイルを作成"
@@ -131,6 +151,10 @@ msgstr "プロファイル名"
 msgid "A profile with the name '%s' already exists."
 msgstr "「%s」という名前のプロファイルは既に存在します。"
 
+#, c-format
+msgid "Profile '%s' created"
+msgstr "プロファイル '%s' を作成しました"
+
 msgid "ERROR Profile name cannot be empty"
 msgstr "エラー: プロファイル名を空にすることはできません"
 
@@ -141,6 +165,10 @@ msgstr "エラー: 既定のプロファイルは削除できません"
 msgid "Are you sure you want to delete the profile '%s'?"
 msgstr "プロファイル「%s」を削除してもよろしいですか?"
 
+#, c-format
+msgid "Profile deleted: %s"
+msgstr "プロファイルを削除しました: %s"
+
 msgid "ERROR Cannot rename Default profile"
 msgstr "エラー: 既定のプロファイルの名前は変更できません"
 
@@ -149,6 +177,10 @@ msgstr "プロファイル名を変更"
 
 msgid "Rename"
 msgstr "名前変更"
+
+#, c-format
+msgid "Profile renamed: %s"
+msgstr "プロファイル名を変更しました: %s"
 
 msgid "Edit Curve Point"
 msgstr "カーブポイントを編集"
@@ -241,6 +273,10 @@ msgstr "  (ダブルクリックで編集。ポイントは温度順に並びま
 
 msgid "Temperature (°C)"
 msgstr "温度 (°C)"
+
+#, c-format
+msgid "Profile '%s' activated"
+msgstr "プロファイル「%s」を有効化しました"
 
 msgid "Manual mode disabled - returned to auto mode"
 msgstr "手動モードを解除しました - 自動モードに戻りました"
@@ -514,16 +550,8 @@ msgstr "プロファイルを削除"
 msgid "Could not delete '%s': %s"
 msgstr "「%s」を削除できませんでした: %s"
 
-#, c-format
-msgid "Profile deleted: %s"
-msgstr "プロファイルを削除しました: %s"
-
 msgid "Rename Keyboard Profile"
 msgstr "キーボードプロファイルの名前を変更"
-
-#, c-format
-msgid "Profile renamed: %s"
-msgstr "プロファイル名を変更しました: %s"
 
 #, c-format
 msgid "Could not rename '%s': %s"
@@ -1361,10 +1389,6 @@ msgstr "バージョン %s"
 
 msgid "Exit"
 msgstr "終了"
-
-#, c-format
-msgid "Profile '%s' activated"
-msgstr "プロファイル「%s」を有効化しました"
 
 msgid "Failed to activate profile"
 msgstr "プロファイルを有効化できませんでした"

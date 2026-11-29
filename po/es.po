@@ -19,6 +19,9 @@ msgstr "Predeterminado del sistema"
 msgid "A maximum frequency is a ceiling, not a target: the CPU picks its own speed below it. Many CPUs do not go below a certain speed once they have work to do, however low the maximum is (an Intel Core Ultra 9 275HX keeps about 2.2 GHz on its P-cores and 1.5 GHz on its E-cores). Maximums below that change little; higher ones are kept exactly."
 msgstr "Una frecuencia máxima es un límite, no un objetivo: la CPU elige su velocidad por debajo de él. Muchas CPU no bajan de cierta velocidad cuando tienen trabajo, por bajo que sea el máximo (un Intel Core Ultra 9 275HX mantiene unos 2,2 GHz en sus núcleos P y 1,5 GHz en sus núcleos E). Los máximos por debajo de eso cambian poco; los más altos se respetan exactamente."
 
+msgid "Error: no answer from the daemon"
+msgstr "Error: sin respuesta del daemon"
+
 #, c-format
 msgid "%s daemon connected"
 msgstr "Daemon de %s conectado"
@@ -109,11 +112,24 @@ msgstr "_Descartar cambios"
 msgid "_Save Changes"
 msgstr "_Guardar cambios"
 
+msgid "Manual fan speed on"
+msgstr "Velocidad manual del ventilador activada"
+
+msgid "Automatic fan control on"
+msgstr "Control automático de ventiladores activado"
+
 msgid "Fans stopped (0%) - they switch to 100% automatically at 95°C or on a sensor error"
 msgstr "Ventiladores detenidos (0%): pasan automáticamente al 100% a 95°C o ante un error del sensor"
 
+#, c-format
+msgid "Fan speed set to %d%%"
+msgstr "Velocidad del ventilador ajustada al %d%%"
+
 msgid "ERROR No profile selected"
 msgstr "Error: ningún perfil seleccionado"
+
+msgid "Curve saved"
+msgstr "Curva guardada"
 
 msgid "Create New Profile"
 msgstr "Crear nuevo perfil"
@@ -131,6 +147,10 @@ msgstr "Nombre del perfil"
 msgid "A profile with the name '%s' already exists."
 msgstr "Ya existe un perfil con el nombre '%s'."
 
+#, c-format
+msgid "Profile '%s' created"
+msgstr "Perfil '%s' creado"
+
 msgid "ERROR Profile name cannot be empty"
 msgstr "Error: el nombre del perfil no puede estar vacío"
 
@@ -141,6 +161,10 @@ msgstr "Error: no se puede eliminar el perfil predeterminado"
 msgid "Are you sure you want to delete the profile '%s'?"
 msgstr "¿Seguro que desea eliminar el perfil '%s'?"
 
+#, c-format
+msgid "Profile deleted: %s"
+msgstr "Perfil eliminado: %s"
+
 msgid "ERROR Cannot rename Default profile"
 msgstr "Error: no se puede renombrar el perfil predeterminado"
 
@@ -149,6 +173,10 @@ msgstr "Renombrar perfil"
 
 msgid "Rename"
 msgstr "Renombrar"
+
+#, c-format
+msgid "Profile renamed: %s"
+msgstr "Perfil renombrado: %s"
 
 msgid "Edit Curve Point"
 msgstr "Editar punto de la curva"
@@ -241,6 +269,10 @@ msgstr "  (Doble clic para editar; los puntos se ordenan por temperatura)"
 
 msgid "Temperature (°C)"
 msgstr "Temperatura (°C)"
+
+#, c-format
+msgid "Profile '%s' activated"
+msgstr "Perfil '%s' activado"
 
 msgid "Manual mode disabled - returned to auto mode"
 msgstr "Modo manual desactivado: vuelta al modo automático"
@@ -517,16 +549,8 @@ msgstr "Eliminar perfil"
 msgid "Could not delete '%s': %s"
 msgstr "No se pudo eliminar '%s': %s"
 
-#, c-format
-msgid "Profile deleted: %s"
-msgstr "Perfil eliminado: %s"
-
 msgid "Rename Keyboard Profile"
 msgstr "Renombrar perfil de teclado"
-
-#, c-format
-msgid "Profile renamed: %s"
-msgstr "Perfil renombrado: %s"
 
 #, c-format
 msgid "Could not rename '%s': %s"
@@ -1345,10 +1369,6 @@ msgstr "Versión %s"
 
 msgid "Exit"
 msgstr "Salir"
-
-#, c-format
-msgid "Profile '%s' activated"
-msgstr "Perfil '%s' activado"
 
 msgid "Failed to activate profile"
 msgstr "No se pudo activar el perfil"

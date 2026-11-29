@@ -76,6 +76,15 @@ static const char *SEED =
     "\"keyboard_profiles\":{\"active_profile_index\":0,\"profiles\":[{\"name\":\"MyKeyboard\",\"zones\":[]}]},"
     "\"custom_key\":42}";
 
+/* Text the status bar shows (1.49.2) */
+static const char *bar_text(AppData *a) {
+    GtkWidget *area = gtk_statusbar_get_message_area(a->statusbar);
+    GList *kids = gtk_container_get_children(GTK_CONTAINER(area));
+    const char *t = kids && GTK_IS_LABEL(kids->data) ? gtk_label_get_text(GTK_LABEL(kids->data)) : "";
+    g_list_free(kids);
+    return t;
+}
+
 /* Name of the Settings page a widget is on (1.49.0) */
 static const char *settings_page_of(GtkWidget *stack, GtkWidget *w) {
     static gchar name[32];
@@ -1448,19 +1457,39 @@ int main(int argc, char **argv) {
         g_object_unref(page);
     }
 
-    /* CPU tab: the profile status message sits in the button row, no blank line below it (1.49.2) */
+    /* Status bar (1.49.2): every message there, one clean line */
     if (gdk_display_get_default()) {
+        static AppData ma;
+        ma.socket_fd = ma.cpu_socket_fd = ma.kbd_socket_fd = -1;
+        ma.statusbar = GTK_STATUSBAR(gtk_statusbar_new());
+        g_object_ref_sink(ma.statusbar);
+        ma.status_context = gtk_statusbar_get_context_id(ma.statusbar, "test");
+        #define BAR_TEXT() bar_text(&ma)
+        show_status(&ma, "OK Profile created: 456 (index 3)\n");
+        CHECK(!strcmp(BAR_TEXT(), "Profile created: 456 (index 3)"), "Bar: a reply's line break and \"OK\" are not shown");
+        show_status(&ma, "ERROR Profile not found\n");
+        CHECK(!strcmp(BAR_TEXT(), "Error: Profile not found"), "Bar: \"ERROR\" becomes \"Error:\"");
+        show_status(&ma, "first line\nsecond line");
+        CHECK(!strcmp(BAR_TEXT(), "first line"), "Bar: only the first line");
+        show_reply(&ma, "OK Profile 2 activated\n", "Profile 'Cool' activated");
+        CHECK(!strcmp(BAR_TEXT(), "Profile 'Cool' activated"), "Bar: a successful action shows its own text");
+        show_reply(&ma, "ERROR Max profiles reached\n", "Profile created");
+        CHECK(!strcmp(BAR_TEXT(), "Error: Max profiles reached"), "Bar: a failed action shows the daemon's error");
+        show_reply(&ma, NULL, "x");
+        CHECK(g_str_has_prefix(BAR_TEXT(), "Error:"), "Bar: no answer is an error");
+        #undef BAR_TEXT
         static AppData pa;
         pa.socket_fd = pa.cpu_socket_fd = pa.kbd_socket_fd = -1;
         GtkWidget *cp = create_cpu_page(&pa);
         g_object_ref_sink(cp);
-        CHECK(gtk_widget_get_parent(pa.cpu_freq_profile_status_label) == gtk_widget_get_parent(pa.cpu_freq_profile_create_btn),
-              "CPU: the profile status message is next to the Create ... Activate buttons");
-        gtk_label_set_text(GTK_LABEL(pa.cpu_freq_profile_status_label), "Saved profile");
-        gchar *tip = gtk_widget_get_tooltip_text(pa.cpu_freq_profile_status_label);
-        CHECK(tip && !strcmp(tip, "Saved profile"), "CPU: the status message shows in full as its tooltip");
-        g_free(tip);
+        GtkWidget *row = gtk_widget_get_parent(pa.cpu_freq_profile_create_btn);
+        GList *kids = gtk_container_get_children(GTK_CONTAINER(row));
+        int labels = 0;
+        for (GList *l = kids; l; l = l->next) labels += GTK_IS_LABEL(l->data);
+        g_list_free(kids);
+        CHECK(labels == 0, "Bar: the CPU tab has no message line of its own any more");
         g_object_unref(cp);
+        g_object_unref(ma.statusbar);
     }
 
     /* Curve editor: editing a curve point changes its temperature too (1.48.2) */

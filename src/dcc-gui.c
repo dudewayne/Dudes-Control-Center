@@ -396,7 +396,6 @@ typedef struct {
     GtkWidget *cpu_freq_profile_rename_btn;
     GtkWidget *cpu_freq_profile_save_btn;
     GtkWidget *cpu_freq_profile_activate_btn;
-    GtkWidget *cpu_freq_profile_status_label;
     GtkWidget *cpu_core_freq_grid; /* Grid for per-core min/max spinners */
     GtkWidget *cpu_core_max_spinners[32]; /* Spinners for max freq per core */
     GtkWidget *cpu_core_min_spinners[32]; /* Spinners for min freq per core */
@@ -429,7 +428,6 @@ typedef struct {
     GtkWidget *kbd_profile_rename_btn;
     GtkWidget *kbd_profile_save_btn;
     GtkWidget *kbd_profile_activate_btn;
-    GtkWidget *kbd_profile_status_label;
     GtkWidget *kbd_zone_grid; /* Grid for zone color editors */
     GtkWidget *kbd_keyboard_canvas; /* Drawing area for keyboard schematic */
     cairo_surface_t *kbd_keyboard_image; /* Cached keyboard image */
@@ -693,14 +691,32 @@ static void save_window_position(AppData *app);
 static void load_window_position(AppData *app);
 
 /* Helper function to show status messages */
+/* All messages of the window go to the status bar at the bottom (1.49.2).
+ * Only the first line is shown, without its line break (the bar drew it as
+ * a return symbol); a daemon reply's "OK " is dropped, "ERROR " becomes
+ * "Error: ". */
 static void show_status(AppData *app, const char *message) {
-    if (app->statusbar) {
-        #pragma GCC diagnostic push
-        #pragma GCC diagnostic ignored "-Wincompatible-pointer-types"
-        gtk_statusbar_pop(app->statusbar, app->status_context);
-        gtk_statusbar_push(app->statusbar, app->status_context, message);
-        #pragma GCC diagnostic pop
-    }
+    if (!app->statusbar || !message) return;
+    gchar *m = g_strndup(message, strcspn(message, "\r\n"));
+    g_strchomp(m);
+    const char *text = m;
+    gchar *err = NULL;
+    if (!strncmp(m, "OK ", 3)) text = m + 3;
+    else if (!strcmp(m, "OK")) text = "";
+    else if (!strncmp(m, "ERROR ", 6)) text = err = g_strdup_printf(_("Error: %s"), m + 6);
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wincompatible-pointer-types"
+    gtk_statusbar_pop(app->statusbar, app->status_context);
+    gtk_statusbar_push(app->statusbar, app->status_context, text);
+    #pragma GCC diagnostic pop
+    g_free(err);
+    g_free(m);
+}
+
+/* A daemon's answer to an action: ok_text if it says OK, otherwise its error */
+static void show_reply(AppData *app, const char *response, const char *ok_text) {
+    if (response && !strncmp(response, "OK", 2)) show_status(app, ok_text);
+    else show_status(app, response && *response ? response : _("Error: no answer from the daemon"));
 }
 
 /* A lost daemon connection (1.44.1): the daemon closing it (restart, e.g.
@@ -1311,9 +1327,6 @@ static void on_notebook_page_switched(GtkNotebook *notebook, GtkWidget *page, gi
         show_status(app, "");
 
         /* Clear CPU profile status label when leaving the CPU Profiles tab */
-        if (current_page == PAGE_CPU && app->cpu_freq_profile_status_label) {
-            gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), "");
-        }
     }
 
     /* Fan Profiles tab: refresh the list (keeps the selected profile) and

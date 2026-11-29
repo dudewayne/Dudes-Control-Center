@@ -803,7 +803,7 @@ static void on_cpu_custom_profile_changed(GtkWidget *widget, gpointer user_data)
     }
 
     cpu_take_snapshot(app);   /* the values as stored */
-    gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("Profile selected - click Activate to use it"));
+    show_status(app, _("Profile selected - click Activate to use it"));
 }
 
 /* Extract clean profile name from stored display string.
@@ -981,8 +981,7 @@ static void on_cpu_create_freq_profile_clicked(GtkWidget *widget, gpointer user_
                 }
             }
 
-            gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label),
-                              g_strconcat(_("Created profile: "), name, NULL));
+            show_status(app, g_strconcat(_("Created profile: "), name, NULL));
         }
     }
 
@@ -997,7 +996,7 @@ static void on_cpu_delete_freq_profile_clicked(GtkWidget *widget, gpointer user_
 
     int idx = gtk_combo_box_get_active(GTK_COMBO_BOX(app->cpu_custom_profile_combo));
     if (idx < 0) {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("No profile selected"));
+        show_status(app, _("No profile selected"));
         return;
     }
 
@@ -1009,7 +1008,7 @@ static void on_cpu_delete_freq_profile_clicked(GtkWidget *widget, gpointer user_
     }
 
     if (profile_name == NULL) {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("Could not read profile name"));
+        show_status(app, _("Could not read profile name"));
         return;
     }
 
@@ -1049,8 +1048,7 @@ static void on_cpu_delete_freq_profile_clicked(GtkWidget *widget, gpointer user_
             g_list_free(children);
         }
 
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label),
-                          g_strconcat(_("Deleted profile: "), profile_name, NULL));
+        show_status(app, g_strconcat(_("Deleted profile: "), profile_name, NULL));
     }
 
     g_free(profile_name);
@@ -1065,7 +1063,7 @@ static void on_cpu_rename_freq_profile_clicked(GtkWidget *widget, gpointer user_
 
     int idx = gtk_combo_box_get_active(GTK_COMBO_BOX(app->cpu_custom_profile_combo));
     if (idx < 0) {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("No profile selected"));
+        show_status(app, _("No profile selected"));
         return;
     }
 
@@ -1077,7 +1075,7 @@ static void on_cpu_rename_freq_profile_clicked(GtkWidget *widget, gpointer user_
     }
 
     if (current_name == NULL) {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("Could not read profile name"));
+        show_status(app, _("Could not read profile name"));
         return;
     }
 
@@ -1131,10 +1129,9 @@ static void on_cpu_rename_freq_profile_clicked(GtkWidget *widget, gpointer user_
             /* Save profiles to disk (GUI writes directly) */
             gui_save_profiles_to_disk(app);
 
-            gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label),
-                              g_strconcat(_("Renamed profile to: "), new_name, NULL));
+            show_status(app, g_strconcat(_("Renamed profile to: "), new_name, NULL));
         } else {
-            gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("Name cannot be empty"));
+            show_status(app, _("Name cannot be empty"));
         }
     }
 
@@ -1205,7 +1202,7 @@ static gboolean cpu_save_freq_profile_idle(gpointer user_data) {
 
     char status_msg[128];
     snprintf(status_msg, sizeof(status_msg), _("Saved profile"));
-    gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), status_msg);
+    show_status(app, status_msg);
 
     /* Re-enable the save button */
     gtk_widget_set_sensitive(app->cpu_freq_profile_save_btn, TRUE);
@@ -1334,14 +1331,14 @@ static void on_cpu_save_freq_profile_clicked(GtkWidget *widget, gpointer user_da
 
     int idx = gtk_combo_box_get_active(GTK_COMBO_BOX(app->cpu_custom_profile_combo));
     if (idx < 0) {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("No profile selected"));
+        show_status(app, _("No profile selected"));
         LOG_INFO("<<< Save aborted: no profile selected");
         return;
     }
 
     int num_cores = app->cpu_core_count;
     if (num_cores <= 0) {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("Core count not available"));
+        show_status(app, _("Core count not available"));
         LOG_INFO("<<< Save aborted: core count not available");
         return;
     }
@@ -1351,7 +1348,7 @@ static void on_cpu_save_freq_profile_clicked(GtkWidget *widget, gpointer user_da
     /* Immediately disable the save button to clear its pressed visual state,
      * then re-enable it after the save completes in the idle callback. */
     gtk_widget_set_sensitive(app->cpu_freq_profile_save_btn, FALSE);
-    gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("Saving..."));
+    show_status(app, _("Saving..."));
 
     /* Defer the heavy save work so GTK can process the button state change */
     g_idle_add((GSourceFunc)cpu_save_freq_profile_idle, ctx);
@@ -1384,7 +1381,7 @@ static gboolean activate_profile_idle_callback(gpointer user_data) {
 
     char status_msg[128];
     snprintf(status_msg, sizeof(status_msg), _("Activated profile"));
-    gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), status_msg);
+    show_status(app, status_msg);
 
     return FALSE; /* One-shot */
 }
@@ -1398,7 +1395,7 @@ static void on_cpu_activate_freq_profile_clicked(GtkWidget *widget, gpointer use
 
     int idx = gtk_combo_box_get_active(GTK_COMBO_BOX(app->cpu_custom_profile_combo));
     if (idx < 0) {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("No profile selected"));
+        show_status(app, _("No profile selected"));
         return;
     }
 
@@ -1409,7 +1406,7 @@ static void on_cpu_activate_freq_profile_clicked(GtkWidget *widget, gpointer use
     data->app = app;
     data->profile_idx = idx;
     g_idle_add(activate_profile_idle_callback, data);
-    gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), _("Activating..."));
+    show_status(app, _("Activating..."));
 }
 
 /* Callback: Apply hard frequency limit */
@@ -1430,7 +1427,7 @@ static void on_cpu_hard_limit_apply_clicked(GtkWidget *widget, gpointer user_dat
     if (response && strncmp(response, "OK", 2) == 0) {
         char status_msg[256];
         snprintf(status_msg, sizeof(status_msg), _("Hard limit applied: %.2f GHz"), ghz);
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label), status_msg);
+        show_status(app, status_msg);
 
         /* Update core freq spinner upper bounds to match new hard limit */
         int max_mhz = (int)(hz / 1000000);
@@ -1443,8 +1440,7 @@ static void on_cpu_hard_limit_apply_clicked(GtkWidget *widget, gpointer user_dat
             }
         }
     } else {
-        gtk_label_set_text(GTK_LABEL(app->cpu_freq_profile_status_label),
-            response ? response : _("Failed to apply hard limit"));
+        show_status(app, response ? response : _("Failed to apply hard limit"));
     }
 }
 
@@ -1712,14 +1708,6 @@ static void mark_cpu_freq_profiles_modified(AppData *app) {
 }
 
 /* Create Page 6: CPU Control */
-/* A shortened message shows in full as the tooltip (1.49.2) */
-static void on_cpu_status_label_changed(GObject *label, GParamSpec *pspec, gpointer user_data) {
-    (void)pspec;
-    (void)user_data;
-    const char *t = gtk_label_get_text(GTK_LABEL(label));
-    gtk_widget_set_tooltip_text(GTK_WIDGET(label), t && *t ? t : NULL);
-}
-
 static GtkWidget *create_cpu_page(AppData *app) {
     GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 15);
     /* 12 px at the top like the Keyboard tab, so the daemon status lines of
@@ -1990,15 +1978,6 @@ static GtkWidget *create_cpu_page(AppData *app) {
             g_signal_connect(app->cpu_freq_profile_activate_btn, "clicked", G_CALLBACK(on_cpu_activate_freq_profile_clicked), app);
             gtk_widget_set_sensitive(app->cpu_freq_profile_activate_btn, FALSE); /* Disabled until profile selected */
 
-            /* Status messages next to the buttons (1.49.2): in a row of its own
-             * below them the empty label left a blank line at the bottom */
-            app->cpu_freq_profile_status_label = gtk_label_new("");
-            gtk_widget_set_halign(app->cpu_freq_profile_status_label, GTK_ALIGN_START);
-            gtk_widget_set_hexpand(app->cpu_freq_profile_status_label, TRUE);
-            gtk_widget_set_margin_start(app->cpu_freq_profile_status_label, 8);
-            gtk_label_set_ellipsize(GTK_LABEL(app->cpu_freq_profile_status_label), PANGO_ELLIPSIZE_END);
-            g_signal_connect(app->cpu_freq_profile_status_label, "notify::label", G_CALLBACK(on_cpu_status_label_changed), NULL);
-            gtk_box_pack_start(GTK_BOX(btn_box), app->cpu_freq_profile_status_label, TRUE, TRUE, 0);
         }
 
     }

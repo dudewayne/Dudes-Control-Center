@@ -20,6 +20,13 @@ msgid "A maximum frequency is a ceiling, not a target: the CPU picks its own spe
 msgstr "최대 주파수는 목표가 아니라 상한입니다. CPU는 그 아래에서 스스로 속도를 고릅니다. 많은 CPU는 작업이 있으면 최대값을 아무리 낮춰도 일정 속도 아래로 내려가지 않습니다 (Intel Core Ultra 9 275HX는 P 코어에서 약 2.2 GHz, E 코어에서 약 1.5 GHz를 유지합니다). 그보다 낮은 최대값은 효과가 거의 없고, 더 높은 값은 정확히 지켜집니다."
 
 #, c-format
+msgid "Error: %s"
+msgstr "오류: %s"
+
+msgid "Error: no answer from the daemon"
+msgstr "오류: 데몬의 응답 없음"
+
+#, c-format
 msgid "%s daemon connected"
 msgstr "%s 데몬 연결됨"
 
@@ -109,11 +116,24 @@ msgstr "변경 사항 버리기(_D)"
 msgid "_Save Changes"
 msgstr "변경 사항 저장(_S)"
 
+msgid "Manual fan speed on"
+msgstr "수동 팬 속도 켜짐"
+
+msgid "Automatic fan control on"
+msgstr "자동 팬 제어 켜짐"
+
 msgid "Fans stopped (0%) - they switch to 100% automatically at 95°C or on a sensor error"
 msgstr "팬 정지 (0%) - 95°C 또는 센서 오류 시 자동으로 100%로 전환됩니다"
 
+#, c-format
+msgid "Fan speed set to %d%%"
+msgstr "팬 속도를 %d%%로 설정했습니다"
+
 msgid "ERROR No profile selected"
 msgstr "오류: 선택된 프로필이 없습니다"
+
+msgid "Curve saved"
+msgstr "곡선을 저장했습니다"
 
 msgid "Create New Profile"
 msgstr "새 프로필 만들기"
@@ -131,6 +151,10 @@ msgstr "프로필 이름"
 msgid "A profile with the name '%s' already exists."
 msgstr "'%s' 이름의 프로필이 이미 있습니다."
 
+#, c-format
+msgid "Profile '%s' created"
+msgstr "프로필 '%s'을(를) 만들었습니다"
+
 msgid "ERROR Profile name cannot be empty"
 msgstr "오류: 프로필 이름은 비워 둘 수 없습니다"
 
@@ -141,6 +165,10 @@ msgstr "오류: 기본 프로필은 삭제할 수 없습니다"
 msgid "Are you sure you want to delete the profile '%s'?"
 msgstr "프로필 '%s'을(를) 삭제하시겠습니까?"
 
+#, c-format
+msgid "Profile deleted: %s"
+msgstr "프로필을 삭제했습니다: %s"
+
 msgid "ERROR Cannot rename Default profile"
 msgstr "오류: 기본 프로필의 이름은 변경할 수 없습니다"
 
@@ -149,6 +177,10 @@ msgstr "프로필 이름 변경"
 
 msgid "Rename"
 msgstr "이름 변경"
+
+#, c-format
+msgid "Profile renamed: %s"
+msgstr "프로필 이름을 변경했습니다: %s"
 
 msgid "Edit Curve Point"
 msgstr "곡선 포인트 편집"
@@ -241,6 +273,10 @@ msgstr "  (두 번 클릭하여 편집, 포인트는 온도순으로 정렬됩�
 
 msgid "Temperature (°C)"
 msgstr "온도 (°C)"
+
+#, c-format
+msgid "Profile '%s' activated"
+msgstr "프로필 '%s'을(를) 활성화했습니다"
 
 msgid "Manual mode disabled - returned to auto mode"
 msgstr "수동 모드를 껐습니다 - 자동 모드로 돌아왔습니다"
@@ -517,16 +553,8 @@ msgstr "프로필 삭제"
 msgid "Could not delete '%s': %s"
 msgstr "'%s'을(를) 삭제하지 못했습니다: %s"
 
-#, c-format
-msgid "Profile deleted: %s"
-msgstr "프로필을 삭제했습니다: %s"
-
 msgid "Rename Keyboard Profile"
 msgstr "키보드 프로필 이름 변경"
-
-#, c-format
-msgid "Profile renamed: %s"
-msgstr "프로필 이름을 변경했습니다: %s"
 
 #, c-format
 msgid "Could not rename '%s': %s"
@@ -1364,10 +1392,6 @@ msgstr "버전 %s"
 
 msgid "Exit"
 msgstr "종료"
-
-#, c-format
-msgid "Profile '%s' activated"
-msgstr "프로필 '%s'을(를) 활성화했습니다"
 
 msgid "Failed to activate profile"
 msgstr "프로필을 활성화하지 못했습니다"

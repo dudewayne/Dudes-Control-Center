@@ -138,7 +138,7 @@ static gboolean on_manual_mode_switched(GtkSwitch *switch_widget, gboolean new_s
         gui_event("%s [GUI] Manual mode DISABLED (auto mode enabled)\n", ts);
     }
 
-    show_status(app, response);
+    show_reply(app, response, is_on ? _("Manual fan speed on") : _("Automatic fan control on"));
 
     return TRUE; /* Accept the state change */
 }
@@ -167,8 +167,11 @@ static void apply_manual_speed(AppData *app, int pct) {
     const char *response = send_command(app, cmd);
     if (pct == 0 && response && strncmp(response, "OK", 2) == 0)
         show_status(app, _("Fans stopped (0%) - they switch to 100% automatically at 95°C or on a sensor error"));
-    else
-        show_status(app, response);
+    else {
+        gchar *t = g_strdup_printf(_("Fan speed set to %d%%"), pct);
+        show_reply(app, response, t);
+        g_free(t);
+    }
 }
 
 /* Callback: Manual speed + button clicked */
@@ -226,7 +229,7 @@ static void on_apply_clicked(GtkWidget *widget, gpointer user_data) {
     }
 
     const char *response = send_command(app, cmd);
-    show_status(app, response);
+    show_reply(app, response, _("Curve saved"));
 
     /* Also save profiles to disk (GUI writes directly) */
     gui_save_profiles_to_disk(app);
@@ -300,7 +303,11 @@ static void on_create_profile_clicked(GtkWidget *widget, gpointer user_data) {
             char cmd[128];
             snprintf(cmd, sizeof(cmd), "CREATE_PROFILE %s", name);
             const char *response = send_command(app, cmd);
-            show_status(app, response);
+            {
+                gchar *t = g_strdup_printf(_("Profile '%s' created"), name);
+                show_reply(app, response, t);
+                g_free(t);
+            }
 
             /* Refresh profile list and tray menu, then switch to the new profile */
             refresh_profile_list(app);
@@ -357,7 +364,11 @@ static void on_delete_profile_clicked(GtkWidget *widget, gpointer user_data) {
         char cmd[64];
         snprintf(cmd, sizeof(cmd), "DELETE_PROFILE %d", idx);
         const char *response = send_command(app, cmd);
-        show_status(app, response);
+        {
+            gchar *t = g_strdup_printf(_("Profile deleted: %s"), profile_name);
+            show_reply(app, response, t);
+            g_free(t);
+        }
 
         /* Refresh profile list and tray menu */
         refresh_profile_list(app);
@@ -430,7 +441,11 @@ static void on_rename_profile_clicked(GtkWidget *widget, gpointer user_data) {
             char cmd[256];
             snprintf(cmd, sizeof(cmd), "RENAME_PROFILE %d %s", idx, new_name);
             const char *response = send_command(app, cmd);
-            show_status(app, response);
+            {
+                gchar *t = g_strdup_printf(_("Profile renamed: %s"), new_name);
+                show_reply(app, response, t);
+                g_free(t);
+            }
 
             /* Refresh profile list and tray menu */
             refresh_profile_list(app);
@@ -1572,7 +1587,12 @@ static void on_apply_profile_clicked(GtkWidget *widget, gpointer user_data) {
         char cmd[64];
         snprintf(cmd, sizeof(cmd), "SET_ACTIVE_PROFILE %d", profile_idx);
         const char *response = send_command(app, cmd);
-        show_status(app, response);
+        {
+            gchar *t = g_strdup_printf(_("Profile '%s' activated"),
+                                       app->profile_names && app->profile_names[profile_idx] ? app->profile_names[profile_idx] : "");
+            show_reply(app, response, t);
+            g_free(t);
+        }
 
         /* Update the active profile index in app */
         app->active_profile_idx = profile_idx;

@@ -20,6 +20,13 @@ msgid "A maximum frequency is a ceiling, not a target: the CPU picks its own spe
 msgstr "Eine Höchstfrequenz ist eine Obergrenze, kein Ziel: Die CPU wählt ihre Geschwindigkeit darunter selbst. Viele CPUs gehen nicht unter eine bestimmte Geschwindigkeit, sobald sie Arbeit haben, egal wie niedrig das Maximum ist (ein Intel Core Ultra 9 275HX hält etwa 2,2 GHz auf den P-Kernen und 1,5 GHz auf den E-Kernen). Niedrigere Maxima ändern wenig; höhere werden genau eingehalten."
 
 #, c-format
+msgid "Error: %s"
+msgstr "Fehler: %s"
+
+msgid "Error: no answer from the daemon"
+msgstr "Fehler: keine Antwort vom Daemon"
+
+#, c-format
 msgid "%s daemon connected"
 msgstr "%s-Daemon verbunden"
 
@@ -109,11 +116,24 @@ msgstr "Änderungen _verwerfen"
 msgid "_Save Changes"
 msgstr "Änderungen _speichern"
 
+msgid "Manual fan speed on"
+msgstr "Manuelle Lüfterdrehzahl ein"
+
+msgid "Automatic fan control on"
+msgstr "Automatische Lüftersteuerung ein"
+
 msgid "Fans stopped (0%) - they switch to 100% automatically at 95°C or on a sensor error"
 msgstr "Lüfter angehalten (0%) – bei 95°C oder einem Sensorfehler schalten sie automatisch auf 100%"
 
+#, c-format
+msgid "Fan speed set to %d%%"
+msgstr "Lüfterdrehzahl auf %d%% gesetzt"
+
 msgid "ERROR No profile selected"
 msgstr "Fehler: Kein Profil ausgewählt"
+
+msgid "Curve saved"
+msgstr "Kurve gespeichert"
 
 msgid "Create New Profile"
 msgstr "Neues Profil erstellen"
@@ -131,6 +151,10 @@ msgstr "Profilname"
 msgid "A profile with the name '%s' already exists."
 msgstr "Ein Profil mit dem Namen '%s' existiert bereits."
 
+#, c-format
+msgid "Profile '%s' created"
+msgstr "Profil '%s' erstellt"
+
 msgid "ERROR Profile name cannot be empty"
 msgstr "Fehler: Der Profilname darf nicht leer sein"
 
@@ -141,6 +165,10 @@ msgstr "Fehler: Das Standardprofil kann nicht gelöscht werden"
 msgid "Are you sure you want to delete the profile '%s'?"
 msgstr "Soll das Profil '%s' wirklich gelöscht werden?"
 
+#, c-format
+msgid "Profile deleted: %s"
+msgstr "Profil gelöscht: %s"
+
 msgid "ERROR Cannot rename Default profile"
 msgstr "Fehler: Das Standardprofil kann nicht umbenannt werden"
 
@@ -149,6 +177,10 @@ msgstr "Profil umbenennen"
 
 msgid "Rename"
 msgstr "Umbenennen"
+
+#, c-format
+msgid "Profile renamed: %s"
+msgstr "Profil umbenannt: %s"
 
 msgid "Edit Curve Point"
 msgstr "Kurvenpunkt bearbeiten"
@@ -241,6 +273,10 @@ msgstr "  (Doppelklick zum Bearbeiten, Punkte werden nach Temperatur sortiert)"
 
 msgid "Temperature (°C)"
 msgstr "Temperatur (°C)"
+
+#, c-format
+msgid "Profile '%s' activated"
+msgstr "Profil '%s' aktiviert"
 
 msgid "Manual mode disabled - returned to auto mode"
 msgstr "Manueller Modus beendet – zurück im Automatikmodus"
@@ -517,16 +553,8 @@ msgstr "Profil löschen"
 msgid "Could not delete '%s': %s"
 msgstr "'%s' konnte nicht gelöscht werden: %s"
 
-#, c-format
-msgid "Profile deleted: %s"
-msgstr "Profil gelöscht: %s"
-
 msgid "Rename Keyboard Profile"
 msgstr "Tastaturprofil umbenennen"
-
-#, c-format
-msgid "Profile renamed: %s"
-msgstr "Profil umbenannt: %s"
 
 #, c-format
 msgid "Could not rename '%s': %s"
@@ -1328,10 +1356,6 @@ msgstr "Profil %d"
 
 msgid "Exit"
 msgstr "Beenden"
-
-#, c-format
-msgid "Profile '%s' activated"
-msgstr "Profil '%s' aktiviert"
 
 msgid "Failed to activate profile"
 msgstr "Profil konnte nicht aktiviert werden"

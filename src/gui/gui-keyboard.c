@@ -309,7 +309,7 @@ static void kbd_status(AppData *app, const char *fmt, ...) {
     va_start(ap, fmt);
     gchar *msg = g_strdup_vprintf(fmt, ap);
     va_end(ap);
-    if (app->kbd_profile_status_label) gtk_label_set_text(GTK_LABEL(app->kbd_profile_status_label), msg);
+    show_status(app, msg);
     gui_event("[GUI] Keyboard: %s\n", msg);
     g_free(msg);
 }
@@ -866,14 +866,14 @@ static gboolean on_kbd_off_switch_toggled(GtkSwitch *sw, gboolean new_state, gpo
         app->kbd_off_active = 1;
         const char *response = send_keyboard_command(app, "TURN_OFF");
         g_print("[GUI] TURN_OFF response: %s\n", response ? response : "NULL");
-        gtk_label_set_text(GTK_LABEL(app->kbd_profile_status_label), _("Backlight turned OFF"));
+        show_status(app, _("Backlight turned OFF"));
         gui_event("[GUI] Keyboard backlight turned OFF (override active)\n");
     } else {
         /* Turn the backlight back on (the daemon restores the current colors) */
         app->kbd_off_active = 0;
         const char *response = send_keyboard_command(app, "TURN_ON");
         g_print("[GUI] TURN_ON response: %s\n", response ? response : "NULL");
-        gtk_label_set_text(GTK_LABEL(app->kbd_profile_status_label), _("Backlight turned ON"));
+        show_status(app, _("Backlight turned ON"));
         gui_event("[GUI] Keyboard backlight turned ON\n");
     }
 
@@ -1897,12 +1897,6 @@ static GtkWidget *create_keyboard_page(AppData *app) {
     gtk_box_pack_start(GTK_BOX(btn_row), app->kbd_profile_delete_btn, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(btn_row), app->kbd_profile_activate_btn, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(profile_vbox), btn_row, FALSE, FALSE, 0);
-
-    /* Profile status label */
-    app->kbd_profile_status_label = gtk_label_new("");
-    gtk_label_set_xalign(GTK_LABEL(app->kbd_profile_status_label), 0.0);
-    gtk_widget_set_name(app->kbd_profile_status_label, "kbd-status-label");
-    gtk_box_pack_start(GTK_BOX(profile_vbox), app->kbd_profile_status_label, FALSE, FALSE, 0);
 
     gtk_container_add(GTK_CONTAINER(profile_frame), profile_vbox);
     gtk_box_pack_start(GTK_BOX(vbox), profile_frame, FALSE, FALSE, 0);
