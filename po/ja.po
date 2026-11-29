@@ -970,6 +970,9 @@ msgstr "ファンプロファイル:"
 msgid "CPU profile:"
 msgstr "CPU プロファイル:"
 
+msgid "Firmware mode:"
+msgstr "ファームウェアモード:"
+
 msgid "Keyboard profile:"
 msgstr "キーボードプロファイル:"
 
@@ -1022,10 +1025,6 @@ msgstr "%s (手動モード: %d%%)"
 
 msgid "CPU control switched off"
 msgstr "CPU 制御はオフです"
-
-#, c-format
-msgid "%s (firmware: %s)"
-msgstr "%s (ファームウェア: %s)"
 
 msgid "Keyboard backlight switched off"
 msgstr "キーボードバックライトはオフです"

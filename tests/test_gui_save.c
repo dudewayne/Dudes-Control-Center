@@ -1492,6 +1492,33 @@ int main(int argc, char **argv) {
         g_object_unref(ma.statusbar);
     }
 
+    /* Overview: the firmware mode in its own row of Active Profiles (1.50.0) */
+    if (gdk_display_get_default()) {
+        static AppData oa;
+        oa.socket_fd = oa.cpu_socket_fd = oa.kbd_socket_fd = -1;
+        GtkWidget *ow = gtk_offscreen_window_new();
+        gtk_container_add(GTK_CONTAINER(ow), create_overview_page(&oa));
+        gtk_widget_show_all(ow);
+        oa.cpu_connected = 1;
+        g_strlcpy(oa.cpu_pp_choices, "quiet power_saving performance entertainment", sizeof oa.cpu_pp_choices);
+        g_strlcpy(oa.cpu_pp_current, "power_saving", sizeof oa.cpu_pp_current);
+        overview_update_active_profiles(&oa);
+        gtk_widget_show_all(ow);
+        CHECK(gtk_widget_get_visible(oa.active_fw_label) && gtk_widget_get_visible(oa.active_fw_name) &&
+              !strcmp(gtk_label_get_text(GTK_LABEL(oa.active_fw_label)), "Power saving") &&
+              !strstr(gtk_label_get_text(GTK_LABEL(oa.active_mode_label)), "firmware"),
+              "Overview: firmware mode in its own row, not appended to the power mode");
+        oa.cpu_pp_current[0] = 0;
+        overview_update_active_profiles(&oa);
+        CHECK(!strcmp(gtk_label_get_text(GTK_LABEL(oa.active_fw_label)), "--"), "Overview: no mode set yet -> \"--\"");
+        oa.cpu_pp_choices[0] = 0;
+        overview_update_active_profiles(&oa);
+        gtk_widget_show_all(ow);
+        CHECK(!gtk_widget_get_visible(oa.active_fw_label) && !gtk_widget_get_visible(oa.active_fw_name),
+              "Overview: the row is hidden where the laptop offers no firmware mode");
+        gtk_widget_destroy(ow);
+    }
+
     /* Keyboard: an empty profile name is not asked for (1.50.0) */
     {
         static AppData ka2;

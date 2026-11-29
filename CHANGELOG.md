@@ -14,7 +14,8 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 - The CPU daemon writes the Clevo mode on every apply, and sets the active profile's mode again at its start and after resume from standby (the firmware may fall back to its default). STATUS reports `PLATFORM_PROFILE_SOURCE=acpi|clevo`.
 - Standby is noticed from the difference between the boot clock (which counts the sleep) and the monotonic clock; half a second of difference is enough, so short standbys count too.
 - Readable, translated names for the firmware power profiles in the CPU profile editor and the Overview tab (Low power, Balanced, Power saving, ...).
-- Tests: Clevo modes without the ACPI interface (choices, saved and set, refused names, written on every apply), the labels in the GUI.
+- Overview tab, Active Profiles: the firmware mode has a row of its own (**Firmware mode**), shown on laptops that offer one; appended to the power mode it was cut off ("Performance (performance) (firmware: Ent…").
+- Tests: Clevo modes without the ACPI interface (choices, saved and set, refused names, written on every apply), the labels in the GUI, the Firmware mode row.
 
 ### Fixed
 - After a keyboard daemon restart (e.g. during a package update) the GUI asked for a keyboard profile with an empty name and logged an error for it; an empty name is no longer asked for.

@@ -728,9 +728,16 @@ static GtkWidget *create_overview_page(AppData *app) {
     f = gtk_frame_new(_("Active Profiles"));
     {
         GtkWidget *grid = overview_grid(f);
-        const char *names[4] = { _("Fan profile:"), _("CPU profile:"), _("Power mode:"), _("Keyboard profile:") };
-        GtkWidget **vals[4] = { &app->active_fan_label, &app->active_cpu_label, &app->active_mode_label, &app->active_kbd_label };
-        for (int r = 0; r < 4; r++) *vals[r] = overview_grid_row(grid, r, names[r], "--");
+        const char *names[5] = { _("Fan profile:"), _("CPU profile:"), _("Power mode:"), _("Firmware mode:"),
+                                 _("Keyboard profile:") };
+        GtkWidget **vals[5] = { &app->active_fan_label, &app->active_cpu_label, &app->active_mode_label,
+                                &app->active_fw_label, &app->active_kbd_label };
+        for (int r = 0; r < 5; r++) *vals[r] = overview_grid_row(grid, r, names[r], "--");
+        /* own row (1.50.0): next to the power mode it was cut off; only on
+         * laptops that offer a firmware mode */
+        app->active_fw_name = gtk_grid_get_child_at(GTK_GRID(grid), 0, 3);
+        gtk_widget_set_no_show_all(app->active_fw_name, TRUE);
+        gtk_widget_set_no_show_all(app->active_fw_label, TRUE);
     }
     gtk_box_pack_start(GTK_BOX(col[2]), f, TRUE, TRUE, 0);
 
@@ -848,12 +855,14 @@ static void overview_update_active_profiles(AppData *app) {
         overview_set(app->active_cpu_label, cpu, 0);
         g_free(disp);
         const char *mode = app->cpu_page_governor_label ? gtk_label_get_text(GTK_LABEL(app->cpu_page_governor_label)) : NULL;
-        if (app->cpu_pp_current[0]) {          /* firmware power profile (1.43.0) */
-            snprintf(buf, sizeof buf, _("%s (firmware: %s)"), mode && *mode ? mode : "--", cpu_pp_label(app->cpu_pp_current));
-            overview_set(app->active_mode_label, buf, 0);
-        } else {
-            overview_set(app->active_mode_label, mode && *mode ? mode : "--", 0);
-        }
+        overview_set(app->active_mode_label, mode && *mode ? mode : "--", 0);
+    }
+    /* firmware mode (1.43.0, own row since 1.50.0): "--" until one was set */
+    if (app->active_fw_label) {
+        gboolean offered = app->cpu_connected && app->cpu_pp_choices[0] && !dcc_component_disabled(COMP_CPU);
+        if (offered) overview_set(app->active_fw_label, app->cpu_pp_current[0] ? cpu_pp_label(app->cpu_pp_current) : "--", 0);
+        widget_set_shown(app->active_fw_name, offered);
+        widget_set_shown(app->active_fw_label, offered);
     }
     /* keyboard: asked over an existing connection only (no reconnect here) */
     if (dcc_component_disabled(COMP_KEYBOARD)) overview_set(app->active_kbd_label, _("Keyboard backlight switched off"), 1);

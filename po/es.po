@@ -963,6 +963,9 @@ msgstr "Perfil de ventiladores:"
 msgid "CPU profile:"
 msgstr "Perfil de CPU:"
 
+msgid "Firmware mode:"
+msgstr "Modo del firmware:"
+
 msgid "Keyboard profile:"
 msgstr "Perfil de teclado:"
 

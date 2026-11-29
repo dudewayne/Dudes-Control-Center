@@ -954,6 +954,9 @@ msgstr "Lüfterprofil:"
 msgid "CPU profile:"
 msgstr "CPU-Profil:"
 
+msgid "Firmware mode:"
+msgstr "Firmware-Modus:"
+
 msgid "Keyboard profile:"
 msgstr "Tastaturprofil:"
 
@@ -1000,10 +1003,6 @@ msgstr "%s (manueller Modus: %d%%)"
 
 msgid "CPU control switched off"
 msgstr "CPU-Steuerung ausgeschaltet"
-
-#, c-format
-msgid "%s (firmware: %s)"
-msgstr "%s (Firmware: %s)"
 
 msgid "Keyboard backlight switched off"
 msgstr "Tastaturbeleuchtung ausgeschaltet"

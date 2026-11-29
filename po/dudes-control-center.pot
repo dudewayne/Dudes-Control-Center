@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dudes-control-center\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 10:32+0100\n"
+"POT-Creation-Date: 2026-11-29 10:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,7 +21,7 @@ msgstr ""
 msgid "System default"
 msgstr ""
 
-#: src/dcc-gui.c:542
+#: src/dcc-gui.c:543
 msgid ""
 "A maximum frequency is a ceiling, not a target: the CPU picks its own speed "
 "below it. Many CPUs do not go below a certain speed once they have work to "
@@ -30,56 +30,56 @@ msgid ""
 "little; higher ones are kept exactly."
 msgstr ""
 
-#: src/dcc-gui.c:706
+#: src/dcc-gui.c:707
 #, c-format
 msgid "Error: %s"
 msgstr ""
 
-#: src/dcc-gui.c:719
+#: src/dcc-gui.c:720
 msgid "Error: no answer from the daemon"
-msgstr ""
-
-#: src/dcc-gui.c:938
-#, c-format
-msgid "%s daemon connected"
 msgstr ""
 
 #: src/dcc-gui.c:939
 #, c-format
+msgid "%s daemon connected"
+msgstr ""
+
+#: src/dcc-gui.c:940
+#, c-format
 msgid "<span foreground='#d9534f' weight='bold'>%s daemon not connected</span>"
 msgstr ""
 
-#: src/dcc-gui.c:946 src/dcc-gui.c:952
+#: src/dcc-gui.c:947 src/dcc-gui.c:953
 msgid "Fan"
 msgstr ""
 
-#: src/dcc-gui.c:947 src/dcc-gui.c:952
+#: src/dcc-gui.c:948 src/dcc-gui.c:953
 msgid "CPU"
 msgstr ""
 
-#: src/dcc-gui.c:948 src/dcc-gui.c:952 src/gui/gui-settings.c:1127
+#: src/dcc-gui.c:949 src/dcc-gui.c:953 src/gui/gui-settings.c:1127
 msgid "Keyboard"
 msgstr ""
 
-#: src/dcc-gui.c:955
+#: src/dcc-gui.c:956
 #, c-format
 msgid ""
 "<span foreground='#888888'>%s control is switched off (Settings tab)</span>"
 msgstr ""
 
-#: src/dcc-gui.c:963
+#: src/dcc-gui.c:964
 msgid "<span foreground='#888888'>Switched off</span>"
 msgstr ""
 
-#: src/dcc-gui.c:964
+#: src/dcc-gui.c:965
 msgid "Running (daemon connected)"
 msgstr ""
 
-#: src/dcc-gui.c:965
+#: src/dcc-gui.c:966
 msgid "<span foreground='#d9534f'>On, daemon not connected</span>"
 msgstr ""
 
-#: src/dcc-gui.c:985
+#: src/dcc-gui.c:986
 #, c-format
 msgid ""
 "Daemon is not running!\n"
@@ -93,49 +93,49 @@ msgid ""
 "  sudo systemctl enable --now dcc-fan-daemon"
 msgstr ""
 
-#: src/dcc-gui.c:1010
+#: src/dcc-gui.c:1011
 #, c-format
 msgid "Failed to create socket: %s"
 msgstr ""
 
-#: src/dcc-gui.c:1027
+#: src/dcc-gui.c:1028
 #, c-format
 msgid "Failed to connect to daemon: %s"
 msgstr ""
 
-#: src/dcc-gui.c:1440
+#: src/dcc-gui.c:1441
 msgid "Dudes Control Center"
 msgstr ""
 
-#: src/dcc-gui.c:1490
+#: src/dcc-gui.c:1491
 msgid "Overview"
 msgstr ""
 
-#: src/dcc-gui.c:1491 src/gui/gui-tray.c:153
+#: src/dcc-gui.c:1492 src/gui/gui-tray.c:153
 msgid "Fan Profiles"
 msgstr ""
 
-#: src/dcc-gui.c:1492 src/gui/gui-tray.c:93
+#: src/dcc-gui.c:1493 src/gui/gui-tray.c:93
 msgid "CPU Profiles"
 msgstr ""
 
-#: src/dcc-gui.c:1493
+#: src/dcc-gui.c:1494
 msgid "Keyboard Backlight"
 msgstr ""
 
-#: src/dcc-gui.c:1494
+#: src/dcc-gui.c:1495
 msgid "Settings"
 msgstr ""
 
-#: src/dcc-gui.c:1495
+#: src/dcc-gui.c:1496
 msgid "Logs"
 msgstr ""
 
-#: src/dcc-gui.c:1496
+#: src/dcc-gui.c:1497
 msgid "Help"
 msgstr ""
 
-#: src/dcc-gui.c:1497
+#: src/dcc-gui.c:1498
 msgid "About"
 msgstr ""
 
@@ -167,16 +167,16 @@ msgid ""
 msgstr ""
 
 #: src/gui/gui-fan.c:36 src/gui/gui-cpu.c:865 src/gui/gui-cpu.c:1103
-#: src/gui/gui-cpu.c:1303 src/gui/gui-keyboard.c:270 src/gui/gui-keyboard.c:553
+#: src/gui/gui-cpu.c:1303 src/gui/gui-keyboard.c:270 src/gui/gui-keyboard.c:556
 #: src/gui/gui-settings.c:632 src/gui/gui-settings.c:710
 msgid "_Cancel"
 msgstr ""
 
-#: src/gui/gui-fan.c:37 src/gui/gui-cpu.c:1304 src/gui/gui-keyboard.c:554
+#: src/gui/gui-fan.c:37 src/gui/gui-cpu.c:1304 src/gui/gui-keyboard.c:557
 msgid "_Discard Changes"
 msgstr ""
 
-#: src/gui/gui-fan.c:38 src/gui/gui-cpu.c:1305 src/gui/gui-keyboard.c:555
+#: src/gui/gui-fan.c:38 src/gui/gui-cpu.c:1305 src/gui/gui-keyboard.c:558
 msgid "_Save Changes"
 msgstr ""
 
@@ -212,12 +212,12 @@ msgid "Create New Profile"
 msgstr ""
 
 #: src/gui/gui-fan.c:265 src/gui/gui-fan.c:422 src/gui/gui-fan.c:548
-#: src/gui/gui-keyboard.c:2062
+#: src/gui/gui-keyboard.c:2065
 msgid "Cancel"
 msgstr ""
 
 #: src/gui/gui-fan.c:266 src/gui/gui-fan.c:1284 src/gui/gui-cpu.c:1973
-#: src/gui/gui-keyboard.c:1884 src/gui/gui-keyboard.c:2120
+#: src/gui/gui-keyboard.c:1887 src/gui/gui-keyboard.c:2123
 msgid "Create"
 msgstr ""
 
@@ -248,7 +248,7 @@ msgstr ""
 msgid "Are you sure you want to delete the profile '%s'?"
 msgstr ""
 
-#: src/gui/gui-fan.c:368 src/gui/gui-keyboard.c:676
+#: src/gui/gui-fan.c:368 src/gui/gui-keyboard.c:679
 #, c-format
 msgid "Profile deleted: %s"
 msgstr ""
@@ -262,11 +262,11 @@ msgid "Rename Profile"
 msgstr ""
 
 #: src/gui/gui-fan.c:423 src/gui/gui-fan.c:1288 src/gui/gui-cpu.c:1977
-#: src/gui/gui-keyboard.c:1888 src/gui/gui-keyboard.c:2122
+#: src/gui/gui-keyboard.c:1891 src/gui/gui-keyboard.c:2125
 msgid "Rename"
 msgstr ""
 
-#: src/gui/gui-fan.c:445 src/gui/gui-keyboard.c:704
+#: src/gui/gui-fan.c:445 src/gui/gui-keyboard.c:707
 #, c-format
 msgid "Profile renamed: %s"
 msgstr ""
@@ -326,8 +326,8 @@ msgstr ""
 
 #: src/gui/gui-fan.c:1218 src/gui/gui-fan.c:1610 src/gui/gui-cpu.c:1013
 #: src/gui/gui-cpu.c:1080 src/gui/gui-cpu.c:1348 src/gui/gui-cpu.c:1412
-#: src/gui/gui-keyboard.c:657 src/gui/gui-keyboard.c:685
-#: src/gui/gui-keyboard.c:716 src/gui/gui-keyboard.c:726
+#: src/gui/gui-keyboard.c:660 src/gui/gui-keyboard.c:688
+#: src/gui/gui-keyboard.c:719 src/gui/gui-keyboard.c:729
 msgid "No profile selected"
 msgstr ""
 
@@ -335,7 +335,7 @@ msgstr ""
 msgid "Fan Daemon Status"
 msgstr ""
 
-#: src/gui/gui-fan.c:1245 src/gui/gui-overview.c:824
+#: src/gui/gui-fan.c:1245 src/gui/gui-overview.c:831
 msgid "Fan daemon not connected"
 msgstr ""
 
@@ -355,13 +355,13 @@ msgstr ""
 msgid "Disable Manual Mode"
 msgstr ""
 
-#: src/gui/gui-fan.c:1273 src/gui/gui-keyboard.c:1864
-#: src/gui/gui-keyboard.c:1865
+#: src/gui/gui-fan.c:1273 src/gui/gui-keyboard.c:1867
+#: src/gui/gui-keyboard.c:1868
 msgid "Profile:"
 msgstr ""
 
-#: src/gui/gui-fan.c:1294 src/gui/gui-cpu.c:1982 src/gui/gui-keyboard.c:1890
-#: src/gui/gui-keyboard.c:2124
+#: src/gui/gui-fan.c:1294 src/gui/gui-cpu.c:1982 src/gui/gui-keyboard.c:1893
+#: src/gui/gui-keyboard.c:2127
 msgid "Save"
 msgstr ""
 
@@ -369,12 +369,12 @@ msgstr ""
 msgid "Save the curve points of the selected profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:1299 src/gui/gui-cpu.c:1987 src/gui/gui-keyboard.c:1886
-#: src/gui/gui-keyboard.c:2127
+#: src/gui/gui-fan.c:1299 src/gui/gui-cpu.c:1987 src/gui/gui-keyboard.c:1889
+#: src/gui/gui-keyboard.c:2130
 msgid "Delete"
 msgstr ""
 
-#: src/gui/gui-fan.c:1304 src/gui/gui-cpu.c:1992 src/gui/gui-keyboard.c:1892
+#: src/gui/gui-fan.c:1304 src/gui/gui-cpu.c:1992 src/gui/gui-keyboard.c:1895
 msgid "Activate"
 msgstr ""
 
@@ -519,11 +519,11 @@ msgstr ""
 msgid "Create CPU Frequency Profile"
 msgstr ""
 
-#: src/gui/gui-cpu.c:866 src/gui/gui-keyboard.c:628 src/gui/gui-keyboard.c:778
+#: src/gui/gui-cpu.c:866 src/gui/gui-keyboard.c:631 src/gui/gui-keyboard.c:781
 msgid "_Create"
 msgstr ""
 
-#: src/gui/gui-cpu.c:874 src/gui/gui-keyboard.c:628
+#: src/gui/gui-cpu.c:874 src/gui/gui-keyboard.c:631
 msgid "Enter profile name:"
 msgstr ""
 
@@ -553,11 +553,11 @@ msgstr ""
 msgid "Rename CPU Frequency Profile"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1104 src/gui/gui-keyboard.c:688 src/gui/gui-keyboard.c:799
+#: src/gui/gui-cpu.c:1104 src/gui/gui-keyboard.c:691 src/gui/gui-keyboard.c:802
 msgid "_Rename"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1112 src/gui/gui-keyboard.c:688
+#: src/gui/gui-cpu.c:1112 src/gui/gui-keyboard.c:691
 msgid "Enter new profile name:"
 msgstr ""
 
@@ -624,7 +624,7 @@ msgstr ""
 msgid "CPU Daemon Status"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1738 src/gui/gui-overview.c:837 src/gui/gui-overview.c:838
+#: src/gui/gui-cpu.c:1738 src/gui/gui-overview.c:844 src/gui/gui-overview.c:845
 msgid "CPU daemon not connected"
 msgstr ""
 
@@ -632,7 +632,7 @@ msgstr ""
 msgid "CPU Information"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1762 src/gui/gui-overview.c:765
+#: src/gui/gui-cpu.c:1762 src/gui/gui-overview.c:772
 msgid "Processor:"
 msgstr ""
 
@@ -734,12 +734,12 @@ msgstr ""
 msgid "%s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:410 src/gui/gui-keyboard.c:836
-#: src/gui/gui-keyboard.c:1843 src/gui/gui-overview.c:860
+#: src/gui/gui-keyboard.c:410 src/gui/gui-keyboard.c:839
+#: src/gui/gui-keyboard.c:1846 src/gui/gui-overview.c:869
 msgid "Keyboard daemon not connected"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:412 src/gui/gui-keyboard.c:837
+#: src/gui/gui-keyboard.c:412 src/gui/gui-keyboard.c:840
 msgid "Select or create a profile first"
 msgstr ""
 
@@ -748,12 +748,12 @@ msgstr ""
 msgid "Effect %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:429 src/gui/gui-keyboard.c:848
+#: src/gui/gui-keyboard.c:429 src/gui/gui-keyboard.c:851
 #, c-format
 msgid "%s: zone '%s' - click Save to keep it"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:430 src/gui/gui-keyboard.c:850
+#: src/gui/gui-keyboard.c:430 src/gui/gui-keyboard.c:853
 #, c-format
 msgid "%s: whole keyboard - click Save to keep it"
 msgstr ""
@@ -771,17 +771,17 @@ msgid ""
 "zone in the list to color its keys."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:533
+#: src/gui/gui-keyboard.c:536
 #, c-format
 msgid "Could not save '%s': %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:540
+#: src/gui/gui-keyboard.c:543
 #, c-format
 msgid "Profile saved: %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:549
+#: src/gui/gui-keyboard.c:552
 #, c-format
 msgid ""
 "<b>Warning:</b> You have unsaved changes to the keyboard profile '%s'.\n"
@@ -789,417 +789,417 @@ msgid ""
 "What would you like to do?"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:564
+#: src/gui/gui-keyboard.c:567
 msgid "Changes discarded"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:618
+#: src/gui/gui-keyboard.c:621
 #, c-format
 msgid "Active profile: %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:619
+#: src/gui/gui-keyboard.c:622
 #, c-format
 msgid "Preview: %s - Activate to use it, Save to keep changes"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:628
+#: src/gui/gui-keyboard.c:631
 msgid "Create Keyboard Profile"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:631 src/gui/gui-keyboard.c:691
+#: src/gui/gui-keyboard.c:634 src/gui/gui-keyboard.c:694
 msgid "Please enter a name (without ::)."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:633 src/gui/gui-keyboard.c:693
+#: src/gui/gui-keyboard.c:636 src/gui/gui-keyboard.c:696
 #, c-format
 msgid "A keyboard profile with the name '%s' already exists."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:643
+#: src/gui/gui-keyboard.c:646
 #, c-format
 msgid ""
 "Profile '%s' created: pick a color for the whole keyboard or create zones"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:645
+#: src/gui/gui-keyboard.c:648
 #, c-format
 msgid "Could not create '%s': %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:660
+#: src/gui/gui-keyboard.c:663
 #, c-format
 msgid "Are you sure you want to delete keyboard profile '%s'?"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:661
+#: src/gui/gui-keyboard.c:664
 msgid "Delete Profile"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:668
+#: src/gui/gui-keyboard.c:671
 #, c-format
 msgid "Could not delete '%s': %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:688
+#: src/gui/gui-keyboard.c:691
 msgid "Rename Keyboard Profile"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:706
+#: src/gui/gui-keyboard.c:709
 #, c-format
 msgid "Could not rename '%s': %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:734
+#: src/gui/gui-keyboard.c:737
 #, c-format
 msgid "Could not activate '%s': %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:740
+#: src/gui/gui-keyboard.c:743
 #, c-format
 msgid "Activated profile: %s"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:769
+#: src/gui/gui-keyboard.c:772
 msgid "Select a profile first"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:772
+#: src/gui/gui-keyboard.c:775
 msgid "A profile can have at most 32 zones."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:777
+#: src/gui/gui-keyboard.c:780
 #, c-format
 msgid "Zone %d"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:778
+#: src/gui/gui-keyboard.c:781
 msgid "Create Zone"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:778
+#: src/gui/gui-keyboard.c:781
 msgid "Enter zone name:"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:790
+#: src/gui/gui-keyboard.c:793
 #, c-format
 msgid "Zone '%s' created: click keys to add them, then choose its color"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:799
+#: src/gui/gui-keyboard.c:802
 msgid "Rename Zone"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:799
+#: src/gui/gui-keyboard.c:802
 msgid "Enter new zone name:"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:806
+#: src/gui/gui-keyboard.c:809
 #, c-format
 msgid "Zone renamed: %s - click Save to keep it"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:816
+#: src/gui/gui-keyboard.c:819
 #, c-format
 msgid "Delete zone '%s'? Its keys get the base color."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:817
+#: src/gui/gui-keyboard.c:820
 msgid "Delete Zone"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:826
+#: src/gui/gui-keyboard.c:829
 #, c-format
 msgid "Zone deleted: %s - click Save to keep it"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:869
+#: src/gui/gui-keyboard.c:872
 msgid "Backlight turned OFF"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:876
+#: src/gui/gui-keyboard.c:879
 msgid "Backlight turned ON"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:942 src/gui/gui-keyboard.c:1006
+#: src/gui/gui-keyboard.c:945 src/gui/gui-keyboard.c:1009
 msgid "no key"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:966
+#: src/gui/gui-keyboard.c:969
 msgid "LED Wizard saved!"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:993
+#: src/gui/gui-keyboard.c:996
 msgid "LED Wizard cancelled"
-msgstr ""
-
-#: src/gui/gui-keyboard.c:1010
-#, c-format
-msgid "LED %d -> %s | Click the key for LED %d / 119 (now: %s)"
 msgstr ""
 
 #: src/gui/gui-keyboard.c:1013
 #, c-format
+msgid "LED %d -> %s | Click the key for LED %d / 119 (now: %s)"
+msgstr ""
+
+#: src/gui/gui-keyboard.c:1016
+#, c-format
 msgid "LED Wizard: Click the key for LED %d / 119 (now: %s)"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1043
+#: src/gui/gui-keyboard.c:1046
 msgid "LED Wizard completed!"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1226
+#: src/gui/gui-keyboard.c:1229
 msgid "Keyboard: per-key RGB"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1228
+#: src/gui/gui-keyboard.c:1231
 #, c-format
 msgid "Keyboard: %d color zones, one color for all of them"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1229
+#: src/gui/gui-keyboard.c:1232
 msgid "Keyboard: one color for the whole keyboard"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1231
+#: src/gui/gui-keyboard.c:1234
 msgid "Keyboard: single color, brightness only"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1233
+#: src/gui/gui-keyboard.c:1236
 msgid ""
 "No keyboard backlight found. The keyboard daemon looks again every 10 "
 "seconds."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1238
+#: src/gui/gui-keyboard.c:1241
 #, c-format
 msgid "%s (%s driver)"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1263 src/gui/gui-keyboard.c:2007
+#: src/gui/gui-keyboard.c:1266 src/gui/gui-keyboard.c:2010
 msgid "Wave"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1580
+#: src/gui/gui-keyboard.c:1583
 msgid "Keyboard schematic loading..."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1646
+#: src/gui/gui-keyboard.c:1649
 #, c-format
 msgid "Key '%s' has no LED in the mapping (run the LED wizard)"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1654
+#: src/gui/gui-keyboard.c:1657
 #, c-format
 msgid "'%s' added to zone '%s' - click Save to keep it"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1655
+#: src/gui/gui-keyboard.c:1658
 #, c-format
 msgid "'%s' removed from zone '%s' - click Save to keep it"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1662
+#: src/gui/gui-keyboard.c:1665
 #, c-format
 msgid "Zone '%s' selected"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1664
+#: src/gui/gui-keyboard.c:1667
 #, c-format
 msgid "'%s' has the base color - select or create a zone to color single keys"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1724
+#: src/gui/gui-keyboard.c:1727
 msgid "No keys with an LED in the marked area"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1729
+#: src/gui/gui-keyboard.c:1732
 #, c-format
 msgid "%d key(s) added to zone '%s' - click Save to keep it"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1730
+#: src/gui/gui-keyboard.c:1733
 #, c-format
 msgid "%d key(s) removed from zone '%s' - click Save to keep it"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1789
+#: src/gui/gui-keyboard.c:1792
 msgid "Zone Color"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1789
+#: src/gui/gui-keyboard.c:1792
 msgid "Keyboard Color"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1796
+#: src/gui/gui-keyboard.c:1799
 msgid "Custom color"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1852
+#: src/gui/gui-keyboard.c:1855
 msgid "Keyboard Daemon Status"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1858 src/gui/gui-tray.c:197
+#: src/gui/gui-keyboard.c:1861 src/gui/gui-tray.c:197
 msgid "Keyboard Profiles"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1905
+#: src/gui/gui-keyboard.c:1908
 msgid "Backlight"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1910
+#: src/gui/gui-keyboard.c:1913
 msgid "Backlight Off:"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1923
+#: src/gui/gui-keyboard.c:1926
 msgid "Brightness:"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1937
+#: src/gui/gui-keyboard.c:1940
 msgid "When ON, overrides all profile settings until disabled."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1951
+#: src/gui/gui-keyboard.c:1954
 msgid "<b>LED Wizard</b>"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1954
+#: src/gui/gui-keyboard.c:1957
 msgid ""
 "Lights one LED after the other; click the matching key on the picture below. "
 "Needed once for per-key colors."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1966
+#: src/gui/gui-keyboard.c:1969
 msgid "Preset Colors"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "White"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Red"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Green"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Blue"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Yellow"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Cyan"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Magenta"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Orange"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1977
+#: src/gui/gui-keyboard.c:1980
 msgid "Purple"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1997
+#: src/gui/gui-keyboard.c:2000
 msgid "Custom…"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1998
+#: src/gui/gui-keyboard.c:2001
 msgid "Choose any color"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2005
+#: src/gui/gui-keyboard.c:2008
 msgid "Effect:"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2007
+#: src/gui/gui-keyboard.c:2010
 msgid "Static"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2007
+#: src/gui/gui-keyboard.c:2010
 msgid "Breathing"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2007
+#: src/gui/gui-keyboard.c:2010
 msgid "Rainbow"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2012
+#: src/gui/gui-keyboard.c:2015
 msgid ""
 "Animated effect of the selected zone, or of the base color when no zone is "
 "selected. Breathing fades the color in and out; Rainbow and Wave use all "
 "colors. Runs in the keyboard daemon, also when this window is closed."
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2020
+#: src/gui/gui-keyboard.c:2023
 msgid "Speed: slow (left) to fast (right)"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2027
+#: src/gui/gui-keyboard.c:2030
 msgid "Direction of the wave"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2034
+#: src/gui/gui-keyboard.c:2037
 msgid "Whole Keyboard"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2035
+#: src/gui/gui-keyboard.c:2038
 msgid "Stop editing a zone: colors go to the whole keyboard (base color)"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2044
+#: src/gui/gui-keyboard.c:2047
 msgid "Visual Zone Editor"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2051
+#: src/gui/gui-keyboard.c:2054
 msgid "LED Wizard"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2053
+#: src/gui/gui-keyboard.c:2056
 msgid "Skip"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2054
+#: src/gui/gui-keyboard.c:2057
 msgid "Keep this LED's current key and go to the next LED"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2057
+#: src/gui/gui-keyboard.c:2060
 msgid "No Key"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2058
+#: src/gui/gui-keyboard.c:2061
 msgid "This LED lights no key: remove its key and go to the next LED"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2065
+#: src/gui/gui-keyboard.c:2068
 msgid "Save & Finish"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2096
+#: src/gui/gui-keyboard.c:2099
 msgid "Zones"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2103
+#: src/gui/gui-keyboard.c:2106
 msgid "Color"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2106
+#: src/gui/gui-keyboard.c:2109
 msgid "Zone"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2110
+#: src/gui/gui-keyboard.c:2113
 msgid "LEDs"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:2125
+#: src/gui/gui-keyboard.c:2128
 msgid "Save the profile with its zones"
 msgstr ""
 
@@ -1407,85 +1407,84 @@ msgid "CPU profile:"
 msgstr ""
 
 #: src/gui/gui-overview.c:731
+msgid "Firmware mode:"
+msgstr ""
+
+#: src/gui/gui-overview.c:732
 msgid "Keyboard profile:"
 msgstr ""
 
-#: src/gui/gui-overview.c:742
+#: src/gui/gui-overview.c:749
 msgid "Per-Core CPU Frequencies"
 msgstr ""
 
-#: src/gui/gui-overview.c:758
+#: src/gui/gui-overview.c:765
 msgid "System"
 msgstr ""
 
-#: src/gui/gui-overview.c:763
+#: src/gui/gui-overview.c:770
 msgid "Model:"
 msgstr ""
 
-#: src/gui/gui-overview.c:764
+#: src/gui/gui-overview.c:771
 msgid "BIOS:"
 msgstr ""
 
-#: src/gui/gui-overview.c:766
+#: src/gui/gui-overview.c:773
 msgid "Graphics:"
 msgstr ""
 
-#: src/gui/gui-overview.c:767
+#: src/gui/gui-overview.c:774
 msgid "Memory:"
 msgstr ""
 
-#: src/gui/gui-overview.c:768
+#: src/gui/gui-overview.c:775
 msgid "Drives:"
 msgstr ""
 
-#: src/gui/gui-overview.c:769
+#: src/gui/gui-overview.c:776
 msgid "Operating system:"
 msgstr ""
 
-#: src/gui/gui-overview.c:770
+#: src/gui/gui-overview.c:777
 msgid "Kernel:"
 msgstr ""
 
-#: src/gui/gui-overview.c:781
+#: src/gui/gui-overview.c:788
 msgid "No fan control on this laptop: the firmware controls the fans."
 msgstr ""
 
-#: src/gui/gui-overview.c:784
+#: src/gui/gui-overview.c:791
 msgid "CPU Fan: --"
 msgstr ""
 
-#: src/gui/gui-overview.c:785
+#: src/gui/gui-overview.c:792
 msgid "GPU Fan: --"
 msgstr ""
 
-#: src/gui/gui-overview.c:787
+#: src/gui/gui-overview.c:794
 msgid "Direct EC access (switched on in Settings; only safe on Clevo laptops)"
 msgstr ""
 
-#: src/gui/gui-overview.c:792
+#: src/gui/gui-overview.c:799
 #, c-format
 msgid "Generic fan control: fans of the %s driver (switched on in Settings)"
 msgstr ""
 
-#: src/gui/gui-overview.c:823
+#: src/gui/gui-overview.c:830
 msgid "Fan control switched off"
 msgstr ""
 
-#: src/gui/gui-overview.c:828
+#: src/gui/gui-overview.c:835
 #, c-format
 msgid "%s (manual mode: %d%%)"
 msgstr ""
 
-#: src/gui/gui-overview.c:834 src/gui/gui-overview.c:835
+#: src/gui/gui-overview.c:841 src/gui/gui-overview.c:842
 msgid "CPU control switched off"
 msgstr ""
 
-#: src/gui/gui-overview.c:852
-#, c-format
-msgid "%s (firmware: %s)"
-msgstr ""
-
-#: src/gui/gui-overview.c:859
+#: src/gui/gui-overview.c:868
 msgid "Keyboard backlight switched off"
 msgstr ""
 

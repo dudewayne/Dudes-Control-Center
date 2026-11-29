@@ -443,6 +443,7 @@ typedef struct {
     int kbd_profiles_modified; /* Track unsaved changes */
     /* Overview tab: Active Profiles (1.30.0) */
     GtkWidget *active_fan_label, *active_cpu_label, *active_mode_label, *active_kbd_label;
+    GtkWidget *active_fw_name, *active_fw_label;   /* firmware mode row (1.50.0) */
     /* Settings tab (1.27.0) */
     GtkWidget *page_widgets[10];       /* notebook page per PAGE_* */
     GtkWidget *settings_switch[3];

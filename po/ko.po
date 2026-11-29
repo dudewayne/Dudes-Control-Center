@@ -973,6 +973,9 @@ msgstr "팬 프로필:"
 msgid "CPU profile:"
 msgstr "CPU 프로필:"
 
+msgid "Firmware mode:"
+msgstr "펌웨어 모드:"
+
 msgid "Keyboard profile:"
 msgstr "키보드 프로필:"
 
@@ -1025,10 +1028,6 @@ msgstr "%s (수동 모드: %d%%)"
 
 msgid "CPU control switched off"
 msgstr "CPU 제어 꺼짐"
-
-#, c-format
-msgid "%s (firmware: %s)"
-msgstr "%s (펌웨어: %s)"
 
 msgid "Keyboard backlight switched off"
 msgstr "키보드 백라이트 꺼짐"
