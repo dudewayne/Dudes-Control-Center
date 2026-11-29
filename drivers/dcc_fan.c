@@ -40,6 +40,10 @@
 #define CLEVO_CMD_GET_FANINFO2 0x64
 #define CLEVO_CMD_GET_FANINFO3 0x6e
 #define CLEVO_CMD_SET_FANSPEED_VALUE 0x68
+/* Firmware power mode (1.50.0): command 0x79, sub-command 0x19 in the top
+ * byte, the mode in the low byte (as Clevo's software and TUXEDO's driver) */
+#define CLEVO_CMD_OPT 0x79
+#define CLEVO_CMD_OPT_SUB_SET_PERF_PROF 0x19
 #define EC_CMD_SET_FAN 0x99
 #define DCC_NUM_FANS 2
 
@@ -330,8 +334,46 @@ static ssize_t control_show(struct device *dev, struct device_attribute *attr, c
 }
 static DEVICE_ATTR_RO(control);
 
+/* Firmware power mode: write quiet, power_saving, performance or
+ * entertainment. The firmware cannot be asked for the mode in use, so
+ * reading shows the last one written here ("unknown" before). */
+static const char *const perf_profiles[] = { "quiet", "power_saving", "performance", "entertainment" };
+static int perf_profile_set = -1;
+
+static ssize_t perf_profile_show(struct device *dev, struct device_attribute *attr, char *buf)
+{
+	int p;
+
+	mutex_lock(&dcc_lock);
+	p = perf_profile_set;
+	mutex_unlock(&dcc_lock);
+	return sysfs_emit(buf, "%s\n", p >= 0 ? perf_profiles[p] : "unknown");
+}
+
+static ssize_t perf_profile_store(struct device *dev, struct device_attribute *attr, const char *buf, size_t count)
+{
+	int p = sysfs_match_string(perf_profiles, buf);
+	int err;
+
+	if (p < 0)
+		return -EINVAL;
+	if (!have_wmi)
+		return -ENODEV;
+	mutex_lock(&dcc_lock);
+	err = clevo_wmi_set(CLEVO_CMD_OPT, (CLEVO_CMD_OPT_SUB_SET_PERF_PROF << 24) | (u32)p);
+	if (!err)
+		perf_profile_set = p;
+	mutex_unlock(&dcc_lock);
+	if (err)
+		return err;
+	pr_info(DCC_FAN_NAME ": firmware power mode %s\n", perf_profiles[p]);
+	return count;
+}
+static DEVICE_ATTR_RW(perf_profile);
+
 static struct attribute *dcc_attrs[] = {
 	&dev_attr_control.attr,
+	&dev_attr_perf_profile.attr,
 	&dev_attr_wmi_faninfo.attr,
 	&dev_attr_ec_values.attr,
 	NULL
