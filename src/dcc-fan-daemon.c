@@ -959,7 +959,9 @@ static int handle_client(int client_fd, int client_idx) {
         memmove(client_buffers[client_idx], client_buffers[client_idx] + cmd_len, remaining);
         client_buffer_len[client_idx] = (int)remaining;
 
-        if (send_response(client_fd, response, strlen(response)) != 0) {
+        /* Ends with its NUL byte (1.50.1, like the CPU and keyboard
+         * daemons): clients know where the answer ends */
+        if (send_response(client_fd, response, strlen(response) + 1) != 0) {
             drop_client(client_idx, "not reading responses");
             return 1;
         }

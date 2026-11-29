@@ -763,6 +763,11 @@ static const char *send_command(AppData *app, const char *cmd) {
         g_print("%s [GUI] Sending: %s\n", ts, cmd);
     }
 
+    /* Anything still unread belongs to an earlier command: drop it, so it
+     * cannot be taken as this command's answer */
+    char stale[512];
+    while (recv(app->socket_fd, stale, sizeof stale, MSG_DONTWAIT) > 0) {}
+
     /* Send command */
     ssize_t sent = send(app->socket_fd, cmd_with_newline, strlen(cmd_with_newline), MSG_NOSIGNAL);  /* EPIPE instead of SIGPIPE */
     if (sent < 0) {
@@ -776,23 +781,47 @@ static const char *send_command(AppData *app, const char *cmd) {
         return response;
     }
 
-    /* Receive response */
+    /* Receive the response (1.50.1): it may arrive in several pieces and
+     * ends with a NUL byte. It used to be one blocking read() without a
+     * timeout: a hung daemon froze the GUI, and the rest of a long answer
+     * was taken as the answer to the next command. Wait up to 3 s for the
+     * start; a daemon before 1.50.1 (no marker) is done after 200 ms of
+     * silence. */
     memset(response, 0, sizeof(response));
-    ssize_t received = read(app->socket_fd, response, sizeof(response) - 1);
-    if (received < 0) {
-        gui_log_lost("Fan", "Failed to receive response", errno);
-        app->connected = 0;
-        if (app->socket_fd >= 0) {
+    size_t total = 0;
+    while (total < sizeof(response) - 1) {
+        struct pollfd pfd = { app->socket_fd, POLLIN, 0 };
+        int pr = poll(&pfd, 1, total == 0 ? 3000 : 200);
+        if (pr < 0 && errno == EINTR) continue;
+        if (pr <= 0) break;
+        ssize_t received = read(app->socket_fd, response + total, sizeof(response) - 1 - total);
+        if (received < 0) {
+            if (errno == EINTR) continue;
+            gui_log_lost("Fan", "Failed to receive response", errno);
+            app->connected = 0;
             close(app->socket_fd);
             app->socket_fd = -1;
+            strcpy(response, "ERROR Failed to receive response");
+            return response;
         }
-        strcpy(response, "ERROR Failed to receive response");
-        return response;
+        if (received == 0) {
+            gui_log_lost("Fan", "Connection closed", 0);
+            strcpy(response, "ERROR Connection closed by daemon");
+            app->connected = 0;
+            return response;
+        }
+        int done = memchr(response + total, '\0', (size_t)received) != NULL;
+        total += (size_t)received;
+        if (done) break;   /* end marker */
     }
-    if (received == 0) {
-        gui_log_lost("Fan", "Connection closed", 0);
-        strcpy(response, "ERROR Connection closed by daemon");
+    ssize_t received = (ssize_t)total;
+    if (total == 0) {
+        /* No answer in 3 s: reconnect rather than read a late answer later */
+        gui_log_lost("Fan", "No response within 3 s", ETIMEDOUT);
         app->connected = 0;
+        close(app->socket_fd);
+        app->socket_fd = -1;
+        strcpy(response, "ERROR No answer from the fan daemon");
         return response;
     }
 

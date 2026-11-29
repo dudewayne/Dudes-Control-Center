@@ -130,7 +130,11 @@ int main(void) {
     (void)!write(sv[1], two, strlen(two));
     handle_client(sv[0], 0);
     char rb[4096] = {0}; ssize_t n = read(sv[1], rb, sizeof rb - 1);
-    CHECK(n > 0 && strstr(rb, "LOG_LEVEL=") && strstr(rb, "PROFILES_START"), "two pipelined commands both answered");
+    /* each answer ends with a NUL byte (1.50.1): search all bytes received */
+    CHECK(n > 0 && memmem(rb, (size_t)n, "LOG_LEVEL=", 10) && memmem(rb, (size_t)n, "PROFILES_START", 14),
+          "two pipelined commands both answered");
+    CHECK(n > 0 && rb[n - 1] == '\0' && memchr(rb, '\0', (size_t)n) != rb + n - 1,
+          "every answer ends with a NUL byte (1.50.1)");
 
     int small = 4096; setsockopt(sv[0], SOL_SOCKET, SO_SNDBUF, &small, sizeof small);
     int dropped = 0;
