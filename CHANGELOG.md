@@ -10,7 +10,17 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 Fixes from the code and security review of 1.50.0.
 
+### Security
+- **CPU daemon: stack buffer overflow from a long frequency.** `parse_frequency()` copied the digits of a frequency into a 32-byte buffer without a length check. A member of the control group could crash the root daemon with a long number in `SET_MIN_FREQ`, `SET_MAX_FREQ` or `CREATE_GOVERNOR` (the stack protector of the Ubuntu build turned it into a crash and restart). Frequencies are now parsed with a length limit; anything that is not a number with an optional `Hz`/`kHz`/`MHz`/`GHz` unit (spaces allowed) is refused.
+- **RPM and Arch builds hardened.** The Makefile ignored `CFLAGS` and `LDFLAGS` from the environment, so makepkg's flags were dropped and the RPM was built without the usual hardening (Fedora's compiler enables little of it by itself). They are now used; the CI's RPM job passes FORTIFY, stack protector, stack-clash protection, CET, PIE and full RELRO. The deb already had these through Ubuntu's compiler defaults.
+
 ### Fixed
+- **Fan curves with more than about 39 points lost their hottest points.** The fan daemon cut every command at 256 bytes, stored what arrived of a longer curve and answered OK; the GUI said "Curve saved" and saved the shortened curve. Commands may now be 1024 bytes (50 points fit), and a curve is only stored when all points are complete and in range (0–120 °C, 0–100 %). Otherwise it is refused with an error, the old curve stays, and the GUI keeps your edits on screen. `ADD_CURVE_POINT` checks the range too.
+- **Deleting a CPU profile could make another profile active.** Deleting a profile listed before the active one shifted the active index to the next profile, whose frequency limits the daemon then applied every 5 seconds; deleting the active profile made the next one active. The active profile now stays the same; after deleting it, no custom profile is active (the hard limit still applies). The GUI saved the profile shown for editing as the active one; it now saves the profile the daemon runs.
+- **dcc_fan: possible kernel crash when the module was unloaded.** The watchdog was cancelled before the device was removed, so a fan speed write in between (the fan daemon writes every 5 seconds) armed it again, and it ran after the module was gone. The device is now removed first. A package update now stops the fan daemon before it reloads the module.
+- **ite_829x keyboard driver:** the color/brightness callback sleeps (USB request) and is now registered as the sleeping variant (an LED trigger could call the other one where sleeping is not allowed); a failed memory allocation is handled; the error paths at probe no longer stop a device that was never started; errors registering the key LEDs are handled; a pending Fn-key action is cancelled before the driver goes away.
+- **GUI ↔ fan daemon:** replies are read until an end marker (the fan daemon now ends each reply with a NUL byte, like the CPU and keyboard daemons) with a timeout. A single blocking read froze the GUI while the fan daemon hung, and a reply that arrived in pieces was taken as the answer to the next command.
+- Saving profiles leaked a little memory in the CPU and keyboard daemons each time (the replaced JSON section was not freed).
 
 ## [1.50.0] - 2026-11-29
 
