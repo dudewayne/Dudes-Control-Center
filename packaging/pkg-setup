@@ -69,6 +69,9 @@ configure() {
         # restarted below, takes over again.
         modprobe -r "$DKMS_MOD" 2>/dev/null || true
         modprobe "$DKMS_MOD" 2>/dev/null || true
+        # 1.50.1: stop the fan daemon first, so nothing writes to dcc_fan
+        # while it is unloaded (its stop sets the fans to 100%)
+        have_systemd && { systemctl stop dcc-fan-daemon 2>/dev/null || true; }
         modprobe -r dcc_fan 2>/dev/null || true
         modprobe dcc_fan 2>/dev/null || echo "dcc_fan: not loaded (no Clevo WMI interface?) - the fan daemon only monitors"
         # The keyboard LEDs were recreated: let UPower (the desktop's keyboard

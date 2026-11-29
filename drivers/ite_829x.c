@@ -101,9 +101,11 @@ static int keyb_send_data(struct hid_device *dev, u8 cmd, u8 d0, u8 d1, u8 d2, u
 		return -ENODEV;
 	}
 
-	mutex_lock(&dev_lock);
-
 	buf = kzalloc(HID_DATA_SIZE, GFP_KERNEL);
+	if (!buf)   /* Dudes Control Center 1.50.1: was used unchecked */
+		return -ENOMEM;
+
+	mutex_lock(&dev_lock);
 	buf[0] = 0xcc;
 	buf[1] = cmd;
 	buf[2] = d0;
@@ -112,9 +114,8 @@ static int keyb_send_data(struct hid_device *dev, u8 cmd, u8 d0, u8 d1, u8 d2, u
 	buf[5] = d3;
 
 	result = hid_hw_raw_request(dev, buf[0], buf, HID_DATA_SIZE, HID_FEATURE_REPORT, HID_REQ_SET_REPORT);
-	kfree(buf);
-
 	mutex_unlock(&dev_lock);
+	kfree(buf);
 
 	return result;
 }
@@ -185,13 +186,15 @@ static void stop_hw(struct hid_device *dev)
 	hid_hw_stop(dev);
 }
 
+/* Dudes Control Center 1.50.1: undo only what was done - the error paths
+ * used to close and stop a device that was never opened or started */
 static int start_hw(struct hid_device *dev)
 {
 	int result;
 	result = hid_hw_start(dev, HID_CONNECT_DEFAULT);
 	if (result) {
 		pr_err("hid_hw_start failed\n");
-		goto err_stop_hw;
+		return result;
 	}
 
 	hid_hw_power(dev, PM_HINT_FULLON);
@@ -199,18 +202,19 @@ static int start_hw(struct hid_device *dev)
 	result = hid_hw_open(dev);
 	if (result) {
 		pr_err("hid_hw_open failed\n");
-		goto err_stop_hw;
+		hid_hw_power(dev, PM_HINT_NORMAL);
+		hid_hw_stop(dev);
+		return result;
 	}
 
 	kbdev = dev;
 	return 0;
-
-err_stop_hw:
-	stop_hw(dev);
-	return result;
 }
 
-static void leds_set_brightness_mc(struct led_classdev *led_cdev, enum led_brightness brightness) {
+/* Dudes Control Center 1.50.1: registered as brightness_set_blocking. It
+ * sleeps (mutex, allocation, USB request), which brightness_set must not:
+ * LED triggers call that one from atomic context. */
+static int leds_set_brightness_mc(struct led_classdev *led_cdev, enum led_brightness brightness) {
 	int i, j;
 	struct led_classdev_mc *led_cdev_mc = lcdev_to_mccdev(led_cdev);
 
@@ -235,10 +239,10 @@ static void leds_set_brightness_mc(struct led_classdev *led_cdev, enum led_brigh
 		keyb_send_data(kbdev, 0x09, brightness, 0x02, 0x00, 0x00);
 	}
 
-	keyb_send_data(kbdev, 0x01, led_cdev_mc->subled_info[0].channel,
-		       led_cdev_mc->subled_info[0].intensity,
-		       led_cdev_mc->subled_info[1].intensity,
-		       led_cdev_mc->subled_info[2].intensity);
+	return keyb_send_data(kbdev, 0x01, led_cdev_mc->subled_info[0].channel,
+			      led_cdev_mc->subled_info[0].intensity,
+			      led_cdev_mc->subled_info[1].intensity,
+			      led_cdev_mc->subled_info[2].intensity) < 0 ? -EIO : 0;
 }
 
 static void key_actions(unsigned long key_code)
@@ -302,8 +306,7 @@ static int probe_callb(struct hid_device *dev, const struct hid_device_id *id)
 	result = hid_parse(dev);
 	if (result) {
 		pr_err("hid_parse failed\n");
-		stop_hw(dev);
-		return result;
+		return result;   /* nothing started yet (1.50.1) */
 	}
 
 	mutex_init(&dev_lock);
@@ -326,7 +329,7 @@ static int probe_callb(struct hid_device *dev, const struct hid_device_id *id)
 		for (j = 0; j < KEYBOARD_COLUMNS; ++j) {
 			clevo_mcled_cdevs[i][j].led_cdev.name = "rgb:" LED_FUNCTION_KBD_BACKLIGHT;
 			clevo_mcled_cdevs[i][j].led_cdev.max_brightness = ITE829X_KBD_BRIGHTNESS_MAX;
-			clevo_mcled_cdevs[i][j].led_cdev.brightness_set = &leds_set_brightness_mc;
+			clevo_mcled_cdevs[i][j].led_cdev.brightness_set_blocking = &leds_set_brightness_mc;
 			clevo_mcled_cdevs[i][j].led_cdev.brightness = ITE829X_KBD_BRIGHTNESS_DEFAULT;
 			clevo_mcled_cdevs[i][j].num_colors = 3;
 			clevo_mcled_cdevs[i][j].subled_info = clevo_mcled_cdevs_subleds[i][j];
@@ -340,7 +343,12 @@ static int probe_callb(struct hid_device *dev, const struct hid_device_id *id)
 			clevo_mcled_cdevs[i][j].subled_info[2].intensity = 255;
 			clevo_mcled_cdevs[i][j].subled_info[2].channel = get_led_id(i, j);
 
-			devm_led_classdev_multicolor_register(&dev->dev, &clevo_mcled_cdevs[i][j]);
+			result = devm_led_classdev_multicolor_register(&dev->dev, &clevo_mcled_cdevs[i][j]);
+			if (result) {   /* 1.50.1: was ignored */
+				pr_err("registering LED %d failed: %d\n", get_led_id(i, j), result);
+				stop_hw(dev);   /* devm removes the LEDs registered so far */
+				return result;
+			}
 		}
 	}
 
@@ -353,6 +361,7 @@ static void remove_callb(struct hid_device *dev)
 {
 	int i, j;
 	unregister_keyboard_notifier(&keyboard_notifier_block);
+	cancel_work_sync(&ite_829x_key_work);   /* 1.50.1: could run after unload */
 	for (i = 0; i < KEYBOARD_ROWS; ++i) {
 		for (j = 0; j < KEYBOARD_COLUMNS; ++j) {
 			devm_led_classdev_multicolor_unregister(&dev->dev, &clevo_mcled_cdevs[i][j]);

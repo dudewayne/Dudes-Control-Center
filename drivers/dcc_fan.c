@@ -174,11 +174,12 @@ static void dcc_watchdog_fn(struct work_struct *work)
 	if (controlled && watchdog_sec > 0) {
 		duty_set[0] = duty_set[1] = 255;
 		failsafe = true;
+		/* pr_*, not dev_*: may run while the device is being removed */
 		if (dcc_apply_locked())
-			dev_err(&dcc_pdev->dev, "watchdog: could not set the fans to 100%%\n");
+			pr_err(DCC_FAN_NAME ": watchdog: could not set the fans to 100%%\n");
 		else
-			dev_warn(&dcc_pdev->dev, "watchdog: no fan update for %d s, fans set to 100%%\n",
-				 watchdog_sec);
+			pr_warn(DCC_FAN_NAME ": watchdog: no fan update for %d s, fans set to 100%%\n",
+				watchdog_sec);
 	}
 	mutex_unlock(&dcc_lock);
 }
@@ -445,6 +446,11 @@ static int __init dcc_fan_init(void)
 
 static void __exit dcc_fan_exit(void)
 {
+	/* Device first (1.50.1): this removes the sysfs files and waits for
+	 * writes in progress. Cancelling the watchdog before that let a pwm
+	 * write in between arm it again, and it then ran after the module was
+	 * gone. Only ACPI calls follow, no device access. */
+	platform_device_unregister(dcc_pdev);
 	cancel_delayed_work_sync(&dcc_watchdog);
 	mutex_lock(&dcc_lock);
 	if (controlled) {   /* leave the fans safe, like the fan service's stop */
@@ -453,7 +459,6 @@ static void __exit dcc_fan_exit(void)
 		pr_info(DCC_FAN_NAME ": unloaded, fans set to 100%%\n");
 	}
 	mutex_unlock(&dcc_lock);
-	platform_device_unregister(dcc_pdev);
 	platform_driver_unregister(&dcc_driver);
 }
 
