@@ -1269,7 +1269,7 @@ int kbd_profiles_save_json(void) {
     }
 
     /* Remove existing keyboard_profiles section if present */
-    cJSON_DetachItemFromObject(root, "keyboard_profiles");
+    cJSON_DeleteItemFromObject(root, "keyboard_profiles");   /* Detach leaked it (1.50.1) */
 
     /* Build keyboard_profiles section */
     cJSON *kbd_section = cJSON_CreateObject();

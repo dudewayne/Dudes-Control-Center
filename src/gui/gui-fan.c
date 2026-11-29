@@ -1080,7 +1080,9 @@ static void gui_save_profiles_to_disk(AppData *app) {
 
                 /* Build the nested cpu_freq_profiles section */
                 cJSON *cpu_section = cJSON_CreateObject();
-                cJSON_AddNumberToObject(cpu_section, "active_profile_index", app->cpu_active_custom_profile_idx);
+                /* the profile the daemon runs ([*]), not the one shown for
+                 * editing; -1 after the active one was deleted (1.50.1) */
+                cJSON_AddNumberToObject(cpu_section, "active_profile_index", app->cpu_running_profile_idx);
 
                 /* Get the current hard limit value from the spinner */
                 {

@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -100,37 +101,33 @@ const char* enum_to_governor(CpuGovernor gov) {
     }
 }
 
-/* --- Helper: Parse frequency string like "100MHz" or "2.5GHz" to Hz --- */
+/* --- Helper: Parse frequency string like "100MHz", "2.5 GHz" or "3000000" (Hz) to Hz ---
+ * Returns 0 for anything else. 1.50.1: the digits used to be copied into a
+ * 32-byte buffer without a length check (a long number from a socket client
+ * overflowed the root daemon's stack). */
 uint64_t parse_frequency(const char *str) {
-    if (!str || !*str) return 0;
+    if (!str) return 0;
+    while (*str == ' ') str++;
+    size_t n = strspn(str, "0123456789.");
+    if (n == 0 || n >= 32) return 0;
 
-    char unit[8] = {0};
-    double value = 0;
+    char num[32];
+    memcpy(num, str, n);
+    num[n] = '\0';
+    char *end = NULL;
+    errno = 0;
+    double value = strtod(num, &end);
+    if (end != num + n || errno != 0) return 0;
 
-    int i = 0, j = 0;
-    while (str[i] && (isdigit(str[i]) || str[i] == '.')) {
-        i++;
-    }
-    if (i > 0) {
-        char num_str[32];
-        strncpy(num_str, str, i);
-        num_str[i] = '\0';
-        value = atof(num_str);
-    }
+    const char *unit = str + n;
+    while (*unit == ' ') unit++;
+    if (strcasecmp(unit, "GHz") == 0)      value *= 1e9;
+    else if (strcasecmp(unit, "MHz") == 0) value *= 1e6;
+    else if (strcasecmp(unit, "kHz") == 0) value *= 1e3;
+    else if (*unit && strcasecmp(unit, "Hz") != 0) return 0;
 
-    while (str[i] && j < 7) {
-        unit[j++] = str[i++];
-    }
-
-    if (strcmp(unit, "GHz") == 0 || strcmp(unit, "ghz") == 0) {
-        return (uint64_t)(value * 1e9);
-    } else if (strcmp(unit, "MHz") == 0 || strcmp(unit, "mhz") == 0) {
-        return (uint64_t)(value * 1e6);
-    } else if (strcmp(unit, "kHz") == 0 || strcmp(unit, "khz") == 0) {
-        return (uint64_t)(value * 1e3);
-    } else {
-        return (uint64_t)value;
-    }
+    if (!(value >= 0) || value > 1e11) return 0;   /* no CPU runs at 100 GHz */
+    return (uint64_t)value;
 }
 
 /* --- Helper: Format frequency to human-readable string --- */
@@ -1274,9 +1271,17 @@ int cpu_custom_profile_delete(int idx) {
     }
     g_cpu_state.num_custom_profiles--;
 
-    /* Reset active index if needed */
-    if (g_cpu_state.active_custom_profile_idx >= g_cpu_state.num_custom_profiles) {
-        g_cpu_state.active_custom_profile_idx = g_cpu_state.num_custom_profiles - 1;
+    /* Keep the active index on the same profile (1.50.1): it only used to be
+     * clamped, so deleting a profile before the active one made the next
+     * profile active, and the enforcement loop applied its limits. The
+     * active profile itself deleted: none is active any more (the hard
+     * limit still applies). */
+    int *active = &g_cpu_state.active_custom_profile_idx;
+    if (idx < *active) {
+        (*active)--;
+    } else if (idx == *active) {
+        *active = -1;
+        LOG_WARN("[CPU] The active custom profile was deleted - no custom profile is active now");
     }
 
     LOG_INFO("[CPU] Deleted custom profile at index %d", idx);
@@ -1459,7 +1464,7 @@ int cpu_custom_profile_save_json(void) {
     }
 
     /* Remove existing cpu_freq_profiles section if present */
-    cJSON_DetachItemFromObject(root, "cpu_freq_profiles");
+    cJSON_DeleteItemFromObject(root, "cpu_freq_profiles");   /* Detach leaked it (1.50.1) */
 
     /* Build cpu_freq_profiles section */
     cJSON *cpu_section = cJSON_CreateObject();

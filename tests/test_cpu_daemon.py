@@ -268,6 +268,27 @@ try:
           "a battery without a charge limit: refused, STATUS -1")
     os.rename("ps/BAT0/gone", "ps/BAT0/charge_control_end_threshold")
 
+    # 1.50.1: a long number no longer overflows parse_frequency()'s buffer (ASan build)
+    r = ask(a, "SET_MAX_FREQ|" + "1" * 200)
+    check(r.startswith("ERROR") and "PONG" in ask(a, "PING"), "a 200-digit frequency is refused, daemon alive")
+    r = ask(a, "CREATE_GOVERNOR|Long|performance|" + "9" * 60 + "|" + "8" * 3000)
+    check("PONG" in ask(a, "PING"), "long CREATE_GOVERNOR frequencies do not crash the daemon")
+    check(ask(a, "SET_MAX_FREQ|abc").startswith("ERROR") and ask(a, "SET_MAX_FREQ|3 GHz junk").startswith("ERROR"),
+          "frequencies with garbage are refused")
+    r = ask(a, "SET_MAX_FREQ|4.5 GHz")
+    check(r.startswith("OK") and read_khz("sys", 6, "scaling_max_freq") == 4500000, "'4.5 GHz' (with a space) is parsed")
+
+    # 1.50.1: deleting a profile keeps the active one active
+    for n in ("P1", "P2", "P3"):
+        ask(a, f"CREATE_CUSTOM_PROFILE|{n}|performance")
+    ask(a, "APPLY_CUSTOM_PROFILE|2")                       # Test, P1, [P2], P3
+    ask(a, "DELETE_CUSTOM_PROFILE|0")
+    r = ask(a, "LIST_CUSTOM_PROFILES")
+    check(" [*] P2 " in r, "deleting a profile before the active one keeps it active")
+    ask(a, "DELETE_CUSTOM_PROFILE|1")                      # P2 itself
+    r = ask(a, "LIST_CUSTOM_PROFILES")
+    check("[*]" not in r and " P3 " in r, "deleting the active profile leaves none active (not the next one)")
+
     # signals
     proc.send_signal(signal.SIGHUP)
     time.sleep(1.5)
