@@ -7,7 +7,9 @@ ConditionPathExists=!/etc/dudes-control-center/disabled-cpu
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/dcc-hard-limit-enforce
-User=root
+# root is the default; an explicit User=root together with the sandboxing
+# below left the daemon without CAP_SETUID (systemd 255), so it could not
+# read profiles.json with the desktop user's identity (1.50.2)
 StandardOutput=journal
 StandardError=journal
 

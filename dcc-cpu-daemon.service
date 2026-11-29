@@ -8,7 +8,9 @@ ConditionPathExists=!/etc/dudes-control-center/disabled-cpu
 Type=simple
 ExecStart=/usr/local/bin/dcc-cpu-daemon --foreground
 Restart=always
-User=root
+# root is the default; an explicit User=root together with the sandboxing
+# below left the daemon without CAP_SETUID (systemd 255), so it could not
+# read profiles.json with the desktop user's identity (1.50.2)
 
 # Sandboxing (1.50.2): limits what a bug in this root daemon could do.
 # Not used: ProtectHome (the daemon writes the desktop user's profiles.json)
