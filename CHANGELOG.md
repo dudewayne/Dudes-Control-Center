@@ -6,6 +6,11 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ## [Unreleased]
 
+## [1.50.0] - unreleased (test version)
+
+### Added
+- `dcc_fan` module: `/sys/devices/platform/dcc_fan/perf_profile` sets Clevo's firmware power mode (quiet, power_saving, performance, entertainment) through the Clevo WMI interface (command 0x79, sub-command 0x19), as Clevo's own software and TUXEDO's driver do. Reading shows the last mode written here. Not used by the program yet: a test version to measure what the modes do.
+
 ## [1.49.2] - 2026-11-29
 
 ### Fixed
