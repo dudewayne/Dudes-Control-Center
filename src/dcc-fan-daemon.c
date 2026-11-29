@@ -570,8 +570,24 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
             profile_name = "";
         }
         
+        /* 1.50.2: no empty or duplicate names (RENAME_PROFILE already
+         * refused them; a second "Default" could never be deleted) */
+        char clean[sizeof(profiles[0].name)];
+        snprintf(clean, sizeof clean, "%s", profile_name);
+        for (size_t l = strlen(clean); l > 0 && clean[l - 1] == ' '; l--) clean[l - 1] = '\0';
+        if (!clean[0]) {
+            snprintf(response, resp_size, "ERROR Profile name cannot be empty\n");
+            return -1;
+        }
+        for (int k = 0; k < num_profiles; k++) {
+            if (strcmp(profiles[k].name, clean) == 0) {
+                snprintf(response, resp_size, "ERROR A profile with name '%s' already exists\n", clean);
+                return -1;
+            }
+        }
+
         FanProfile *profile = &profiles[num_profiles];
-        snprintf(profile->name, sizeof(profile->name), "%s", profile_name);
+        snprintf(profile->name, sizeof(profile->name), "%s", clean);
         profile->num_points = 0;
         num_profiles++;
         

@@ -103,7 +103,14 @@ static int ec_rpm(u8 hi_reg, long *rpm)
 static int clevo_wmi_get(u8 cmd, u32 *result);
 static int clevo_wmi_set(u8 cmd, u32 arg);
 
-/* Real duty of fan ch (0/1): WMI byte 0, else the EC duty register */
+/* Real duty of fan ch (0/1): WMI byte 0, else the EC duty register.
+ * 1.50.2: the WMI value is kept for a second. pwm* is readable by every
+ * user, and each read ran a WMI method under dcc_lock: a read loop from any
+ * account kept ACPI busy and delayed the daemon's writes. */
+static u8 cached[DCC_NUM_FANS];
+static unsigned long cached_at[DCC_NUM_FANS];
+static bool cached_ok[DCC_NUM_FANS];   /* under dcc_lock; cleared by a write */
+
 static int dcc_duty_get(int ch, long *val)
 {
 	u8 b;
@@ -113,7 +120,17 @@ static int dcc_duty_get(int ch, long *val)
 		u32 v;
 
 		mutex_lock(&dcc_lock);
+		if (cached_ok[ch] && time_before(jiffies, cached_at[ch] + HZ)) {
+			*val = cached[ch];
+			mutex_unlock(&dcc_lock);
+			return 0;
+		}
 		err = clevo_wmi_get(ch == 0 ? CLEVO_CMD_GET_FANINFO1 : CLEVO_CMD_GET_FANINFO2, &v);
+		if (!err) {
+			cached[ch] = v & 0xff;
+			cached_at[ch] = jiffies;
+			cached_ok[ch] = true;
+		}
 		mutex_unlock(&dcc_lock);
 		if (!err) {
 			*val = v & 0xff;
@@ -155,6 +172,7 @@ static int dcc_duty_set(int ch, long val)
 		return -EINVAL;
 	mutex_lock(&dcc_lock);
 	duty_set[ch] = (u8)val;   /* the other fan keeps duty_set (read at load) */
+	cached_ok[0] = cached_ok[1] = false;   /* read the new duty, not the cached one */
 	controlled = true;
 	if (failsafe) {
 		dev_info(&dcc_pdev->dev, "duty written again, watchdog fail-safe ended\n");
@@ -304,7 +322,8 @@ static ssize_t wmi_faninfo_show(struct device *dev, struct device_attribute *att
 	}
 	return len;
 }
-static DEVICE_ATTR_RO(wmi_faninfo);
+/* raw WMI results, runs 3 WMI methods per read: root only (1.50.2) */
+static DEVICE_ATTR_ADMIN_RO(wmi_faninfo);
 
 /* EC registers this module reads, for comparison with the WMI values */
 static ssize_t ec_values_show(struct device *dev, struct device_attribute *attr, char *buf)
@@ -320,7 +339,7 @@ static ssize_t ec_values_show(struct device *dev, struct device_attribute *attr,
 	return sysfs_emit(buf, "cpu_temp=%u gpu_temp=%u fan1_duty=%u fan2_duty=%u fan1_rpm=%ld fan2_rpm=%ld\n",
 			  t1, t2, d1, d2, r1, r2);
 }
-static DEVICE_ATTR_RO(ec_values);
+static DEVICE_ATTR_ADMIN_RO(ec_values);   /* root only (1.50.2) */
 
 /* method in use, last written duties, watchdog state */
 static ssize_t control_show(struct device *dev, struct device_attribute *attr, char *buf)

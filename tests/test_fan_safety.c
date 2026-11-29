@@ -87,6 +87,10 @@ int main(void) {
     CHECK(current_fan_duty == before, "SET_AUTO 0 holds the current speed");
 
     /* 5. profile index handling */
+    cmd("CREATE_PROFILE Default\n");
+    CHECK(strncmp(resp, "ERROR", 5) == 0 && num_profiles == 1, "duplicate profile name refused (1.50.2)");
+    cmd("CREATE_PROFILE   \n");
+    CHECK(strncmp(resp, "ERROR", 5) == 0 && num_profiles == 1, "empty profile name refused (1.50.2)");
     cmd("CREATE_PROFILE Quiet\n");   /* idx 1, empty */
     cmd("CREATE_PROFILE Loud\n");    /* idx 2 */
     cmd("SET_ACTIVE_PROFILE 1\n");
