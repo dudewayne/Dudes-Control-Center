@@ -716,6 +716,12 @@ static void show_status(AppData *app, const char *message) {
     g_free(m);
 }
 
+/* show_status() for a string the caller allocated: shows and frees it */
+static void show_status_take(AppData *app, gchar *message) {
+    show_status(app, message);
+    g_free(message);
+}
+
 /* A daemon's answer to an action: ok_text if it says OK, otherwise its error */
 static void show_reply(AppData *app, const char *response, const char *ok_text) {
     if (response && !strncmp(response, "OK", 2)) show_status(app, ok_text);

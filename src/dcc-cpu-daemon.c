@@ -505,7 +505,12 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
             return;
         }
 
-        ConditionType condition = (ConditionType)atoi(arg2);
+        int cond = atoi(arg2);
+        if (cond < CONDITION_NONE || cond > CONDITION_LOAD_LOW) {   /* 1.50.2 */
+            snprintf(response, resp_size, "ERROR Unknown condition %s (0-%d)\n", arg2, CONDITION_LOAD_LOW);
+            return;
+        }
+        ConditionType condition = (ConditionType)cond;
         int threshold = arg3[0] ? atoi(arg3) : 0;
 
         if (cpu_profile_set_condition(arg1, condition, threshold) == 0) {
@@ -891,9 +896,6 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
             return;
         }
 
-        /* Set governor */
-        CpuGovernor gov;
-        (void)gov;
         /* arg2 = "governor[:epp]"; only available governors/EPPs are stored */
         cpu_store_mode(&g_cpu_state.custom_profiles[profile_idx].governor,
                        g_cpu_state.custom_profiles[profile_idx].epp, arg2, "SAVE_CUSTOM_PROFILE");

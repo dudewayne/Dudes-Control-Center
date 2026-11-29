@@ -407,7 +407,7 @@ static void on_tray_select_profile(GtkRadioMenuItem *radiomenuitem, gpointer use
         const char *response = send_command(app, cmd);
         if (response && strstr(response, "OK")) {
             gui_event("[GUI] Profile activated successfully\n");
-            show_status(app, g_strdup_printf(_("Profile '%s' activated"), app->profile_names[selected_idx]));
+            show_status_take(app, g_strdup_printf(_("Profile '%s' activated"), app->profile_names[selected_idx]));   /* frees it (1.50.2: leaked) */
 
             /* Update active profile index */
             app->active_profile_idx = selected_idx;
@@ -496,7 +496,7 @@ static void on_tray_select_cpu_profile(GtkRadioMenuItem *radiomenuitem, gpointer
         const char *response = send_cpu_command(app, cmd);
         if (response && strncmp(response, "OK", 2) == 0) {
             gui_event("[GUI] CPU profile activated successfully\n");
-            show_status(app, g_strdup_printf(_("CPU profile '%s' activated"), profile_name ? profile_name : _("Unknown")));
+            show_status_take(app, g_strdup_printf(_("CPU profile '%s' activated"), profile_name ? profile_name : _("Unknown")));   /* frees it (1.50.2: leaked) */
 
             /* Update active index */
             app->cpu_active_custom_profile_idx = selected_idx;

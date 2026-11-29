@@ -995,7 +995,7 @@ static void on_cpu_create_freq_profile_clicked(GtkWidget *widget, gpointer user_
                 }
             }
 
-            show_status(app, g_strconcat(_("Created profile: "), name, NULL));
+            show_status_take(app, g_strconcat(_("Created profile: "), name, NULL));   /* frees it (1.50.2: leaked) */
         }
     }
 
@@ -1062,7 +1062,7 @@ static void on_cpu_delete_freq_profile_clicked(GtkWidget *widget, gpointer user_
             g_list_free(children);
         }
 
-        show_status(app, g_strconcat(_("Deleted profile: "), profile_name, NULL));
+        show_status_take(app, g_strconcat(_("Deleted profile: "), profile_name, NULL));   /* frees it (1.50.2: leaked) */
     }
 
     g_free(profile_name);
@@ -1143,7 +1143,7 @@ static void on_cpu_rename_freq_profile_clicked(GtkWidget *widget, gpointer user_
             /* Save profiles to disk (GUI writes directly) */
             gui_save_profiles_to_disk(app);
 
-            show_status(app, g_strconcat(_("Renamed profile to: "), new_name, NULL));
+            show_status_take(app, g_strconcat(_("Renamed profile to: "), new_name, NULL));   /* frees it (1.50.2: leaked) */
         } else {
             show_status(app, _("Name cannot be empty"));
         }

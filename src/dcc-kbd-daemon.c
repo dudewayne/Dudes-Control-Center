@@ -65,6 +65,10 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     char arg4[64] = "";
 
     char *cmd_dup = strdup(cmd_copy);
+    if (!cmd_dup) {   /* 1.50.2: was used unchecked */
+        snprintf(response, resp_size, "ERROR Out of memory\n");
+        return -1;
+    }
     char *pos = cmd_dup;
 
     char *sep = strstr(pos, "::");
@@ -485,13 +489,9 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
             is_preset = atoi(arg4);
         }
 
-        char *key_copy = strdup(arg2);
-        char *token = strtok(key_copy, ",");
-        while (token && num_keys < 256) {
+        char *save = NULL;   /* arg2 is our own copy: tokenized in place (1.50.2) */
+        for (char *token = strtok_r(arg2, ",", &save); token && num_keys < 256; token = strtok_r(NULL, ",", &save))
             key_indices[num_keys++] = atoi(token);
-            token = strtok(NULL, ",");
-        }
-        free(key_copy);
 
         LOG_INFO("[KBD_DAEMON] CREATE_ZONE: '%s' with %d keys (is_preset=%d)", arg1, num_keys, is_preset);
 
