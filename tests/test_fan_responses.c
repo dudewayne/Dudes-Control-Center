@@ -24,12 +24,20 @@ int main(void) {
 
     init_default_profile();
 
-    /* 60 ADD_CURVE_POINTs (capped at 50) with very long numbers */
+    /* 60 ADD_CURVE_POINTs are capped at 50 */
     for (int i = 0; i < 60; i++) {
-        snprintf(cmd, sizeof cmd, "ADD_CURVE_POINT 0 %d 100\n", -1000000000 + i);
+        snprintf(cmd, sizeof cmd, "ADD_CURVE_POINT 0 %d 100\n", 30 + i);
         handle_command(cmd, resp, sizeof resp);
     }
     CHECK(profiles[0].num_points == 50, "curve capped at 50 points");
+    handle_command("ADD_CURVE_POINT 1 -5 100\n", resp, sizeof resp);
+    CHECK(strncmp(resp, "ERROR", 5) == 0, "ADD_CURVE_POINT out of range refused (1.50.1)");
+    /* the longest numbers a point can hold (only the protocol checks the
+     * range, so fill the profile directly), to test the response size */
+    for (int i = 0; i < 50; i++) {
+        profiles[0].points[i].temperature = -1000000000 + i;
+        profiles[0].points[i].fan_percent = -1000000000;
+    }
 
     handle_command("GET_PROFILE 0\n", resp, sizeof resp);
     CHECK(count_lines(resp) == 52 && strstr(resp, "PROFILE_END\n"), "full 50-point profile fits in the response");
@@ -41,9 +49,32 @@ int main(void) {
     handle_command("LIST_PROFILES\n", small, sizeof small);
     CHECK(strstr(small, "PROFILES_END\n") != NULL, "LIST_PROFILES keeps the end marker");
 
-    /* Missing point data must not read uninitialised memory */
+    /* Missing point data: refused, the curve stays (1.50.1; it used to
+     * store what arrived and answer OK) */
+    init_default_profile();
     handle_command("SET_CURVE_POINTS 0 3\n", resp, sizeof resp);
-    CHECK(strstr(resp, "0 points") != NULL, "SET_CURVE_POINTS without data stores 0 points");
+    CHECK(strncmp(resp, "ERROR", 5) == 0 && profiles[0].num_points == 6,
+          "SET_CURVE_POINTS without data refused, curve unchanged");
+
+    /* 1.50.1: a full 50-point curve as the GUI sends it (longest values) is stored completely */
+    char big[BUFFER_SIZE];
+    int n = snprintf(big, sizeof big, "SET_CURVE_POINTS 0 50");
+    for (int i = 0; i < 50; i++) n += snprintf(big + n, sizeof big - n, ",%d,100", 71 + i);
+    snprintf(big + n, sizeof big - n, "\n");
+    handle_command(big, resp, sizeof resp);
+    CHECK(strstr(resp, "OK Curve points updated: 50 points") && profiles[0].num_points == 50 &&
+          profiles[0].points[49].temperature == 120 && profiles[0].points[49].fan_percent == 100,
+          "50-point curve stored completely, last point intact");
+    handle_command("SET_CURVE_POINTS 0 3 ,40,20,60,50,80\n", resp, sizeof resp);
+    CHECK(strncmp(resp, "ERROR", 5) == 0 && profiles[0].num_points == 50, "incomplete last point: refused, curve unchanged");
+    handle_command("SET_CURVE_POINTS 0 2 ,40,20,60,150\n", resp, sizeof resp);
+    CHECK(strncmp(resp, "ERROR", 5) == 0 && profiles[0].num_points == 50, "fan above 100%: refused");
+    handle_command("SET_CURVE_POINTS 0 2 ,40,20,60,5x\n", resp, sizeof resp);
+    CHECK(strncmp(resp, "ERROR", 5) == 0, "garbage in a value: refused");
+    handle_command("SET_CURVE_POINTS 0 1 ,40,20,60,50\n", resp, sizeof resp);
+    CHECK(strncmp(resp, "ERROR", 5) == 0, "more points than announced: refused");
+    handle_command("SET_CURVE_POINTS 0 2 ,40,20,85,100\n", resp, sizeof resp);
+    CHECK(strstr(resp, "2 points") && profiles[0].points[1].fan_percent == 100, "valid 2-point curve stored");
 
     /* fan text: percent = EC duty, no RPM-based guess (v1.19.2) */
     char ft[96];

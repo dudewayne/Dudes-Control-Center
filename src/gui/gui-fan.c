@@ -230,6 +230,9 @@ static void on_apply_clicked(GtkWidget *widget, gpointer user_data) {
 
     const char *response = send_command(app, cmd);
     show_reply(app, response, _("Curve saved"));
+    /* Refused (1.50.1: the daemon takes a curve only complete and in range):
+     * keep the user's edits on screen instead of reloading the old curve */
+    if (!response || strncmp(response, "OK", 2) != 0) return;
 
     /* Also save profiles to disk (GUI writes directly) */
     gui_save_profiles_to_disk(app);

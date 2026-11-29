@@ -42,7 +42,10 @@ static const char *profile_path(void) {
 #define MAX_CLIENTS 10
 #define BUFFER_SIZE 1024
 #define RESPONSE_SIZE 4096   /* large enough for a full 50-point GET_PROFILE */
-#define MAX_CMD_LEN 256
+/* 1.50.1: was 256, which cut SET_CURVE_POINTS after ~39 points (the GUI
+ * allows 50): the hottest points were lost without an error */
+#define MAX_CMD_LEN BUFFER_SIZE
+#define CURVE_TEMP_MAX 120   /* highest temperature a curve point may have */
 
 /* Temperature curve point */
 typedef struct {
@@ -589,6 +592,10 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
             return -1;
         }
+        if (temp < 0 || temp > CURVE_TEMP_MAX || fan_pct < 0 || fan_pct > 100) {
+            snprintf(response, resp_size, "ERROR Curve point out of range (0-%d C, 0-100%%)\n", CURVE_TEMP_MAX);
+            return -1;
+        }
         
         FanProfile *profile = &profiles[idx];
         if (profile->num_points >= 50) {
@@ -690,31 +697,38 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
             return -1;
         }
         
-        FanProfile *profile = &profiles[profile_idx];
-        profile->num_points = 0;  /* Clear existing points */
-        
-        /* Parse the curve points from arg3 onwards
-         * Format: temp1,fan_pct1,temp2,fan_pct2,... */
-        char arg3[512] = "";
-        sscanf(cmd_copy, "%*s %*d %*d %511s", arg3);
-        
-        char *saveptr;
-        char *token = strtok_r(arg3, ",", &saveptr);
-        int i = 0;
-        while (token && i < num_points) {
-            int temp = atoi(token);
-            token = strtok_r(NULL, ",", &saveptr);
-            if (!token) break;
-            int fan_pct = atoi(token);
-            
-            profile->points[profile->num_points].temperature = temp;
-            profile->points[profile->num_points].fan_percent = fan_pct;
-            profile->num_points++;
-            i++;
-            
-            token = strtok_r(NULL, ",", &saveptr);
+        /* Parse the curve points: temp1,fan_pct1,temp2,fan_pct2,...
+         * Into a copy first: the profile only changes if all points are
+         * complete and in range (1.50.1; a cut-off command used to store
+         * what arrived and answer OK) */
+        char data[MAX_CMD_LEN] = "";
+        sscanf(cmd_copy, "%*s %*d %*d %1023s", data);
+
+        TempCurvePoint pts[50];
+        int n = 0, bad = 0;
+        char *saveptr = NULL;
+        for (char *t = strtok_r(data, ",", &saveptr); t; t = strtok_r(NULL, ",", &saveptr)) {
+            char *f = strtok_r(NULL, ",", &saveptr);
+            char *e1 = NULL, *e2 = NULL;
+            long temp = strtol(t, &e1, 10);
+            long fan_pct = f ? strtol(f, &e2, 10) : -1;
+            if (!f || *e1 || *e2 || n >= num_points ||
+                temp < 0 || temp > CURVE_TEMP_MAX || fan_pct < 0 || fan_pct > 100) { bad = 1; break; }
+            pts[n].temperature = (int)temp;
+            pts[n].fan_percent = (int)fan_pct;
+            n++;
         }
-        
+        if (bad || n != num_points) {
+            LOG_WARN("SET_CURVE_POINTS %d: %d of %d points valid - curve left unchanged", profile_idx, n, num_points);
+            snprintf(response, resp_size, "ERROR Curve not saved: %d of %d points complete and in range (0-%d C, 0-100%%)\n",
+                     n, num_points, CURVE_TEMP_MAX);
+            return -1;
+        }
+
+        FanProfile *profile = &profiles[profile_idx];
+        memcpy(profile->points, pts, sizeof(TempCurvePoint) * (size_t)n);
+        profile->num_points = n;
+
         snprintf(response, resp_size, "OK Curve points updated: %d points\n", profile->num_points);
         return 0;
     }
