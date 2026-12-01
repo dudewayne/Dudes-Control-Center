@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.50.4] - 2026-12-01
 
 ### Fixed
+- **Hard-limit enforcer failing after a fresh install.** Until the GUI had run once, `~/.config/dudes-control-center` did not exist, and `dcc-hard-limit-enforce` stopped with an error every 10 seconds: "Failed to start dcc-hard-limit-enforcer.service" six times a minute in the journal and a growing `HARD_LIMIT_ENFORCER.log`. A missing folder, or a folder without `profiles.json`, now means there is no hard limit to enforce yet (the CPU daemon applies its built-in one), and the script ends quietly. A symlinked or root-owned folder, a file that exists but cannot be read and a missing or invalid `cpu_hard_limit_hz` are still errors. Found by a test install in a VM.
 
 ## [1.50.3] - 2026-11-29
 

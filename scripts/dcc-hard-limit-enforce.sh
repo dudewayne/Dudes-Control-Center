@@ -39,8 +39,18 @@ log() {
 }
 
 # The config directory must be a real directory owned by a regular user
-if [ -L "$PROFILES_DIR" ] || [ ! -d "$PROFILES_DIR" ]; then
-    log "ERROR: $PROFILES_DIR is missing or a symlink"
+if [ -L "$PROFILES_DIR" ]; then
+    log "ERROR: $PROFILES_DIR is a symlink - refusing to use it"
+    exit 1
+fi
+# Not there yet (1.50.4): right after installing, before the GUI first ran,
+# there is no folder and so no hard limit to enforce (the CPU daemon applies
+# its built-in one). Not an error: the timer runs this every 10 s.
+if [ ! -e "$PROFILES_DIR" ]; then
+    exit 0
+fi
+if [ ! -d "$PROFILES_DIR" ]; then
+    log "ERROR: $PROFILES_DIR is not a directory"
     exit 1
 fi
 OWNER_UID=$(stat -c %u "$PROFILES_DIR")
@@ -58,6 +68,13 @@ fi
 CONTENT=$(setpriv --reuid="$OWNER_UID" --regid="$OWNER_GID" --clear-groups \
           head -c 1048576 -- "$PROFILES_FILE" 2>/dev/null)
 if [ -z "$CONTENT" ]; then
+    # Folder there, but nothing saved yet (1.50.4): nothing to enforce either.
+    # Checked as the owner, since root may not see into the home directory;
+    # asked as "is it missing" so a failing setpriv still logs the error.
+    if setpriv --reuid="$OWNER_UID" --regid="$OWNER_GID" --clear-groups \
+         test ! -e "$PROFILES_FILE" 2>/dev/null; then
+        exit 0
+    fi
     log "ERROR: profiles.json not readable at $PROFILES_FILE"
     exit 1
 fi
