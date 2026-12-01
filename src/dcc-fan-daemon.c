@@ -1256,7 +1256,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Failed to initialize logging system\n");
     }
     
-    LOG_INFO("Daemon starting...");
+    LOG_INFO("Daemon starting (version %s)...", APP_VERSION);
     
     /* Load saved profiles or initialize defaults */
     load_profiles();
@@ -1448,7 +1448,7 @@ int main(int argc, char *argv[]) {
     /* Clean up PID file on normal exit */
     unlink("/run/dcc-fan-daemon.pid");
 
-    LOG_INFO("Daemon stopped.");
+    LOG_INFO("Daemon stopped (version %s).", APP_VERSION);
     log_cleanup();
     return EXIT_SUCCESS;
 }

@@ -73,10 +73,10 @@ $(CLI_TARGET): $(COMMON_SRC) $(REPORT_SRC) src/dcc-fan-cli.c $(COMMON_HDR) $(REP
 	$(CC) $(CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-fan-cli.c $(LDFLAGS_COMMON) $(LDFLAGS)
 
 $(DAEMON_TARGET): $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) src/dcc-fan-daemon.c $(COMMON_HDR) $(LOG_HDR) $(SECURE_HDR) VERSION
-	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) src/dcc-fan-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
+	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) src/dcc-fan-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
 
 $(CPU_DAEMON_TARGET): src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-daemon.c src/dcc-cpu-common.h src/dcc-hwmon.h $(LOG_HDR) $(SECURE_HDR) VERSION
-	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
+	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
 
 $(GUI_TARGET): $(COMMON_SRC) $(REPORT_SRC) $(LOG_SRC) src/dcc-gui.c $(GUI_PARTS) $(COMMON_HDR) $(REPORT_HDR) $(LOG_HDR) src/dcc-kbd-common.h src/dcc-cpu-common.h VERSION
 	$(CC) $(CFLAGS) $(GTK_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-log.c src/dcc-gui.c $(LDFLAGS_COMMON) $(GTK_LIBS) $(CJSON_LIBS) $(LDFLAGS)
@@ -98,7 +98,7 @@ daemon: $(DAEMON_TARGET)
 cpu-daemon: $(CPU_DAEMON_TARGET)
 
 $(KBD_DAEMON_TARGET): src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-kbd-daemon.c src/dcc-kbd-common.h $(COMMON_HDR) $(LOG_HDR) $(SECURE_HDR) VERSION
-	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -o $@ src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-kbd-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
+	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-kbd-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
 
 kbd-daemon: $(KBD_DAEMON_TARGET)
 

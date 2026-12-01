@@ -1233,7 +1233,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Failed to initialize logging system\n");
     }
 
-    LOG_INFO("[DAEMON] Starting %s", PROGRAM_NAME);
+    LOG_INFO("[DAEMON] Starting %s (version %s)", PROGRAM_NAME, APP_VERSION);
     LOG_INFO("[DAEMON] Foreground mode: %s", foreground ? "yes" : "no");
 
     /* Initialize CPU control subsystem */
@@ -1354,7 +1354,7 @@ int main(int argc, char *argv[]) {
 
     cpu_control_cleanup();
 
-    LOG_INFO("[DAEMON] Daemon exited cleanly");
+    LOG_INFO("[DAEMON] Daemon exited cleanly (version %s)", APP_VERSION);
     log_cleanup();
 
     return 0;

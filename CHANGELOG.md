@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.50.5] - 2026-12-01
 
 ### Fixed
+- **Version in the daemon logs.** The fan, CPU and keyboard daemons logged their start and stop without a version number (only the GUI had one), so a log could not tell which version wrote it. The Makefile now passes the version to the daemons as well, and `FAN_DAEMON.log`, `CPU_DAEMON.log` and `KBD_BACKLIGHT_DAEMON.log` show it in their start and stop lines, e.g. `Daemon starting (version 1.50.5)...`.
 
 ## [1.50.4] - 2026-12-01
 

@@ -11,6 +11,12 @@
 #include <unistd.h>
 #include <errno.h>
 
+/* Version for the start and stop lines of every log (1.50.5): the Makefile
+ * passes -DAPP_VERSION from the VERSION file */
+#ifndef APP_VERSION
+#define APP_VERSION "unknown"
+#endif
+
 /* Log levels */
 typedef enum {
     LOG_LEVEL_ERROR = 0,

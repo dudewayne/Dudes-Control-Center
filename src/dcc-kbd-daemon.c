@@ -945,7 +945,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    LOG_INFO("[KBD_DAEMON] Starting %s...", PROGRAM_NAME);
+    LOG_INFO("[KBD_DAEMON] Starting %s (version %s)...", PROGRAM_NAME, APP_VERSION);
 
     /* Initialize LED subsystem. Without a keyboard backlight the daemon
      * keeps running and looks again every few seconds (1.44.0; it used to
@@ -1073,7 +1073,7 @@ int main(int argc, char *argv[]) {
 
     kbd_led_cleanup();
 
-    LOG_INFO("[KBD_DAEMON] Daemon stopped");
+    LOG_INFO("[KBD_DAEMON] Daemon stopped (version %s)", APP_VERSION);
     log_cleanup();
     return 0;
 }
