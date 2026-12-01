@@ -9,6 +9,16 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.51.0] - 2026-12-01
 
 ### Added
+- **Shown when running in a virtual machine.** In a VM there are no fans, no keyboard controller and usually no cpufreq driver or temperature sensor, and the programs reported each missing part as a problem. They now detect the VM (the `hypervisor` CPU flag and the DMI names: VirtualBox, VMware, QEMU/KVM, Hyper-V, Xen, Parallels and others) and say so instead:
+  - **Daemon logs:** one INFO line per daemon naming the VM, e.g. `Running in a virtual machine (VirtualBox): no CPU frequency control (no cpufreq driver); power modes and frequency limits have no effect`. They replace the CPU daemon's warning per governor read and error per core at startup, and the fan and keyboard daemons' missing-hardware warnings.
+  - **GUI Overview:** a line above the sections names the VM and why fans, keyboard and CPU frequencies show no values, the System section has a *Virtual machine* row, and the fan section says there are no fans to control.
+  - **System report** (`dcc-fan-cli --report`, GUI): a `Virtual machine:` line (`no` on real hardware).
+
+  Only messages change: nothing is switched off in a VM. Found by a test install in VirtualBox.
+
+### Changed
+- **CPU temperature warning only once.** Without a CPU sensor the CPU daemon logged `Could not read CPU temperature` every time the GUI asked, every 2 seconds (about 43,000 lines a day). It is now logged once, and again only after the sensor could be read in between.
+- **Temperatures without a sensor show `--`** in the Overview instead of `-1°C`.
 
 ## [1.50.5] - 2026-12-01
 
