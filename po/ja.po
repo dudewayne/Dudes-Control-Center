@@ -937,6 +937,10 @@ msgstr " (マザーボード %s)"
 msgid "%d GB (%.1f GB usable)"
 msgstr "%d GB (使用可能 %.1f GB)"
 
+#, c-format
+msgid "Running in a virtual machine (%s): there are no fans, keyboard lighting or CPU frequency control here, so these parts show no values."
+msgstr "仮想マシン (%s) で実行中です。ここにはファン、キーボードライト、CPU 周波数制御がないため、これらの項目には値が表示されません。"
+
 msgid "Temperatures"
 msgstr "温度"
 
@@ -985,6 +989,9 @@ msgstr "システム"
 msgid "Model:"
 msgstr "モデル:"
 
+msgid "Virtual machine:"
+msgstr "仮想マシン:"
+
 msgid "Graphics:"
 msgstr "グラフィックス:"
 
@@ -999,6 +1006,9 @@ msgstr "オペレーティングシステム:"
 
 msgid "Kernel:"
 msgstr "カーネル:"
+
+msgid "Running in a virtual machine: there are no fans to control."
+msgstr "仮想マシンで実行中です。制御できるファンはありません。"
 
 msgid "No fan control on this laptop: the firmware controls the fans."
 msgstr "このノートPCではファン制御はできません。ファームウェアがファンを制御します。"

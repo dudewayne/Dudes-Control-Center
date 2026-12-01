@@ -940,6 +940,10 @@ msgstr " (메인보드 %s)"
 msgid "%d GB (%.1f GB usable)"
 msgstr "%d GB (사용 가능 %.1f GB)"
 
+#, c-format
+msgid "Running in a virtual machine (%s): there are no fans, keyboard lighting or CPU frequency control here, so these parts show no values."
+msgstr "가상 머신(%s)에서 실행 중입니다. 여기에는 팬, 키보드 조명, CPU 주파수 제어가 없으므로 이 부분에는 값이 표시되지 않습니다."
+
 msgid "Temperatures"
 msgstr "온도"
 
@@ -988,6 +992,9 @@ msgstr "시스템"
 msgid "Model:"
 msgstr "모델:"
 
+msgid "Virtual machine:"
+msgstr "가상 머신:"
+
 msgid "Graphics:"
 msgstr "그래픽:"
 
@@ -1002,6 +1009,9 @@ msgstr "운영 체제:"
 
 msgid "Kernel:"
 msgstr "커널:"
+
+msgid "Running in a virtual machine: there are no fans to control."
+msgstr "가상 머신에서 실행 중입니다. 제어할 팬이 없습니다."
 
 msgid "No fan control on this laptop: the firmware controls the fans."
 msgstr "이 노트북에서는 팬 제어를 할 수 없습니다. 펌웨어가 팬을 제어합니다."

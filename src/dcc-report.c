@@ -8,7 +8,9 @@
 #include "dcc-report.h"
 #include "dcc-common.h"
 /* VM detection below the same root as the rest of the report (tests) */
+#ifndef DCC_VIRT_ROOT
 #define DCC_VIRT_ROOT DCC_SYSROOT
+#endif
 #include "dcc-virt.h"
 
 #include <ctype.h>

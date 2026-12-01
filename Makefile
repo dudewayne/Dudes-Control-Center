@@ -26,14 +26,14 @@ COMMON_SRC = src/dcc-common.c
 COMMON_HDR = src/dcc-common.h src/dcc-hwmon.h
 # System report (1.45.0): dcc-fan-cli --report and the GUI
 REPORT_SRC = src/dcc-report.c
-REPORT_HDR = src/dcc-report.h
+REPORT_HDR = src/dcc-report.h src/dcc-virt.h
 # The GUI (1.48.1): dcc-gui.c #includes one file per tab from src/gui/ (one
 # translation unit); listed in that order for xgettext
 GUI_PARTS = src/gui/gui-kbd-layout.c src/gui/gui-fan.c src/gui/gui-cpu.c src/gui/gui-keyboard.c \
             src/gui/gui-overview.c src/gui/gui-logs.c src/gui/gui-help.c src/gui/gui-settings.c \
             src/gui/gui-tray.c src/gui/gui-appearance.c
 LOG_SRC = src/dcc-log.c
-LOG_HDR = src/dcc-log.h
+LOG_HDR = src/dcc-log.h src/dcc-virt.h
 # Socket authorization + safe user-file I/O for the root daemons
 SECURE_SRC = src/dcc-secure.c
 SECURE_HDR = src/dcc-secure.h
@@ -325,6 +325,8 @@ TEST_BUILD = build-test
 TEST_CFLAGS = -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc
 # The current user's group plays the role of "dudes-control-center" in tests
 TEST_GROUP := $(shell id -gn)
+# Daemon and GUI tests see real hardware (DCC_VIRT_ROOT="novm" does not exist),
+# also when the tests run in a VM like the CI runners (1.51.0)
 FAN_DAEMON_DEPS = src/dcc-fan-daemon.c $(COMMON_SRC) $(COMMON_HDR) $(LOG_SRC) $(LOG_HDR) $(SECURE_SRC) $(SECURE_HDR)
 KBD_DAEMON_DEPS = src/dcc-kbd-daemon.c src/dcc-kbd-common.c src/dcc-kbd-common.h $(COMMON_HDR) $(LOG_SRC) $(LOG_HDR) $(SECURE_SRC) $(SECURE_HDR)
 CPU_DAEMON_DEPS = src/dcc-cpu-daemon.c src/dcc-cpu-common.c src/dcc-cpu-common.h src/dcc-hwmon.h $(LOG_SRC) $(LOG_HDR) $(SECURE_SRC) $(SECURE_HDR)
@@ -347,10 +349,10 @@ $(TEST_BUILD):
 	mkdir -p $@
 
 $(TEST_BUILD)/test_fan_responses: tests/test_fan_responses.c $(FAN_DAEMON_DEPS) | $(TEST_BUILD)
-	$(CC) $(TEST_CFLAGS) $(CJSON_CFLAGS) -DDCC_PCI_DIR='"pci"' -DDCC_NVIDIA_SMI='"./nvidia-smi"' -o $@ tests/test_fan_responses.c $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) $(CJSON_LIBS)
+	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' $(CJSON_CFLAGS) -DDCC_PCI_DIR='"pci"' -DDCC_NVIDIA_SMI='"./nvidia-smi"' -o $@ tests/test_fan_responses.c $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) $(CJSON_LIBS)
 
 $(TEST_BUILD)/test_fan_safety: tests/test_fan_safety.c $(FAN_DAEMON_DEPS) | $(TEST_BUILD)
-	$(CC) $(TEST_CFLAGS) $(CJSON_CFLAGS) -DDCC_PCI_DIR='"pci"' -DDCC_NVIDIA_SMI='"./nvidia-smi"' -o $@ tests/test_fan_safety.c $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) $(CJSON_LIBS)
+	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' $(CJSON_CFLAGS) -DDCC_PCI_DIR='"pci"' -DDCC_NVIDIA_SMI='"./nvidia-smi"' -o $@ tests/test_fan_safety.c $(COMMON_SRC) $(LOG_SRC) $(SECURE_SRC) $(CJSON_LIBS)
 
 $(TEST_BUILD)/test_secure_allow: tests/test_secure.c $(SECURE_SRC) $(SECURE_HDR) $(LOG_SRC) | $(TEST_BUILD)
 	$(CC) $(TEST_CFLAGS) -DDCC_AUTH_GROUP='"$(TEST_GROUP)"' -o $@ tests/test_secure.c $(SECURE_SRC) $(LOG_SRC)
@@ -370,7 +372,7 @@ $(TEST_BUILD)/test_virt: tests/test_virt.c src/dcc-virt.h | $(TEST_BUILD)
 
 # The real CPU daemon with relative paths inside its working directory
 $(TEST_BUILD)/cpud_test: $(CPU_DAEMON_DEPS) | $(TEST_BUILD)
-	$(CC) $(TEST_CFLAGS) $(CJSON_CFLAGS) -DSOCKET_PATH='"cpu.sock"' -DCPU_LOG_DIR='"logs"' \
+	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' $(CJSON_CFLAGS) -DSOCKET_PATH='"cpu.sock"' -DCPU_LOG_DIR='"logs"' \
 	  -DCPUSYSFS='"sys"' -DCONTROL_CENTER_CONFIG_DIR='"cfg"' -DDCC_AUTH_GROUP='"$(TEST_GROUP)"' -DDCC_POWERCAP_DIR='"powercap"' \
 	  -DDCC_PLATFORM_PROFILE_DIR='"acpi"' -DDCC_CPU_HWMON_DIR='"hwmon"' \
 	  -DDCC_POWER_SUPPLY_DIR='"ps"' -DDCC_BATTERY_LIMIT_FILE='"state/battery-limit"' -DBATTERY_LIMIT_CHECK_SEC=2 -DDCC_CLEVO_PERF_PROFILE='"clevo/perf_profile"'  \
@@ -382,12 +384,12 @@ $(TEST_BUILD)/kbdcli_test: src/dcc-kbd-cli.c | $(TEST_BUILD)
 	$(CC) $(TEST_CFLAGS) -DKBD_SOCKET_PATH='"kbd.sock"' -o $@ src/dcc-kbd-cli.c
 
 $(TEST_BUILD)/kbdd_test: $(KBD_DAEMON_DEPS) | $(TEST_BUILD)
-	$(CC) $(TEST_CFLAGS) $(CJSON_CFLAGS) -DKBD_SOCKET_PATH='"kbd.sock"' -DKBD_LOG_DIR='"logs"' \
+	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' $(CJSON_CFLAGS) -DKBD_SOCKET_PATH='"kbd.sock"' -DKBD_LOG_DIR='"logs"' \
 	  -DKBD_LEDS_DIR='"leds"' -DKBD_STATE_DIR='"state"' -DMAIN_PROFILES_PATH='"cfg/profiles.json"' -DDCC_AUTH_GROUP='"$(TEST_GROUP)"' \
 	  -o $@ src/dcc-kbd-daemon.c src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) $(CJSON_LIBS)
 
 $(TEST_BUILD)/test_gui_save: tests/test_gui_save.c src/dcc-gui.c $(GUI_PARTS) $(COMMON_SRC) $(REPORT_SRC) $(REPORT_HDR) $(LOG_SRC) $(LOG_HDR) | $(TEST_BUILD)
-	$(CC) $(TEST_CFLAGS) -w $(GTK_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION='"$(VERSION)"' \
+	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' -w $(GTK_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION='"$(VERSION)"' \
 	  -DSOCKET_PATH='"fan.sock"' -DCPU_SOCKET_PATH='"cpu.sock"' -DKBD_SOCKET_PATH='"kbd.sock"' \
 	  -DREPORT_FAN_SOCKET='"fan.sock"' -DREPORT_CPU_SOCKET='"cpu.sock"' -DREPORT_KBD_SOCKET='"kbd.sock"' -DDCC_SYSROOT='"reportroot"' \
 	  -DDCC_COMPONENT_DIR='"components"' -DDCC_LAYOUT_DIR='"$(CURDIR)/resources/layouts"' -DDCC_DOC_DIR='"$(CURDIR)"' -DDCC_LOGO_DIR='"$(CURDIR)/resources"' \

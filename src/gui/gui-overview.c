@@ -16,6 +16,8 @@ typedef struct {
     char pstate[8];
 } OverviewGpu;
 
+#include "../dcc-virt.h"   /* 1.51.0: say so in a virtual machine */
+
 static void overview_gpu_field(OverviewGpu *g, const char *kv) {
     const char *v = strchr(kv, '=');
     if (!v) return;
@@ -113,8 +115,11 @@ static void parse_status(AppData *app, const char *response) {
 
     /* Update labels */
     char cpu_text[32], gpu_text[32], cpu_rpm_text[64], gpu_rpm_text[64];
-    snprintf(cpu_text, sizeof(cpu_text), _("CPU: %d°C"), cpu_temp);
-    snprintf(gpu_text, sizeof(gpu_text), _("GPU: %d°C"), gpu_temp);
+    /* -1 = no sensor (1.51.0: was shown as "-1°C", e.g. in a virtual machine) */
+    if (cpu_temp >= 0) snprintf(cpu_text, sizeof(cpu_text), _("CPU: %d°C"), cpu_temp);
+    else snprintf(cpu_text, sizeof(cpu_text), "%s", _("CPU: --°C"));
+    if (gpu_temp >= 0) snprintf(gpu_text, sizeof(gpu_text), _("GPU: %d°C"), gpu_temp);
+    else snprintf(gpu_text, sizeof(gpu_text), "%s", _("GPU: --°C"));
     /* Percent = duty set in the EC for each fan; RPM = measured speed */
     format_fan_text(cpu_rpm_text, sizeof(cpu_rpm_text), _("CPU Fan"), cpu_fan_rpm, cpu_fan_duty);
     format_fan_text(gpu_rpm_text, sizeof(gpu_rpm_text), _("GPU Fan"), gpu_fan_rpm, gpu_fan_duty);
@@ -657,6 +662,20 @@ static GtkWidget *create_overview_page(AppData *app) {
     }
     GtkWidget *box, *f;
 
+    /* In a virtual machine (1.51.0): one line above everything, instead of
+     * sections that look broken (no temperatures, fans, keyboard, cpufreq) */
+    char vm[64];
+    if (dcc_virt_detect(vm, sizeof vm)) {
+        char t[320];
+        g_snprintf(t, sizeof t, _("Running in a virtual machine (%s): there are no fans, keyboard lighting or "
+                                  "CPU frequency control here, so these parts show no values."), vm);
+        GtkWidget *l = gtk_label_new(t);
+        gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
+        gtk_label_set_xalign(GTK_LABEL(l), 0.0);
+        gtk_box_pack_start(GTK_BOX(vbox), l, FALSE, FALSE, 0);
+        gtk_box_reorder_child(GTK_BOX(vbox), l, 0);
+    }
+
     /* Column 1: Temperatures, Fan Speed with the manual control */
     f = overview_frame(_("Temperatures"), &box);
     app->cpu_temp_label = overview_label(box, _("CPU: --°C"));
@@ -769,6 +788,7 @@ static GtkWidget *create_overview_page(AppData *app) {
         int r = 0;
         if (si->model[0]) overview_grid_row(grid, r++, _("Model:"), si->model);
         if (si->bios[0]) overview_grid_row(grid, r++, _("BIOS:"), si->bios);
+        if (vm[0]) overview_grid_row(grid, r++, _("Virtual machine:"), vm);
         overview_grid_row(grid, r++, _("Processor:"), cpu);
         if (si->gpus[0]) overview_grid_row(grid, r++, _("Graphics:"), si->gpus);
         if (si->ram[0]) overview_grid_row(grid, r++, _("Memory:"), si->ram);
@@ -785,7 +805,9 @@ static void overview_show_ec(AppData *app) {
     if (!app->fan_ec_label) return;
     gboolean none = !strcmp(app->ec_access, "none");
     if (none) {
-        label_set_changed(app->fan_ec_label, _("No fan control on this laptop: the firmware controls the fans."));
+        label_set_changed(app->fan_ec_label, dcc_virt_detect(NULL, 0)
+                          ? _("Running in a virtual machine: there are no fans to control.")
+                          : _("No fan control on this laptop: the firmware controls the fans."));
         tooltip_set_changed(app->fan_ec_label, app->ec_reason);
         widget_set_shown(app->fan_ec_label, TRUE);
         label_set_changed(app->cpu_fan_rpm_label, _("CPU Fan: --"));

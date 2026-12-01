@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dudes-control-center\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 10:58+0100\n"
+"POT-Creation-Date: 2026-12-01 20:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/dcc-gui.c:54
+#: src/dcc-gui.c:56
 msgid "System default"
 msgstr ""
 
-#: src/dcc-gui.c:543
+#: src/dcc-gui.c:548
 msgid ""
 "A maximum frequency is a ceiling, not a target: the CPU picks its own speed "
 "below it. Many CPUs do not go below a certain speed once they have work to "
@@ -30,56 +30,56 @@ msgid ""
 "little; higher ones are kept exactly."
 msgstr ""
 
-#: src/dcc-gui.c:707
+#: src/dcc-gui.c:712
 #, c-format
 msgid "Error: %s"
 msgstr ""
 
-#: src/dcc-gui.c:720
+#: src/dcc-gui.c:731
 msgid "Error: no answer from the daemon"
 msgstr ""
 
-#: src/dcc-gui.c:939
+#: src/dcc-gui.c:979
 #, c-format
 msgid "%s daemon connected"
 msgstr ""
 
-#: src/dcc-gui.c:940
+#: src/dcc-gui.c:980
 #, c-format
 msgid "<span foreground='#d9534f' weight='bold'>%s daemon not connected</span>"
 msgstr ""
 
-#: src/dcc-gui.c:947 src/dcc-gui.c:953
+#: src/dcc-gui.c:987 src/dcc-gui.c:993
 msgid "Fan"
 msgstr ""
 
-#: src/dcc-gui.c:948 src/dcc-gui.c:953
+#: src/dcc-gui.c:988 src/dcc-gui.c:993
 msgid "CPU"
 msgstr ""
 
-#: src/dcc-gui.c:949 src/dcc-gui.c:953 src/gui/gui-settings.c:1127
+#: src/dcc-gui.c:989 src/dcc-gui.c:993 src/gui/gui-settings.c:1127
 msgid "Keyboard"
 msgstr ""
 
-#: src/dcc-gui.c:956
+#: src/dcc-gui.c:996
 #, c-format
 msgid ""
 "<span foreground='#888888'>%s control is switched off (Settings tab)</span>"
 msgstr ""
 
-#: src/dcc-gui.c:964
+#: src/dcc-gui.c:1004
 msgid "<span foreground='#888888'>Switched off</span>"
 msgstr ""
 
-#: src/dcc-gui.c:965
+#: src/dcc-gui.c:1005
 msgid "Running (daemon connected)"
 msgstr ""
 
-#: src/dcc-gui.c:966
+#: src/dcc-gui.c:1006
 msgid "<span foreground='#d9534f'>On, daemon not connected</span>"
 msgstr ""
 
-#: src/dcc-gui.c:986
+#: src/dcc-gui.c:1026
 #, c-format
 msgid ""
 "Daemon is not running!\n"
@@ -93,49 +93,49 @@ msgid ""
 "  sudo systemctl enable --now dcc-fan-daemon"
 msgstr ""
 
-#: src/dcc-gui.c:1011
+#: src/dcc-gui.c:1051
 #, c-format
 msgid "Failed to create socket: %s"
 msgstr ""
 
-#: src/dcc-gui.c:1028
+#: src/dcc-gui.c:1068
 #, c-format
 msgid "Failed to connect to daemon: %s"
 msgstr ""
 
-#: src/dcc-gui.c:1441
+#: src/dcc-gui.c:1545
 msgid "Dudes Control Center"
 msgstr ""
 
-#: src/dcc-gui.c:1491
+#: src/dcc-gui.c:1595
 msgid "Overview"
 msgstr ""
 
-#: src/dcc-gui.c:1492 src/gui/gui-tray.c:153
+#: src/dcc-gui.c:1596 src/gui/gui-tray.c:153
 msgid "Fan Profiles"
 msgstr ""
 
-#: src/dcc-gui.c:1493 src/gui/gui-tray.c:93
+#: src/dcc-gui.c:1597 src/gui/gui-tray.c:93
 msgid "CPU Profiles"
 msgstr ""
 
-#: src/dcc-gui.c:1494
+#: src/dcc-gui.c:1598
 msgid "Keyboard Backlight"
 msgstr ""
 
-#: src/dcc-gui.c:1495
+#: src/dcc-gui.c:1599
 msgid "Settings"
 msgstr ""
 
-#: src/dcc-gui.c:1496
+#: src/dcc-gui.c:1600
 msgid "Logs"
 msgstr ""
 
-#: src/dcc-gui.c:1497
+#: src/dcc-gui.c:1601
 msgid "Help"
 msgstr ""
 
-#: src/dcc-gui.c:1498
+#: src/dcc-gui.c:1602
 msgid "About"
 msgstr ""
 
@@ -199,7 +199,7 @@ msgstr ""
 msgid "Fan speed set to %d%%"
 msgstr ""
 
-#: src/gui/gui-fan.c:198 src/gui/gui-fan.c:345 src/gui/gui-fan.c:407
+#: src/gui/gui-fan.c:198 src/gui/gui-fan.c:348 src/gui/gui-fan.c:410
 msgid "ERROR No profile selected"
 msgstr ""
 
@@ -207,219 +207,219 @@ msgstr ""
 msgid "Curve saved"
 msgstr ""
 
-#: src/gui/gui-fan.c:262
+#: src/gui/gui-fan.c:265
 msgid "Create New Profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:265 src/gui/gui-fan.c:422 src/gui/gui-fan.c:548
+#: src/gui/gui-fan.c:268 src/gui/gui-fan.c:425 src/gui/gui-fan.c:551
 #: src/gui/gui-keyboard.c:2065
 msgid "Cancel"
 msgstr ""
 
-#: src/gui/gui-fan.c:266 src/gui/gui-fan.c:1284 src/gui/gui-cpu.c:1973
+#: src/gui/gui-fan.c:269 src/gui/gui-fan.c:1308 src/gui/gui-cpu.c:1982
 #: src/gui/gui-keyboard.c:1887 src/gui/gui-keyboard.c:2123
 msgid "Create"
 msgstr ""
 
-#: src/gui/gui-fan.c:270
+#: src/gui/gui-fan.c:273
 msgid "Profile name"
 msgstr ""
 
-#: src/gui/gui-fan.c:296
+#: src/gui/gui-fan.c:299
 #, c-format
 msgid "A profile with the name '%s' already exists."
 msgstr ""
 
-#: src/gui/gui-fan.c:307
+#: src/gui/gui-fan.c:310
 #, c-format
 msgid "Profile '%s' created"
 msgstr ""
 
-#: src/gui/gui-fan.c:331 src/gui/gui-fan.c:463
+#: src/gui/gui-fan.c:334 src/gui/gui-fan.c:466
 msgid "ERROR Profile name cannot be empty"
 msgstr ""
 
-#: src/gui/gui-fan.c:353
+#: src/gui/gui-fan.c:356
 msgid "ERROR Cannot delete Default profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:361
+#: src/gui/gui-fan.c:364
 #, c-format
 msgid "Are you sure you want to delete the profile '%s'?"
 msgstr ""
 
-#: src/gui/gui-fan.c:368 src/gui/gui-keyboard.c:679
+#: src/gui/gui-fan.c:371 src/gui/gui-keyboard.c:679
 #, c-format
 msgid "Profile deleted: %s"
 msgstr ""
 
-#: src/gui/gui-fan.c:415
+#: src/gui/gui-fan.c:418
 msgid "ERROR Cannot rename Default profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:419
+#: src/gui/gui-fan.c:422
 msgid "Rename Profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:423 src/gui/gui-fan.c:1288 src/gui/gui-cpu.c:1977
+#: src/gui/gui-fan.c:426 src/gui/gui-fan.c:1312 src/gui/gui-cpu.c:1986
 #: src/gui/gui-keyboard.c:1891 src/gui/gui-keyboard.c:2125
 msgid "Rename"
 msgstr ""
 
-#: src/gui/gui-fan.c:445 src/gui/gui-keyboard.c:707
+#: src/gui/gui-fan.c:448 src/gui/gui-keyboard.c:707
 #, c-format
 msgid "Profile renamed: %s"
 msgstr ""
 
-#: src/gui/gui-fan.c:545
+#: src/gui/gui-fan.c:548
 msgid "Edit Curve Point"
 msgstr ""
 
-#: src/gui/gui-fan.c:545
+#: src/gui/gui-fan.c:548
 msgid "Add Curve Point"
 msgstr ""
 
-#: src/gui/gui-fan.c:549
+#: src/gui/gui-fan.c:552
 msgid "Update"
 msgstr ""
 
-#: src/gui/gui-fan.c:549
+#: src/gui/gui-fan.c:552
 msgid "Add"
 msgstr ""
 
-#: src/gui/gui-fan.c:558
+#: src/gui/gui-fan.c:561
 msgid "Temperature (°C):"
 msgstr ""
 
-#: src/gui/gui-fan.c:562 src/gui/gui-fan.c:1337 src/gui/gui-fan.c:1497
+#: src/gui/gui-fan.c:565 src/gui/gui-fan.c:1361 src/gui/gui-fan.c:1521
 msgid "Fan Speed (%)"
 msgstr ""
 
-#: src/gui/gui-fan.c:615
+#: src/gui/gui-fan.c:618
 #, c-format
 msgid ""
 "A curve point with temperature %d°C already exists. Please use a different "
 "temperature."
 msgstr ""
 
-#: src/gui/gui-fan.c:626
+#: src/gui/gui-fan.c:629
 msgid "Curve point updated (click Save to keep it)"
 msgstr ""
 
-#: src/gui/gui-fan.c:628
+#: src/gui/gui-fan.c:631
 msgid "Curve point added (click Save to keep it)"
 msgstr ""
 
-#: src/gui/gui-fan.c:698
+#: src/gui/gui-fan.c:701
 msgid "Curve point deleted (click Save to keep it)"
 msgstr ""
 
-#: src/gui/gui-fan.c:706
+#: src/gui/gui-fan.c:709
 msgid "Please select a curve point to delete"
 msgstr ""
 
-#: src/gui/gui-fan.c:847 src/gui/gui-tray.c:114 src/gui/gui-tray.c:163
+#: src/gui/gui-fan.c:850 src/gui/gui-tray.c:114 src/gui/gui-tray.c:163
 #: src/gui/gui-tray.c:212
 #, c-format
 msgid "%s (Active)"
 msgstr ""
 
-#: src/gui/gui-fan.c:1218 src/gui/gui-fan.c:1610 src/gui/gui-cpu.c:1013
+#: src/gui/gui-fan.c:1242 src/gui/gui-fan.c:1634 src/gui/gui-cpu.c:1013
 #: src/gui/gui-cpu.c:1080 src/gui/gui-cpu.c:1348 src/gui/gui-cpu.c:1412
 #: src/gui/gui-keyboard.c:660 src/gui/gui-keyboard.c:688
 #: src/gui/gui-keyboard.c:719 src/gui/gui-keyboard.c:729
 msgid "No profile selected"
 msgstr ""
 
-#: src/gui/gui-fan.c:1243
+#: src/gui/gui-fan.c:1267
 msgid "Fan Daemon Status"
 msgstr ""
 
-#: src/gui/gui-fan.c:1245 src/gui/gui-overview.c:831
+#: src/gui/gui-fan.c:1269 src/gui/gui-overview.c:853
 msgid "Fan daemon not connected"
 msgstr ""
 
-#: src/gui/gui-fan.c:1253
+#: src/gui/gui-fan.c:1277
 msgid ""
 "Choose a profile to edit its curve. Activate makes it control the fans; "
 "\"(Active)\" marks the profile in use."
 msgstr ""
 
-#: src/gui/gui-fan.c:1261
+#: src/gui/gui-fan.c:1285
 msgid ""
 "<span size='x-large' weight='bold' foreground='#d9534f'>Manual Mode Active!</"
 "span>"
 msgstr ""
 
-#: src/gui/gui-fan.c:1265
+#: src/gui/gui-fan.c:1289
 msgid "Disable Manual Mode"
 msgstr ""
 
-#: src/gui/gui-fan.c:1273 src/gui/gui-keyboard.c:1867
+#: src/gui/gui-fan.c:1297 src/gui/gui-keyboard.c:1867
 #: src/gui/gui-keyboard.c:1868
 msgid "Profile:"
 msgstr ""
 
-#: src/gui/gui-fan.c:1294 src/gui/gui-cpu.c:1982 src/gui/gui-keyboard.c:1893
+#: src/gui/gui-fan.c:1318 src/gui/gui-cpu.c:1991 src/gui/gui-keyboard.c:1893
 #: src/gui/gui-keyboard.c:2127
 msgid "Save"
 msgstr ""
 
-#: src/gui/gui-fan.c:1295
+#: src/gui/gui-fan.c:1319
 msgid "Save the curve points of the selected profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:1299 src/gui/gui-cpu.c:1987 src/gui/gui-keyboard.c:1889
+#: src/gui/gui-fan.c:1323 src/gui/gui-cpu.c:1996 src/gui/gui-keyboard.c:1889
 #: src/gui/gui-keyboard.c:2130
 msgid "Delete"
 msgstr ""
 
-#: src/gui/gui-fan.c:1304 src/gui/gui-cpu.c:1992 src/gui/gui-keyboard.c:1895
+#: src/gui/gui-fan.c:1328 src/gui/gui-cpu.c:2001 src/gui/gui-keyboard.c:1895
 msgid "Activate"
 msgstr ""
 
-#: src/gui/gui-fan.c:1314
+#: src/gui/gui-fan.c:1338
 msgid "Temperature Curve Points"
 msgstr ""
 
-#: src/gui/gui-fan.c:1329
+#: src/gui/gui-fan.c:1353
 msgid "Temperature"
 msgstr ""
 
-#: src/gui/gui-fan.c:1350
+#: src/gui/gui-fan.c:1374
 msgid "Temperature Curve Graph"
 msgstr ""
 
-#: src/gui/gui-fan.c:1365
+#: src/gui/gui-fan.c:1389
 msgid "Add Point"
 msgstr ""
 
-#: src/gui/gui-fan.c:1369
+#: src/gui/gui-fan.c:1393
 msgid "Delete Point"
 msgstr ""
 
-#: src/gui/gui-fan.c:1373
+#: src/gui/gui-fan.c:1397
 msgid "  (Double-click to edit, points are auto-sorted by temperature)"
 msgstr ""
 
-#: src/gui/gui-fan.c:1496
+#: src/gui/gui-fan.c:1520
 msgid "Temperature (°C)"
 msgstr ""
 
-#: src/gui/gui-fan.c:1591 src/gui/gui-tray.c:410
+#: src/gui/gui-fan.c:1615 src/gui/gui-tray.c:410
 #, c-format
 msgid "Profile '%s' activated"
 msgstr ""
 
-#: src/gui/gui-fan.c:1679
+#: src/gui/gui-fan.c:1703
 msgid "Manual mode disabled - returned to auto mode"
 msgstr ""
 
-#: src/gui/gui-fan.c:1681
+#: src/gui/gui-fan.c:1705
 msgid "Failed to reactivate previous profile"
 msgstr ""
 
-#: src/gui/gui-fan.c:1688
+#: src/gui/gui-fan.c:1712
 msgid "Failed to disable manual mode"
 msgstr ""
 
@@ -455,13 +455,13 @@ msgstr ""
 msgid "Entertainment"
 msgstr ""
 
-#: src/gui/gui-cpu.c:30 src/gui/gui-cpu.c:1890
+#: src/gui/gui-cpu.c:30 src/gui/gui-cpu.c:1899
 msgid "Unchanged"
 msgstr ""
 
-#: src/gui/gui-cpu.c:208 src/gui/gui-cpu.c:1782 src/gui/gui-cpu.c:1795
-#: src/gui/gui-cpu.c:1808 src/gui/gui-cpu.c:1821 src/gui/gui-cpu.c:1834
-#: src/gui/gui-cpu.c:1847
+#: src/gui/gui-cpu.c:208 src/gui/gui-cpu.c:1791 src/gui/gui-cpu.c:1804
+#: src/gui/gui-cpu.c:1817 src/gui/gui-cpu.c:1830 src/gui/gui-cpu.c:1843
+#: src/gui/gui-cpu.c:1856
 msgid "N/A"
 msgstr ""
 
@@ -480,7 +480,7 @@ msgstr ""
 msgid "CPU: %.1f W"
 msgstr ""
 
-#: src/gui/gui-cpu.c:314 src/gui/gui-overview.c:713
+#: src/gui/gui-cpu.c:314 src/gui/gui-overview.c:732
 msgid "CPU: -- W"
 msgstr ""
 
@@ -607,72 +607,72 @@ msgstr ""
 msgid "Failed to apply hard limit"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1591
+#: src/gui/gui-cpu.c:1600
 #, c-format
 msgid "Core %d%s"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1636
+#: src/gui/gui-cpu.c:1645
 msgid "Min (MHz)"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1641
+#: src/gui/gui-cpu.c:1650
 msgid "Max (MHz)"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1736
+#: src/gui/gui-cpu.c:1745
 msgid "CPU Daemon Status"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1738 src/gui/gui-overview.c:844 src/gui/gui-overview.c:845
+#: src/gui/gui-cpu.c:1747 src/gui/gui-overview.c:866 src/gui/gui-overview.c:867
 msgid "CPU daemon not connected"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1747
+#: src/gui/gui-cpu.c:1756
 msgid "CPU Information"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1762 src/gui/gui-overview.c:772
+#: src/gui/gui-cpu.c:1771 src/gui/gui-overview.c:792
 msgid "Processor:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1778
+#: src/gui/gui-cpu.c:1787
 msgid "CPU Temperature:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1791
+#: src/gui/gui-cpu.c:1800
 msgid "CPU Load:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1804
+#: src/gui/gui-cpu.c:1813
 msgid "Number of CPUs:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1817
+#: src/gui/gui-cpu.c:1826
 msgid "Current Frequency:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1830
+#: src/gui/gui-cpu.c:1839
 msgid "Min / Max Frequency:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1843
+#: src/gui/gui-cpu.c:1852
 msgid "Active Power Mode:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1854
+#: src/gui/gui-cpu.c:1863
 msgid "Governor Profiles"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1863 src/gui/gui-overview.c:731
+#: src/gui/gui-cpu.c:1872 src/gui/gui-overview.c:750
 msgid "Power mode:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1885
+#: src/gui/gui-cpu.c:1894
 msgid "Firmware power profile:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1893
+#: src/gui/gui-cpu.c:1902
 msgid ""
 "The laptop's own power mode, set when the frequency profile is applied "
 "(platform_profile, or on Clevo laptops the firmware's modes through the "
@@ -681,23 +681,23 @@ msgid ""
 "leaves it as it is. Saved with the frequency profile."
 msgstr ""
 
-#: src/gui/gui-cpu.c:1905
+#: src/gui/gui-cpu.c:1914
 msgid "Per-Core Frequency Profiles"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1914
+#: src/gui/gui-cpu.c:1923
 msgid "Frequency Profile:"
 msgstr ""
 
-#: src/gui/gui-cpu.c:1934
+#: src/gui/gui-cpu.c:1943
 msgid "Apply values to all cores"
 msgstr ""
 
-#: src/gui/gui-cpu.c:2003
+#: src/gui/gui-cpu.c:2012
 msgid "Hard Frequency Limit"
 msgstr ""
 
-#: src/gui/gui-cpu.c:2013
+#: src/gui/gui-cpu.c:2022
 msgid ""
 "<span foreground='#e74c3c' weight='bold'>WARNING:</span> This is a safety "
 "limit to protect your hardware. Setting it too high may cause CPU "
@@ -705,11 +705,11 @@ msgid ""
 "know your CPU's safe operating limits."
 msgstr ""
 
-#: src/gui/gui-cpu.c:2025
+#: src/gui/gui-cpu.c:2034
 msgid "Hard Limit (GHz):"
 msgstr ""
 
-#: src/gui/gui-cpu.c:2036
+#: src/gui/gui-cpu.c:2045
 msgid "Apply"
 msgstr ""
 
@@ -735,7 +735,7 @@ msgid "%s"
 msgstr ""
 
 #: src/gui/gui-keyboard.c:410 src/gui/gui-keyboard.c:839
-#: src/gui/gui-keyboard.c:1846 src/gui/gui-overview.c:869
+#: src/gui/gui-keyboard.c:1846 src/gui/gui-overview.c:891
 msgid "Keyboard daemon not connected"
 msgstr ""
 
@@ -1203,288 +1203,303 @@ msgstr ""
 msgid "Save the profile with its zones"
 msgstr ""
 
-#: src/gui/gui-overview.c:41
+#: src/gui/gui-overview.c:43
 #, c-format
 msgid "Clock: %d MHz, memory %d MHz"
 msgstr ""
 
-#: src/gui/gui-overview.c:43
+#: src/gui/gui-overview.c:45
 #, c-format
 msgid "Clock: %d MHz"
 msgstr ""
 
-#: src/gui/gui-overview.c:45
+#: src/gui/gui-overview.c:47
 #, c-format
 msgid "Load: %d %% (power state %s)"
 msgstr ""
 
-#: src/gui/gui-overview.c:45
+#: src/gui/gui-overview.c:47
 #, c-format
 msgid "Load: %d %%"
 msgstr ""
 
-#: src/gui/gui-overview.c:47
+#: src/gui/gui-overview.c:49
 #, c-format
 msgid "Video memory: %.1f / %.1f GB"
 msgstr ""
 
-#: src/gui/gui-overview.c:48
+#: src/gui/gui-overview.c:50
 #, c-format
 msgid "GPU: %.1f W"
 msgstr ""
 
-#: src/gui/gui-overview.c:49 src/gui/gui-overview.c:56
-#: src/gui/gui-overview.c:714
+#: src/gui/gui-overview.c:51 src/gui/gui-overview.c:58
+#: src/gui/gui-overview.c:733
 msgid "GPU: -- W"
 msgstr ""
 
-#: src/gui/gui-overview.c:51
+#: src/gui/gui-overview.c:53
 msgid "Sleeping (powered down)"
 msgstr ""
 
-#: src/gui/gui-overview.c:52
+#: src/gui/gui-overview.c:54
 msgid "Not woken up for readings"
 msgstr ""
 
-#: src/gui/gui-overview.c:53
+#: src/gui/gui-overview.c:55
 msgid "GPU: sleeping"
 msgstr ""
 
-#: src/gui/gui-overview.c:55
+#: src/gui/gui-overview.c:57
 msgid "No NVIDIA, AMD or Intel GPU"
 msgstr ""
 
-#: src/gui/gui-overview.c:116
+#: src/gui/gui-overview.c:119
 #, c-format
 msgid "CPU: %d°C"
 msgstr ""
 
-#: src/gui/gui-overview.c:117
+#: src/gui/gui-overview.c:120 src/gui/gui-overview.c:681
+msgid "CPU: --°C"
+msgstr ""
+
+#: src/gui/gui-overview.c:121
 #, c-format
 msgid "GPU: %d°C"
 msgstr ""
 
-#: src/gui/gui-overview.c:119
+#: src/gui/gui-overview.c:122 src/gui/gui-overview.c:682
+msgid "GPU: --°C"
+msgstr ""
+
+#: src/gui/gui-overview.c:124
 msgid "CPU Fan"
 msgstr ""
 
-#: src/gui/gui-overview.c:120
+#: src/gui/gui-overview.c:125
 msgid "GPU Fan"
 msgstr ""
 
-#: src/gui/gui-overview.c:165
+#: src/gui/gui-overview.c:170
 #, no-c-format
 msgid ""
 "Manual fan mode ended: the CPU/GPU reached 95°C - fans at 100% until it "
 "cools down, then the fan curve (auto mode)"
 msgstr ""
 
-#: src/gui/gui-overview.c:289
+#: src/gui/gui-overview.c:294
 msgid "No battery"
 msgstr ""
 
-#: src/gui/gui-overview.c:293
+#: src/gui/gui-overview.c:298
 #, c-format
 msgid "Charge: %d %%"
 msgstr ""
 
-#: src/gui/gui-overview.c:297
+#: src/gui/gui-overview.c:302
 #, c-format
 msgid "Discharging: %.1f W, %s left"
 msgstr ""
 
-#: src/gui/gui-overview.c:298
+#: src/gui/gui-overview.c:303
 msgid "Discharging"
 msgstr ""
 
-#: src/gui/gui-overview.c:300
+#: src/gui/gui-overview.c:305
 #, c-format
 msgid "Charging: %.1f W, full in %s"
 msgstr ""
 
-#: src/gui/gui-overview.c:301
+#: src/gui/gui-overview.c:306
 msgid "Charging"
 msgstr ""
 
-#: src/gui/gui-overview.c:303
+#: src/gui/gui-overview.c:308
 msgid "Full, on AC power"
 msgstr ""
 
-#: src/gui/gui-overview.c:305
+#: src/gui/gui-overview.c:310
 msgid "Not charging, on AC power"
 msgstr ""
 
-#: src/gui/gui-overview.c:308
+#: src/gui/gui-overview.c:313
 #, c-format
 msgid "Health: %d %% of design, %d cycles"
 msgstr ""
 
-#: src/gui/gui-overview.c:310
+#: src/gui/gui-overview.c:315
 #, c-format
 msgid "Health: %d %% of design"
 msgstr ""
 
-#: src/gui/gui-overview.c:374
+#: src/gui/gui-overview.c:379
 #, c-format
 msgid "Laptop (battery): %.1f W"
 msgstr ""
 
-#: src/gui/gui-overview.c:376
+#: src/gui/gui-overview.c:381
 msgid "Laptop: on AC power"
 msgstr ""
 
-#: src/gui/gui-overview.c:442
+#: src/gui/gui-overview.c:447
 #, c-format
 msgid "SSD %d"
 msgstr ""
 
-#: src/gui/gui-overview.c:504
+#: src/gui/gui-overview.c:509
 #, c-format
 msgid " (board %s)"
 msgstr ""
 
-#: src/gui/gui-overview.c:526
+#: src/gui/gui-overview.c:531
 #, c-format
 msgid "%d GB (%.1f GB usable)"
 msgstr ""
 
-#: src/gui/gui-overview.c:661
+#: src/gui/gui-overview.c:670
+#, c-format
+msgid ""
+"Running in a virtual machine (%s): there are no fans, keyboard lighting or "
+"CPU frequency control here, so these parts show no values."
+msgstr ""
+
+#: src/gui/gui-overview.c:680
 msgid "Temperatures"
 msgstr ""
 
-#: src/gui/gui-overview.c:662
-msgid "CPU: --°C"
-msgstr ""
-
-#: src/gui/gui-overview.c:663
-msgid "GPU: --°C"
-msgstr ""
-
-#: src/gui/gui-overview.c:668
+#: src/gui/gui-overview.c:687
 msgid "Fan Speed"
 msgstr ""
 
-#: src/gui/gui-overview.c:669
+#: src/gui/gui-overview.c:688
 msgid "CPU Fan: -- RPM (--%)"
 msgstr ""
 
-#: src/gui/gui-overview.c:670
+#: src/gui/gui-overview.c:689
 msgid "GPU Fan: -- RPM (--%)"
 msgstr ""
 
-#: src/gui/gui-overview.c:677
+#: src/gui/gui-overview.c:696
 msgid ""
 "Note: Enable Manual Mode to override automatic fan control. Changes take "
 "effect immediately."
 msgstr ""
 
-#: src/gui/gui-overview.c:678
+#: src/gui/gui-overview.c:697
 msgid "Manual Mode:"
 msgstr ""
 
-#: src/gui/gui-overview.c:703
+#: src/gui/gui-overview.c:722
 msgid "GPU"
 msgstr ""
 
-#: src/gui/gui-overview.c:712
+#: src/gui/gui-overview.c:731
 msgid "Power"
 msgstr ""
 
-#: src/gui/gui-overview.c:719 src/gui/gui-settings.c:1103
+#: src/gui/gui-overview.c:738 src/gui/gui-settings.c:1103
 msgid "Battery"
 msgstr ""
 
-#: src/gui/gui-overview.c:728
+#: src/gui/gui-overview.c:747
 msgid "Active Profiles"
 msgstr ""
 
-#: src/gui/gui-overview.c:731
+#: src/gui/gui-overview.c:750
 msgid "Fan profile:"
 msgstr ""
 
-#: src/gui/gui-overview.c:731
+#: src/gui/gui-overview.c:750
 msgid "CPU profile:"
 msgstr ""
 
-#: src/gui/gui-overview.c:731
+#: src/gui/gui-overview.c:750
 msgid "Firmware mode:"
 msgstr ""
 
-#: src/gui/gui-overview.c:732
+#: src/gui/gui-overview.c:751
 msgid "Keyboard profile:"
 msgstr ""
 
-#: src/gui/gui-overview.c:749
+#: src/gui/gui-overview.c:768
 msgid "Per-Core CPU Frequencies"
 msgstr ""
 
-#: src/gui/gui-overview.c:765
+#: src/gui/gui-overview.c:784
 msgid "System"
 msgstr ""
 
-#: src/gui/gui-overview.c:770
+#: src/gui/gui-overview.c:789
 msgid "Model:"
 msgstr ""
 
-#: src/gui/gui-overview.c:771
+#: src/gui/gui-overview.c:790
 msgid "BIOS:"
 msgstr ""
 
-#: src/gui/gui-overview.c:773
+#: src/gui/gui-overview.c:791
+msgid "Virtual machine:"
+msgstr ""
+
+#: src/gui/gui-overview.c:793
 msgid "Graphics:"
 msgstr ""
 
-#: src/gui/gui-overview.c:774
+#: src/gui/gui-overview.c:794
 msgid "Memory:"
 msgstr ""
 
-#: src/gui/gui-overview.c:775
+#: src/gui/gui-overview.c:795
 msgid "Drives:"
 msgstr ""
 
-#: src/gui/gui-overview.c:776
+#: src/gui/gui-overview.c:796
 msgid "Operating system:"
 msgstr ""
 
-#: src/gui/gui-overview.c:777
+#: src/gui/gui-overview.c:797
 msgid "Kernel:"
 msgstr ""
 
-#: src/gui/gui-overview.c:788
+#: src/gui/gui-overview.c:809
+msgid "Running in a virtual machine: there are no fans to control."
+msgstr ""
+
+#: src/gui/gui-overview.c:810
 msgid "No fan control on this laptop: the firmware controls the fans."
 msgstr ""
 
-#: src/gui/gui-overview.c:791
+#: src/gui/gui-overview.c:813
 msgid "CPU Fan: --"
 msgstr ""
 
-#: src/gui/gui-overview.c:792
+#: src/gui/gui-overview.c:814
 msgid "GPU Fan: --"
 msgstr ""
 
-#: src/gui/gui-overview.c:794
+#: src/gui/gui-overview.c:816
 msgid "Direct EC access (switched on in Settings; only safe on Clevo laptops)"
 msgstr ""
 
-#: src/gui/gui-overview.c:799
+#: src/gui/gui-overview.c:821
 #, c-format
 msgid "Generic fan control: fans of the %s driver (switched on in Settings)"
 msgstr ""
 
-#: src/gui/gui-overview.c:830
+#: src/gui/gui-overview.c:852
 msgid "Fan control switched off"
 msgstr ""
 
-#: src/gui/gui-overview.c:835
+#: src/gui/gui-overview.c:857
 #, c-format
 msgid "%s (manual mode: %d%%)"
 msgstr ""
 
-#: src/gui/gui-overview.c:841 src/gui/gui-overview.c:842
+#: src/gui/gui-overview.c:863 src/gui/gui-overview.c:864
 msgid "CPU control switched off"
 msgstr ""
 
-#: src/gui/gui-overview.c:868
+#: src/gui/gui-overview.c:890
 msgid "Keyboard backlight switched off"
 msgstr ""
 

@@ -930,6 +930,10 @@ msgstr " (placa %s)"
 msgid "%d GB (%.1f GB usable)"
 msgstr "%d GB (%.1f GB utilizables)"
 
+#, c-format
+msgid "Running in a virtual machine (%s): there are no fans, keyboard lighting or CPU frequency control here, so these parts show no values."
+msgstr "Se ejecuta en una máquina virtual (%s): aquí no hay ventiladores, iluminación de teclado ni control de frecuencia de la CPU, por eso estas partes no muestran valores."
+
 msgid "Temperatures"
 msgstr "Temperaturas"
 
@@ -978,6 +982,9 @@ msgstr "Sistema"
 msgid "Model:"
 msgstr "Modelo:"
 
+msgid "Virtual machine:"
+msgstr "Máquina virtual:"
+
 msgid "Graphics:"
 msgstr "Gráficos:"
 
@@ -989,6 +996,9 @@ msgstr "Unidades:"
 
 msgid "Operating system:"
 msgstr "Sistema operativo:"
+
+msgid "Running in a virtual machine: there are no fans to control."
+msgstr "Se ejecuta en una máquina virtual: no hay ventiladores que controlar."
 
 msgid "No fan control on this laptop: the firmware controls the fans."
 msgstr "Sin control de ventiladores en este portátil: el firmware controla los ventiladores."

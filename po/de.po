@@ -921,6 +921,10 @@ msgstr " (Mainboard %s)"
 msgid "%d GB (%.1f GB usable)"
 msgstr "%d GB (%.1f GB nutzbar)"
 
+#, c-format
+msgid "Running in a virtual machine (%s): there are no fans, keyboard lighting or CPU frequency control here, so these parts show no values."
+msgstr "Läuft in einer virtuellen Maschine (%s): Hier gibt es keine Lüfter, keine Tastaturbeleuchtung und keine CPU-Frequenzsteuerung, daher zeigen diese Bereiche keine Werte."
+
 msgid "Temperatures"
 msgstr "Temperaturen"
 
@@ -966,6 +970,9 @@ msgstr "CPU-Frequenzen pro Kern"
 msgid "Model:"
 msgstr "Modell:"
 
+msgid "Virtual machine:"
+msgstr "Virtuelle Maschine:"
+
 msgid "Graphics:"
 msgstr "Grafik:"
 
@@ -977,6 +984,9 @@ msgstr "Laufwerke:"
 
 msgid "Operating system:"
 msgstr "Betriebssystem:"
+
+msgid "Running in a virtual machine: there are no fans to control."
+msgstr "Läuft in einer virtuellen Maschine: Es gibt keine Lüfter zum Steuern."
 
 msgid "No fan control on this laptop: the firmware controls the fans."
 msgstr "Keine Lüftersteuerung auf diesem Laptop: Die Firmware steuert die Lüfter."
