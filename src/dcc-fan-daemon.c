@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include "dcc-common.h"
 #include "dcc-log.h"
+#include "dcc-virt.h"
 #include "dcc-secure.h"
 #include <cjson/cJSON.h>
 
@@ -1284,8 +1285,13 @@ int main(int argc, char *argv[]) {
     int ec_state = ec_init();
     if (ec_state == EC_INIT_DISABLED || ec_state == EC_INIT_IMPLAUSIBLE) {
         monitor_only = 1;
-        LOG_WARN("No fan control: %s. Monitoring only; the laptop's firmware controls the fans and "
-                 "nothing is written to the EC.", ec_init_reason());
+        char vm[64];
+        if (dcc_virt_detect(vm, sizeof vm))   /* 1.51.0: expected there, not a problem */
+            LOG_INFO("Running in a virtual machine (%s): no fan control (%s). Monitoring only; "
+                     "nothing is written to the EC.", vm, ec_init_reason());
+        else
+            LOG_WARN("No fan control: %s. Monitoring only; the laptop's firmware controls the fans and "
+                     "nothing is written to the EC.", ec_init_reason());
     } else if (ec_state != EC_INIT_OK) {
         LOG_ERROR("Failed to initialize EC access: %s", ec_init_reason());
         return EXIT_FAILURE;

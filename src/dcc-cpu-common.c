@@ -21,6 +21,7 @@
 #include "dcc-log.h"
 #include "dcc-secure.h"
 #include "dcc-hwmon.h"
+#include "dcc-virt.h"
 
 #ifndef DCC_PLATFORM_PROFILE_DIR
 #define DCC_PLATFORM_PROFILE_DIR "/sys/firmware/acpi"
@@ -34,6 +35,11 @@ CpuControlState g_cpu_state = {0};
 
 /* --- Runtime hard frequency limit (configurable) --- */
 static uint64_t g_hard_max_freq_hz = HARD_MAX_FREQ_HZ_DEFAULT;
+
+/* No cpufreq driver at all (1.51.0): usual in a virtual machine. Said once
+ * at startup; then the governor and frequency code does not report every
+ * missing file as an error. */
+static int g_no_cpufreq = 0;
 
 uint64_t get_hard_max_freq_hz(void) {
     return g_hard_max_freq_hz;
@@ -507,6 +513,21 @@ static void cpu_profile_set_epp(const char *name, const char *epp) {
 int cpu_control_init(void) {
     LOG_INFO("[CPU] Initializing CPU control subsystem");
 
+    {
+        struct stat st;
+        char vm[64];
+        g_no_cpufreq = stat(CPUSYSFS "/cpu0/cpufreq", &st) != 0;
+        int is_vm = dcc_virt_detect(vm, sizeof vm);
+        if (g_no_cpufreq && is_vm)
+            LOG_INFO("[CPU] Running in a virtual machine (%s): no CPU frequency control (no cpufreq driver); "
+                     "power modes and frequency limits have no effect", vm);
+        else if (g_no_cpufreq)
+            LOG_WARN("[CPU] No CPU frequency control: no cpufreq driver (%s/cpu0/cpufreq is missing); "
+                     "power modes and frequency limits have no effect", CPUSYSFS);
+        else if (is_vm)
+            LOG_INFO("[CPU] Running in a virtual machine (%s)", vm);
+    }
+
     /* Built-in power modes (Performance / Balanced / Power Save); they are not
      * stored on disk. User profiles are loaded below from profiles.json. */
     {
@@ -549,9 +570,11 @@ int cpu_control_init(void) {
 
     /* Apply HARD SAFETY LIMIT immediately on startup */
     uint64_t hard_limit = get_hard_max_freq_hz();
-    LOG_INFO("[CPU] Applying hard safety limit: %" PRIu64 " Hz (%.1f GHz)",
-             hard_limit, hard_limit / 1e9);
-    set_all_cpus_max_freq(hard_limit);
+    if (!g_no_cpufreq) {
+        LOG_INFO("[CPU] Applying hard safety limit: %" PRIu64 " Hz (%.1f GHz)",
+                 hard_limit, hard_limit / 1e9);
+        set_all_cpus_max_freq(hard_limit);
+    }
 
     /* EPP and intel_pstate min_perf_pct are no longer forced here: the active
      * power mode decides EPP. Versions before 1.17.1 set min_perf_pct=100,
@@ -646,7 +669,7 @@ int get_all_governors(char **governor_list, int *count) {
     }
 
     if (!fp) {
-        LOG_WARN("[CPU] Could not read available governors from any path");
+        if (!g_no_cpufreq) LOG_WARN("[CPU] Could not read available governors from any path");
         return -1;
     }
 
@@ -782,6 +805,8 @@ int set_all_cpus_min_freq(uint64_t freq_hz) {
 int set_all_cpus_max_freq(uint64_t freq_hz) {
     int cpu_count = get_cpu_count();
     int errors = 0;
+
+    if (g_no_cpufreq) return -1;   /* said once at startup */
 
     for (int i = 0; i < cpu_count; i++) {
         if (set_cpu_max_freq(i, freq_hz) != 0) {
@@ -1083,11 +1108,13 @@ int is_on_ac_power(void) {
 }
 
 /* Get CPU temperature in degrees Celsius */
+static int g_temp_missing_logged = 0;
+
 int get_cpu_temperature(void) {
     /* The CPU drivers first: coretemp, k10temp, zenpower (1.42.0). AMD
      * laptops often have no CPU thermal zone, only "acpitz". */
     int hw = dcc_cpu_temp_hwmon(DCC_CPU_HWMON_DIR, 1, 125);
-    if (hw >= 0) return hw;
+    if (hw >= 0) { g_temp_missing_logged = 0; return hw; }
 
     /* Then a CPU thermal zone */
     DIR *dir = opendir("/sys/class/thermal");
@@ -1135,11 +1162,20 @@ int get_cpu_temperature(void) {
             }
         }
         closedir(dir);
-        if (max_temp >= 0) return max_temp;
+        if (max_temp >= 0) { g_temp_missing_logged = 0; return max_temp; }
     }
 
-    /* Temperature unavailable */
-    LOG_WARN("[CPU] Could not read CPU temperature");
+    /* Temperature unavailable. Said once until it can be read again (1.51.0):
+     * the GUI asks every 2 seconds, which wrote this line 43,000 times a day
+     * on a system without a CPU sensor (a virtual machine, for example). */
+    if (!g_temp_missing_logged) {
+        char vm[64];
+        if (dcc_virt_detect(vm, sizeof vm))
+            LOG_INFO("[CPU] No CPU temperature: no sensor in the virtual machine (%s)", vm);
+        else
+            LOG_WARN("[CPU] Could not read CPU temperature (said once until it can be read again)");
+        g_temp_missing_logged = 1;
+    }
     return -1;
 }
 

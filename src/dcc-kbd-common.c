@@ -19,6 +19,7 @@
 
 #include "dcc-kbd-common.h"
 #include "dcc-log.h"
+#include "dcc-virt.h"
 #include "dcc-secure.h"
 #include "dcc-common.h"
 
@@ -592,7 +593,12 @@ int kbd_led_init(void) {
     memset(g_written_ok, 0, sizeof g_written_ok);
     g_led_state.num_leds = scan_leds(g_led_state.leds, KBD_MAX_LEDS);
 
-    if (g_led_state.num_leds == 0) {
+    char vm[64];
+    if (g_led_state.num_leds == 0 && dcc_virt_detect(vm, sizeof vm)) {
+        /* 1.51.0: a VM has no keyboard controller; expected, not a problem */
+        LOG_INFO("[KBD] Running in a virtual machine (%s): no keyboard backlight. Looking again every %d seconds.",
+                 vm, KBD_RESCAN_SEC);
+    } else if (g_led_state.num_leds == 0) {
         LOG_WARN("[KBD] No keyboard backlight found (no LED class device \"*kbd_backlight*\"). "
                  "On Clevo laptops: sudo modprobe ite_829x. Looking again every %d seconds.", KBD_RESCAN_SEC);
     } else {
