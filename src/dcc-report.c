@@ -7,6 +7,9 @@
 #define _GNU_SOURCE
 #include "dcc-report.h"
 #include "dcc-common.h"
+/* VM detection below the same root as the rest of the report (tests) */
+#define DCC_VIRT_ROOT DCC_SYSROOT
+#include "dcc-virt.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -219,6 +222,10 @@ static void put_system(Buf *b, const char *version) {
     rpath(p, sizeof p, "/sys/class/dmi/id/board_vendor"); rline(p, x, sizeof x);
     rpath(p, sizeof p, "/sys/class/dmi/id/board_name"); rline(p, y, sizeof y);
     bput(b, "Model: %s %s (board: %s %s)\n", v[0] ? v : "?", w[0] ? w : "?", x[0] ? x : "?", y[0] ? y : "?");
+    {   /* 1.51.0: explains a report without fans, keyboard or cpufreq */
+        char vm[64];
+        bput(b, "Virtual machine: %s\n", dcc_virt_detect(vm, sizeof vm) ? vm : "no");
+    }
     rpath(p, sizeof p, "/sys/class/dmi/id/bios_version"); rline(p, v, sizeof v);
     rpath(p, sizeof p, "/sys/class/dmi/id/bios_date"); rline(p, w, sizeof w);
     rpath(p, sizeof p, "/sys/class/dmi/id/bios_vendor"); rline(p, x, sizeof x);

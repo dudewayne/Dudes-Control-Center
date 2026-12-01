@@ -111,6 +111,7 @@ open("report.txt", "w").write(out)
 check(r.returncode == 0 and out.startswith("Dudes Control Center system report"), "--report prints the report (no root needed)")
 check("Version: 9.9.9" in out and "Model: TestVendor Laptop 15" in out and "BIOS: 1.2.3 (01/02/2026" in out,
       "program version, model and BIOS")
+check("Virtual machine: no\n" in out, "real hardware: Virtual machine: no")
 check("Distribution: TestOS 1.0" in out and "CPU: Test CPU 9000, 2 threads" in out, "distribution and CPU")
 check("dcc_fan: loaded, version 9.9.9" in out and "k10temp: loaded" in out and "ite_829x" not in out,
       "loaded kernel modules only")
