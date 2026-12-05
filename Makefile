@@ -17,6 +17,15 @@ LDFLAGS_COMMON = -lpthread
 GTK_CFLAGS = $(shell pkg-config --cflags gtk+-3.0 2>/dev/null || echo "")
 GTK_LIBS = $(shell pkg-config --libs gtk+-3.0 2>/dev/null || echo "-lgtk-3 -lgdk-3")
 
+# Tray icon (1.52.0): StatusNotifierItem through libayatana-appindicator3,
+# shown on X11 and Wayland (falls back to the X11 tray by itself). Required
+# for the GUI: Debian/Ubuntu libayatana-appindicator3-dev, Fedora
+# libayatana-appindicator-gtk3-devel, Arch libayatana-appindicator.
+TRAY_PC = ayatana-appindicator3-0.1
+TRAY_CFLAGS = $(shell pkg-config --cflags $(TRAY_PC) 2>/dev/null)
+TRAY_LIBS = $(shell pkg-config --libs $(TRAY_PC) 2>/dev/null)
+TRAY_CHECK = @pkg-config --exists $(TRAY_PC) || { echo "Missing $(TRAY_PC) for the tray icon: install libayatana-appindicator3-dev (Debian/Ubuntu), libayatana-appindicator-gtk3-devel (Fedora) or libayatana-appindicator (Arch)" >&2; exit 1; }
+
 # cJSON flags (for JSON profile storage)
 CJSON_CFLAGS = $(shell pkg-config --cflags libcjson 2>/dev/null || echo "")
 CJSON_LIBS = $(shell pkg-config --libs libcjson 2>/dev/null || echo "-lcjson")
@@ -79,7 +88,8 @@ $(CPU_DAEMON_TARGET): src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-
 	$(CC) $(CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ src/dcc-cpu-common.c $(LOG_SRC) $(SECURE_SRC) src/dcc-cpu-daemon.c $(LDFLAGS_COMMON) $(CJSON_LIBS) $(LDFLAGS)
 
 $(GUI_TARGET): $(COMMON_SRC) $(REPORT_SRC) $(LOG_SRC) src/dcc-gui.c $(GUI_PARTS) $(COMMON_HDR) $(REPORT_HDR) $(LOG_HDR) src/dcc-kbd-common.h src/dcc-cpu-common.h VERSION
-	$(CC) $(CFLAGS) $(GTK_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-log.c src/dcc-gui.c $(LDFLAGS_COMMON) $(GTK_LIBS) $(CJSON_LIBS) $(LDFLAGS)
+	$(TRAY_CHECK)
+	$(CC) $(CFLAGS) $(GTK_CFLAGS) $(TRAY_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION="\"$(VERSION)\"" -o $@ $(COMMON_SRC) $(REPORT_SRC) src/dcc-log.c src/dcc-gui.c $(LDFLAGS_COMMON) $(GTK_LIBS) $(TRAY_LIBS) $(CJSON_LIBS) $(LDFLAGS)
 
 cli: $(CLI_TARGET)
 
@@ -198,7 +208,7 @@ deb: all
 	@echo 'Description: Dudes Control Center - Monitor and control notebook fan speed, CPU frequency, and keyboard backlight' >> $(DEB_BUILD_DIR)/$(PACKAGE)-$(VERSION)/DEBIAN/control
 	@echo 'Section: admin' >> $(DEB_BUILD_DIR)/$(PACKAGE)-$(VERSION)/DEBIAN/control
 	@echo 'Priority: optional' >> $(DEB_BUILD_DIR)/$(PACKAGE)-$(VERSION)/DEBIAN/control
-	@echo 'Depends: libgtk-3-0, librsvg2-common, libcjson1, dkms, pkexec | policykit-1' >> $(DEB_BUILD_DIR)/$(PACKAGE)-$(VERSION)/DEBIAN/control
+	@echo 'Depends: libgtk-3-0, libayatana-appindicator3-1, librsvg2-common, libcjson1, dkms, pkexec | policykit-1' >> $(DEB_BUILD_DIR)/$(PACKAGE)-$(VERSION)/DEBIAN/control
 	@# Maintainer scripts from packaging/ (@VERSION@ and @GROUP@ filled in)
 	@for f in preinst postinst prerm postrm; do \
 		sed -e 's/@VERSION@/$(VERSION)/g' -e 's/@GROUP@/$(DCC_GROUP)/g' packaging/$$f > $(DEB_BUILD_DIR)/$(PACKAGE)-$(VERSION)/DEBIAN/$$f; \
@@ -389,12 +399,12 @@ $(TEST_BUILD)/kbdd_test: $(KBD_DAEMON_DEPS) | $(TEST_BUILD)
 	  -o $@ src/dcc-kbd-daemon.c src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) $(CJSON_LIBS)
 
 $(TEST_BUILD)/test_gui_save: tests/test_gui_save.c src/dcc-gui.c $(GUI_PARTS) $(COMMON_SRC) $(REPORT_SRC) $(REPORT_HDR) $(LOG_SRC) $(LOG_HDR) | $(TEST_BUILD)
-	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' -w $(GTK_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION='"$(VERSION)"' \
+	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' -w $(GTK_CFLAGS) $(TRAY_CFLAGS) $(CJSON_CFLAGS) -DAPP_VERSION='"$(VERSION)"' \
 	  -DSOCKET_PATH='"fan.sock"' -DCPU_SOCKET_PATH='"cpu.sock"' -DKBD_SOCKET_PATH='"kbd.sock"' \
 	  -DREPORT_FAN_SOCKET='"fan.sock"' -DREPORT_CPU_SOCKET='"cpu.sock"' -DREPORT_KBD_SOCKET='"kbd.sock"' -DDCC_SYSROOT='"reportroot"' \
 	  -DDCC_COMPONENT_DIR='"components"' -DDCC_LAYOUT_DIR='"$(CURDIR)/resources/layouts"' -DDCC_DOC_DIR='"$(CURDIR)"' -DDCC_LOGO_DIR='"$(CURDIR)/resources"' \
 	  -DDCC_LOCALE_DIR='"$(CURDIR)/$(TEST_BUILD)/locale"' \
-	  -o $@ tests/test_gui_save.c $(COMMON_SRC) $(REPORT_SRC) $(LOG_SRC) $(GTK_LIBS) $(CJSON_LIBS) -lm
+	  -o $@ tests/test_gui_save.c $(COMMON_SRC) $(REPORT_SRC) $(LOG_SRC) $(GTK_LIBS) $(TRAY_LIBS) $(CJSON_LIBS) -lm
 
 # dcc-fan-cli --report against a fake /sys, /proc and /etc ("root") and test sockets (1.45.0)
 $(TEST_BUILD)/report_test: src/dcc-fan-cli.c $(COMMON_SRC) $(REPORT_SRC) $(COMMON_HDR) $(REPORT_HDR) | $(TEST_BUILD)
