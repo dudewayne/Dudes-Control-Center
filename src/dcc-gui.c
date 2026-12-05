@@ -6,7 +6,11 @@
 
 #include <gtk/gtk.h>
 #include <gdk/gdk.h>
-#include <gtk/deprecated/gtkstatusicon.h>
+/* Tray icon (1.52.0): StatusNotifierItem, shown on X11 and Wayland */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#include <libayatana-appindicator/app-indicator.h>
+#pragma GCC diagnostic pop
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -349,8 +353,8 @@ typedef struct {
     /* Refresh timer */
     guint refresh_timer_id;
 
-    /* System tray icon */
-    GtkStatusIcon *status_icon;
+    /* System tray icon (1.52.0: AppIndicator instead of GtkStatusIcon) */
+    AppIndicator *indicator;
     GtkWidget *tray_menu;
 
     /* Window position */
@@ -686,8 +690,6 @@ static const char *send_keyboard_command_once(AppData *app, const char *cmd);
 static int kbd_load_edit_profile(AppData *app, const char *name);
 static void kbd_edit_changed(AppData *app, int send_preview, int light_on);
 static void update_tray_menu(AppData *app);
-static gboolean on_tray_popup_menu(GtkStatusIcon *status_icon, guint button, guint activate_time, gpointer user_data);
-static void on_tray_activate_left_click(GtkStatusIcon *status_icon, gpointer user_data);
 static void on_tray_show_app(GtkMenuItem *menuitem, gpointer user_data);
 static void on_tray_exit(GtkMenuItem *menuitem, gpointer user_data);
 static void on_tray_select_profile(GtkRadioMenuItem *radiomenuitem, gpointer user_data);

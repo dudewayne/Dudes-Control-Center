@@ -7,65 +7,72 @@
  */
 
 
-/* Update tray menu - destroy old and create new one with updated profile states */
-static void update_tray_menu(AppData *app) {
-    if (app->tray_menu && GTK_IS_WIDGET(app->tray_menu)) {
-        gtk_widget_destroy(app->tray_menu);
-    }
-    app->tray_menu = create_tray_menu(app);
+/* Destroy a replaced tray menu once the current event is over: the rebuild
+ * can run from one of its own items (Exit -> leaving the keyboard tab). */
+static gboolean destroy_old_tray_menu(gpointer data) {
+    GtkWidget *old = data;
+    gtk_widget_destroy(old);
+    g_object_unref(old);
+    return G_SOURCE_REMOVE;
 }
 
-/* Create system tray icon with context menu */
-static void create_system_tray(AppData *app) {
-    /* Load the icon - try multiple locations */
-    GdkPixbuf *pixbuf = NULL;
-
-    /* Try installed location first (from .deb package) */
-    pixbuf = gdk_pixbuf_new_from_file_at_size("/usr/share/icons/hicolor/256x256/apps/dudes-control-center.png", 48, 48, NULL);
-
-    /* Fallback to current directory (for development) */
-    if (!pixbuf) {
-        g_print("[GUI] Trying alternative icon location...\n");
-        pixbuf = gdk_pixbuf_new_from_file_at_size("DudesControlCenter.png", 48, 48, NULL);
+/* Update tray menu - build a new one with the current profile states and
+ * hand it to the tray icon. The GUI holds its own reference to the menu:
+ * the icon drops its reference to the old menu when it gets the new one. */
+static void update_tray_menu(AppData *app) {
+    GtkWidget *old = app->tray_menu;
+    app->tray_menu = create_tray_menu(app);
+    g_object_ref_sink(app->tray_menu);
+    if (app->indicator) {
+        /* the library checks the old middle-click item against the new menu */
+        app_indicator_set_secondary_activate_target(app->indicator, NULL);
+        app_indicator_set_menu(app->indicator, GTK_MENU(app->tray_menu));
+        GtkWidget *show = g_object_get_data(G_OBJECT(app->tray_menu), "show_item");
+        if (show) app_indicator_set_secondary_activate_target(app->indicator, show);
     }
+    if (old) g_idle_add(destroy_old_tray_menu, old);
+}
 
-    /* Fallback: next to the executable (running from the source tree) */
-    if (!pixbuf) {
+/* Create the tray icon (1.52.0): a StatusNotifierItem through
+ * libayatana-appindicator3, which the panels of KDE, Cinnamon, Xfce, MATE,
+ * Budgie and GNOME (with the AppIndicator extension) show on X11 and on
+ * Wayland. Without a StatusNotifierItem host on X11 the library falls back
+ * to the classic X11 tray icon by itself. A StatusNotifierItem gets no
+ * left-click event of its own: a left click opens the menu (Show Application
+ * first), a middle click shows the window. */
+static void create_system_tray(AppData *app) {
+    const char *icon = "dudes-control-center";
+    gchar *theme_path = NULL;
+
+    /* Installed: the hicolor icon. From the source tree: resources/icons
+     * next to the executable. */
+    if (!gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), icon)) {
         gchar *exe = g_file_read_link("/proc/self/exe", NULL);
         if (exe) {
             gchar *dir = g_path_get_dirname(exe);
-            gchar *icon = g_build_filename(dir, "DudesControlCenter.png", NULL);
-            g_print("[GUI] Trying %s...\n", icon);
-            pixbuf = gdk_pixbuf_new_from_file_at_size(icon, 48, 48, NULL);
-            g_free(icon);
+            theme_path = g_build_filename(dir, "resources", "icons", NULL);
             g_free(dir);
             g_free(exe);
         }
+        icon = "dudes-control-center_128";
+        g_print("[GUI] Tray icon not installed, using %s from %s\n", icon, theme_path ? theme_path : "?");
     }
 
-    if (!pixbuf) {
-        g_printerr("[GUI] Failed to load tray icon from any location\n");
+    app->indicator = app_indicator_new("dudes-control-center", icon, APP_INDICATOR_CATEGORY_HARDWARE);
+    if (!app->indicator) {
+        g_printerr("[GUI] Failed to create the tray icon\n");
+        g_free(theme_path);
         return;
     }
+    if (theme_path) app_indicator_set_icon_theme_path(app->indicator, theme_path);
+    g_free(theme_path);
+    app_indicator_set_icon_full(app->indicator, icon, "Dudes Control Center");
+    app_indicator_set_title(app->indicator, "Dudes Control Center");
+    app_indicator_set_status(app->indicator, APP_INDICATOR_STATUS_ACTIVE);
 
-    #pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-    /* Create status icon */
-    app->status_icon = gtk_status_icon_new_from_pixbuf(pixbuf);
-    g_object_unref(pixbuf);
-
-    gtk_status_icon_set_title(GTK_STATUS_ICON(app->status_icon), "Dudes Control Center");
-    gtk_status_icon_set_tooltip_text(GTK_STATUS_ICON(app->status_icon), "Dudes Control Center");
-#pragma GCC diagnostic pop
-
-    /* Create context menu */
-    app->tray_menu = create_tray_menu(app);
-
-    /* Connect popup-menu signal for right-click context menu */
-    g_signal_connect(app->status_icon, "popup-menu", G_CALLBACK(on_tray_popup_menu), app);
-
-    /* Connect activate signal for left-click to toggle window visibility */
-    g_signal_connect(app->status_icon, "activate", G_CALLBACK(on_tray_activate_left_click), app);
+    /* Context menu (also hands it to the icon) */
+    update_tray_menu(app);
+    g_print("[GUI] Tray icon created (StatusNotifierItem, X11 tray as fallback)\n");
 }
 
 /* Create the tray context menu */
@@ -80,6 +87,7 @@ static GtkWidget* create_tray_menu(AppData *app) {
     /* Show/Hide application */
     GtkWidget *show_item = gtk_menu_item_new_with_label(_("Show Application"));
     g_signal_connect(show_item, "activate", G_CALLBACK(on_tray_show_app), app);
+    g_object_set_data(G_OBJECT(menu), "show_item", show_item);   /* middle click (1.52.0) */
     gtk_container_add(GTK_CONTAINER(menu), show_item);
     gtk_widget_show(show_item);
 
@@ -255,76 +263,6 @@ static GtkWidget* create_tray_menu(AppData *app) {
     app->updating_tray_menu = 0;
 
     return menu;
-}
-
-/* Handle popup-menu signal for right-click - show context menu */
-static gboolean on_tray_popup_menu(GtkStatusIcon *status_icon, guint button, guint activate_time, gpointer user_data) {
-    (void)status_icon;
-    (void)activate_time;
-    AppData *app = (AppData *)user_data;
-
-    g_print("[GUI] Tray popup-menu signal received, button: %d\n", button);
-
-    if (!app->tray_menu || !GTK_IS_MENU(app->tray_menu)) {
-        g_printerr("[GUI] Tray menu is NULL or invalid\n");
-        return FALSE;
-    }
-
-    gtk_widget_show_all(app->tray_menu);
-    gtk_menu_popup_at_pointer(GTK_MENU(app->tray_menu), NULL);
-
-    return TRUE;
-}
-
-/* Handle activate signal for left-click - toggle window visibility */
-static void on_tray_activate_left_click(GtkStatusIcon *status_icon, gpointer user_data) {
-    (void)status_icon;
-    AppData *app = (AppData *)user_data;
-
-    g_print("[GUI] Tray icon activated (left-click), toggling window\n");
-
-    if (!app->window || !GTK_IS_WIDGET(app->window)) {
-        g_printerr("[GUI] Window widget is NULL or invalid\n");
-        return;
-    }
-
-    if (gtk_widget_get_visible(app->window)) {
-        /* Save current window position before hiding */
-        gtk_window_get_position(GTK_WINDOW(app->window), &app->window_x, &app->window_y);
-        app->window_width = gtk_widget_get_allocated_width(app->window);
-        app->window_height = gtk_widget_get_allocated_height(app->window);
-        save_window_position(app);
-        g_print("[GUI] Hiding window\n");
-        gtk_widget_hide(app->window);
-    } else {
-        /* Show all widgets in the window */
-        g_print("[GUI] About to call gtk_widget_show_all\n");
-        gtk_widget_show_all(app->window);
-        g_print("[GUI] gtk_widget_show_all completed successfully\n");
-
-        /* Reapply saved window position after showing — WM ignores positions on hidden windows */
-        gtk_window_move(GTK_WINDOW(app->window), app->window_x, app->window_y);
-
-        /* Force a redraw to ensure proper display after widget recreation */
-        gtk_widget_queue_draw(app->window);
-        g_print("[GUI] About to call gtk_window_present\n");
-
-        /* Fetch current status from daemon to sync manual mode state before showing window */
-        const char *response = send_command(app, "STATUS");
-        if (response != NULL) {
-            parse_status(app, response);  /* Parse STATUS to update app->in_manual_mode flag */
-
-            /* If we're on the Fan Profiles tab, defer refresh until widgets are realized.
-             * gtk_widget_show_all() triggers realization asynchronously. */
-            gint current_page = gtk_notebook_get_current_page(GTK_NOTEBOOK(app->notebook));
-            if (current_page == PAGE_FAN) {
-                g_idle_add(refresh_profile_tab_idle, app);
-            }
-        }
-
-        /* Present the window */
-        gtk_window_present(GTK_WINDOW(app->window));
-    }
 }
 
 /* Show application from tray menu */
