@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -73,7 +73,7 @@ jobs:
       - name: Install build dependencies
         run: dnf -y install git gcc make pkgconf-pkg-config gtk3-devel cjson-devel gettext gzip rpm-build findutils
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build RPM
         run: |
@@ -110,7 +110,7 @@ jobs:
       - name: Install build dependencies
         run: pacman -Syu --noconfirm --needed base-devel git gtk3 cjson gettext pkgconf
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: PKGBUILD version matches VERSION
         run: grep -qx "pkgver=$(cat VERSION)" packaging/arch/PKGBUILD
