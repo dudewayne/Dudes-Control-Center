@@ -431,6 +431,9 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
         else
             snprintf(gpu_status, sizeof gpu_status, "GPU_STATE=%s\n", gs == GPU_SLEEPING ? "sleeping" : "none");
         int cpu_temp = get_cpu_temp();
+        /* The CPU's own package sensor (coretemp/k10temp), 1.51.1: the EC's
+         * value above (what the fan curve uses) reads a few degrees lower */
+        int cpu_pkg_temp = cpu_temp_hwmon();
         int gpu_temp = get_gpu_temp();
         int cpu_fan_rpm = get_cpu_fan_rpm();
         int gpu_fan_rpm = get_gpu_fan_rpm();
@@ -440,6 +443,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
         snprintf(response, resp_size, 
             "STATUS OK\n"
             "CPU_TEMP=%d\n"
+            "CPU_PKG_TEMP=%d\n"
             "GPU_TEMP=%d\n"
             "CPU_FAN_RPM=%d\n"
             "GPU_FAN_RPM=%d\n"
@@ -454,7 +458,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
             "HWMON_FANS=%s\n"
             "HWMON_FANS_DRIVER=%s\n"
             "%s%s%s",
-            cpu_temp, gpu_temp, cpu_fan_rpm, gpu_fan_rpm, fan_duty,
+            cpu_temp, cpu_pkg_temp, gpu_temp, cpu_fan_rpm, gpu_fan_rpm, fan_duty,
             status_fan_duty(get_cpu_fan_duty(), cpu_fan_rpm, "CPU"),
             status_fan_duty(get_gpu_fan_duty(), gpu_fan_rpm, "GPU"), auto_mode_enabled,
             override_reason != OVERRIDE_NONE ? 1 : 0, emergency_auto_count,
