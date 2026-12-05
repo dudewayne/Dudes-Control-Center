@@ -1378,6 +1378,9 @@ msgstr "Iniciar minimizado en la bandeja:"
 msgid "On: the GUI starts as a tray icon; off: it opens its window. The menu entry and your startup applications get the option <tt>--minimized</tt> to match. Starting it again while it runs opens its window."
 msgstr "Activado: la interfaz se inicia como icono en la bandeja; desactivado: abre su ventana. La entrada del menú y sus aplicaciones de inicio reciben la opción <tt>--minimized</tt> en consecuencia. Iniciarla de nuevo mientras se ejecuta abre su ventana."
 
+msgid "<b>No system tray found</b> on this desktop: closing the window quits the GUI, and it starts with its window open. GNOME shows tray icons with the AppIndicator extension."
+msgstr "<b>No se encontró ninguna bandeja del sistema</b> en este escritorio: cerrar la ventana cierra la GUI, y se inicia con la ventana abierta. GNOME muestra los iconos de la bandeja con la extensión AppIndicator."
+
 msgid "1 second"
 msgstr "1 segundo"
 

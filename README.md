@@ -55,7 +55,7 @@ Upgrades from versions before 1.19.0 (old `dudes-control-center-*` names) are ha
 
 ## Quick start
 
-1. Open **Dudes Control Center** from the application menu (or run `dcc-gui`); it starts in the system tray (see **Start minimized** in Settings), a left click on the tray icon shows the window.
+1. Open **Dudes Control Center** from the application menu (or run `dcc-gui`); it starts in the system tray (see **Start minimized** in Settings); the tray icon's menu (**Show Application**) or a middle click on it shows the window.
 2. **Keyboard Backlight** tab: run the **LED Wizard** once so per-key colors hit the right keys (a built-in mapping is used until then), then pick a color, build zones or choose an effect.
 3. **Fan Profiles** and **CPU Profiles** tabs: choose a profile and press **Activate**; the curve and the frequencies can be edited and saved.
 4. **Settings** tab: language, keyboard layout, dark/light appearance, and switches for parts that do not work on your laptop.
@@ -80,7 +80,7 @@ dcc-gui --debug      # more output in GUI.log
 | **Help** | This README, the changelog and the license, formatted, with clickable links and a search field; **System Report…** shows what was detected on this computer, to copy into a GitHub issue. |
 | **About** | Version, credits, links. |
 
-**Tray icon:** left click shows/hides the window, right click opens a menu with CPU, fan and keyboard profiles (choosing one activates it). Closing the window minimizes to the tray. Window position and size are remembered; only one GUI instance can run: starting it again opens the running one's window.
+**Tray icon** (1.52.0: a StatusNotifierItem, shown on X11 and Wayland): a click opens its menu with **Show Application** and the CPU, fan and keyboard profiles (choosing one activates it), a middle click shows the window. Closing the window minimizes to the tray; on a desktop without a tray it quits the GUI instead. Window position and size are remembered; only one GUI instance can run: starting it again opens the running one's window.
 
 ### Keyboard profiles and zones
 
@@ -109,7 +109,7 @@ Four pages, chosen in the list on the left (1.49.0); the page shown last comes b
 - **General**:
   - **Language**: system default, English (US), English (UK), German, Spanish, Japanese or Korean, after a restart of the GUI (**Restart now**). Japanese and Korean are not reviewed by a native speaker yet. The command-line tools stay in English.
   - **Mode**: follow the system, dark or light; the theme, the keyboard picture and the fan curve graph follow it.
-  - **Start minimized to tray**: on (default), the GUI starts as a tray icon; off, it opens its window. The application menu entry (a per-user copy in `~/.local/share/applications`) and your startup applications that start `dcc-gui` get or lose the `--minimized` option to match.
+  - **Start minimized to tray**: on (default), the GUI starts as a tray icon; off, it opens its window. The application menu entry (a per-user copy in `~/.local/share/applications`) and your startup applications that start `dcc-gui` get or lose the `--minimized` option to match. Without a system tray the GUI waits 10 seconds for one (the panel may still be starting at login), then opens its window; Settings then says that no tray was found.
   - **Refresh interval**: how often the window shows new temperatures, fan speeds, CPU frequencies, power and GPU values: every 1, 2 (default), 3, 5 or 10 seconds. The daemons control fans and CPU on their own schedule regardless.
 - **Components**: switch **CPU control, fan control or the keyboard backlight** off when it does not work on your laptop or causes problems, and on again. Asks for the administrator password, applies system wide and stays after reboots and updates; the tabs and tray submenus of a switched-off part are hidden. Fan control switched off: the fans run at 100% until the next reboot, then the firmware controls them.
 - **Hardware**:
@@ -311,7 +311,7 @@ sudo systemctl restart dcc-fan-daemon
 
 **Keys light the wrong LEDs**: check the keyboard layout in the Settings tab, then run the LED wizard again for that layout.
 
-**No tray icon (GNOME)**: the GUI uses the classic system tray icon. Plain GNOME shows it only with the [AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/) extension (Ubuntu ships it); other desktops (Cinnamon, MATE, Xfce, KDE) show it directly.
+**No tray icon (GNOME)**: since 1.52.0 the tray icon is a StatusNotifierItem (AppIndicator), on X11 and Wayland. Plain GNOME shows it only with the [AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/) extension (Ubuntu ships it); KDE, Cinnamon, Xfce, MATE and Budgie show it directly. Without a tray, closing the window quits the GUI and it starts with its window open; the GUI log (`~/.cache/dudes-control-center/logs/GUI.log`) has a line `System tray: ...` saying what was found.
 
 **The desktop's keyboard brightness slider does nothing**: it talks to UPower, which has to see the current keyboard driver. The package restarts UPower after updating the driver; if the slider still does not react, run `sudo systemctl restart upower` (or log out and in).
 

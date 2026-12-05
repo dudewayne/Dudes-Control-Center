@@ -1394,6 +1394,9 @@ msgstr "トレイに最小化して起動:"
 msgid "On: the GUI starts as a tray icon; off: it opens its window. The menu entry and your startup applications get the option <tt>--minimized</tt> to match. Starting it again while it runs opens its window."
 msgstr "オン: GUI はトレイアイコンとして起動します。オフ: ウィンドウを開きます。メニュー項目とスタートアップアプリケーションには、それに合わせてオプション <tt>--minimized</tt> が付きます。実行中にもう一度起動するとウィンドウが開きます。"
 
+msgid "<b>No system tray found</b> on this desktop: closing the window quits the GUI, and it starts with its window open. GNOME shows tray icons with the AppIndicator extension."
+msgstr "このデスクトップでは<b>システムトレイが見つかりません</b>。ウィンドウを閉じると GUI は終了し、起動時はウィンドウが開きます。GNOME では AppIndicator 拡張機能でトレイアイコンが表示されます。"
+
 msgid "1 second"
 msgstr "1 秒"
 

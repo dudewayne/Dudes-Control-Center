@@ -9,6 +9,8 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.52.0] - 2026-12-05
 
 ### Added
+- **Tray icon on Wayland.** The tray icon was a classic X11 tray icon (`GtkStatusIcon`), which no Wayland desktop shows: there the GUI ran without a visible icon, and with *Start minimized* (the default) it could not be reached at all. It is now a StatusNotifierItem (AppIndicator, through `libayatana-appindicator3`), shown on X11 and Wayland by KDE, Cinnamon, Xfce, MATE, Budgie and GNOME with the AppIndicator extension; on X11 desktops without one the library falls back to the classic tray icon. The menu is unchanged. A StatusNotifierItem gets no left-click event of its own: a click opens the menu (**Show Application** first), a middle click shows the window. New dependency: `libayatana-appindicator3-1` (deb), `libayatana-appindicator-gtk3` (RPM), `libayatana-appindicator` (Arch).
+- **Desktops without a tray.** The GUI checks for a tray when the window is closed, when it starts minimized and when Settings opens, and logs what it found (`System tray: ...` in `~/.cache/dudes-control-center/logs/GUI.log`). Without a tray, closing the window quits the GUI instead of hiding it, a minimized start waits 10 seconds for a tray (the panel may still be starting at login) and then opens the window, and Settings shows a note under *Start minimized to tray*.
 
 ## [1.51.3] - 2026-12-05
 

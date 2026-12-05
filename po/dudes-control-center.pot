@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dudes-control-center\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 12:42+0100\n"
+"POT-Creation-Date: 2026-12-05 15:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/dcc-gui.c:56
+#: src/dcc-gui.c:63
 msgid "System default"
 msgstr ""
 
-#: src/dcc-gui.c:549
+#: src/dcc-gui.c:560
 msgid ""
 "A maximum frequency is a ceiling, not a target: the CPU picks its own speed "
 "below it. Many CPUs do not go below a certain speed once they have work to "
@@ -30,56 +30,56 @@ msgid ""
 "little; higher ones are kept exactly."
 msgstr ""
 
-#: src/dcc-gui.c:713
+#: src/dcc-gui.c:725
 #, c-format
 msgid "Error: %s"
 msgstr ""
 
-#: src/dcc-gui.c:732
+#: src/dcc-gui.c:744
 msgid "Error: no answer from the daemon"
 msgstr ""
 
-#: src/dcc-gui.c:980
+#: src/dcc-gui.c:992
 #, c-format
 msgid "%s daemon connected"
 msgstr ""
 
-#: src/dcc-gui.c:981
+#: src/dcc-gui.c:993
 #, c-format
 msgid "<span foreground='#d9534f' weight='bold'>%s daemon not connected</span>"
 msgstr ""
 
-#: src/dcc-gui.c:988 src/dcc-gui.c:994
+#: src/dcc-gui.c:1000 src/dcc-gui.c:1006
 msgid "Fan"
 msgstr ""
 
-#: src/dcc-gui.c:989 src/dcc-gui.c:994
+#: src/dcc-gui.c:1001 src/dcc-gui.c:1006
 msgid "CPU"
 msgstr ""
 
-#: src/dcc-gui.c:990 src/dcc-gui.c:994 src/gui/gui-settings.c:1127
+#: src/dcc-gui.c:1002 src/dcc-gui.c:1006 src/gui/gui-settings.c:1135
 msgid "Keyboard"
 msgstr ""
 
-#: src/dcc-gui.c:997
+#: src/dcc-gui.c:1009
 #, c-format
 msgid ""
 "<span foreground='#888888'>%s control is switched off (Settings tab)</span>"
 msgstr ""
 
-#: src/dcc-gui.c:1005
+#: src/dcc-gui.c:1017
 msgid "<span foreground='#888888'>Switched off</span>"
 msgstr ""
 
-#: src/dcc-gui.c:1006
+#: src/dcc-gui.c:1018
 msgid "Running (daemon connected)"
 msgstr ""
 
-#: src/dcc-gui.c:1007
+#: src/dcc-gui.c:1019
 msgid "<span foreground='#d9534f'>On, daemon not connected</span>"
 msgstr ""
 
-#: src/dcc-gui.c:1027
+#: src/dcc-gui.c:1039
 #, c-format
 msgid ""
 "Daemon is not running!\n"
@@ -93,49 +93,49 @@ msgid ""
 "  sudo systemctl enable --now dcc-fan-daemon"
 msgstr ""
 
-#: src/dcc-gui.c:1052
+#: src/dcc-gui.c:1064
 #, c-format
 msgid "Failed to create socket: %s"
 msgstr ""
 
-#: src/dcc-gui.c:1069
+#: src/dcc-gui.c:1081
 #, c-format
 msgid "Failed to connect to daemon: %s"
 msgstr ""
 
-#: src/dcc-gui.c:1546
+#: src/dcc-gui.c:1560
 msgid "Dudes Control Center"
 msgstr ""
 
-#: src/dcc-gui.c:1596
+#: src/dcc-gui.c:1610
 msgid "Overview"
 msgstr ""
 
-#: src/dcc-gui.c:1597 src/gui/gui-tray.c:153
+#: src/dcc-gui.c:1611 src/gui/gui-tray.c:251
 msgid "Fan Profiles"
 msgstr ""
 
-#: src/dcc-gui.c:1598 src/gui/gui-tray.c:93
+#: src/dcc-gui.c:1612 src/gui/gui-tray.c:191
 msgid "CPU Profiles"
 msgstr ""
 
-#: src/dcc-gui.c:1599
+#: src/dcc-gui.c:1613
 msgid "Keyboard Backlight"
 msgstr ""
 
-#: src/dcc-gui.c:1600
+#: src/dcc-gui.c:1614
 msgid "Settings"
 msgstr ""
 
-#: src/dcc-gui.c:1601
+#: src/dcc-gui.c:1615
 msgid "Logs"
 msgstr ""
 
-#: src/dcc-gui.c:1602
+#: src/dcc-gui.c:1616
 msgid "Help"
 msgstr ""
 
-#: src/dcc-gui.c:1603
+#: src/dcc-gui.c:1617
 msgid "About"
 msgstr ""
 
@@ -318,8 +318,8 @@ msgstr ""
 msgid "Please select a curve point to delete"
 msgstr ""
 
-#: src/gui/gui-fan.c:850 src/gui/gui-tray.c:114 src/gui/gui-tray.c:163
-#: src/gui/gui-tray.c:212
+#: src/gui/gui-fan.c:850 src/gui/gui-tray.c:212 src/gui/gui-tray.c:261
+#: src/gui/gui-tray.c:310
 #, c-format
 msgid "%s (Active)"
 msgstr ""
@@ -406,7 +406,7 @@ msgstr ""
 msgid "Temperature (°C)"
 msgstr ""
 
-#: src/gui/gui-fan.c:1615 src/gui/gui-tray.c:410
+#: src/gui/gui-fan.c:1615 src/gui/gui-tray.c:438
 #, c-format
 msgid "Profile '%s' activated"
 msgstr ""
@@ -1038,7 +1038,7 @@ msgstr ""
 msgid "Keyboard Daemon Status"
 msgstr ""
 
-#: src/gui/gui-keyboard.c:1861 src/gui/gui-tray.c:197
+#: src/gui/gui-keyboard.c:1861 src/gui/gui-tray.c:295
 msgid "Keyboard Profiles"
 msgstr ""
 
@@ -1409,7 +1409,7 @@ msgstr ""
 msgid "Power"
 msgstr ""
 
-#: src/gui/gui-overview.c:760 src/gui/gui-settings.c:1103
+#: src/gui/gui-overview.c:760 src/gui/gui-settings.c:1111
 msgid "Battery"
 msgstr ""
 
@@ -1932,7 +1932,7 @@ msgid ""
 "drivers only take certain values."
 msgstr ""
 
-#: src/gui/gui-settings.c:824 src/gui/gui-settings.c:1110
+#: src/gui/gui-settings.c:824 src/gui/gui-settings.c:1118
 #, c-format
 msgid "%d %%"
 msgstr ""
@@ -2064,76 +2064,83 @@ msgid ""
 "Starting it again while it runs opens its window."
 msgstr ""
 
-#: src/gui/gui-settings.c:1085
+#: src/gui/gui-settings.c:1082
+msgid ""
+"<b>No system tray found</b> on this desktop: closing the window quits the "
+"GUI, and it starts with its window open. GNOME shows tray icons with the "
+"AppIndicator extension."
+msgstr ""
+
+#: src/gui/gui-settings.c:1093
 msgid "1 second"
 msgstr ""
 
-#: src/gui/gui-settings.c:1086
+#: src/gui/gui-settings.c:1094
 #, c-format
 msgid "%d seconds"
 msgstr ""
 
-#: src/gui/gui-settings.c:1093
+#: src/gui/gui-settings.c:1101
 msgid "Refresh interval:"
 msgstr ""
 
-#: src/gui/gui-settings.c:1094
+#: src/gui/gui-settings.c:1102
 msgid ""
 "How often the window shows new temperatures, fan speeds, frequencies and "
 "power. The daemons control fans and CPU on their own schedule."
 msgstr ""
 
-#: src/gui/gui-settings.c:1109
+#: src/gui/gui-settings.c:1117
 msgid "Off (charges to 100 %)"
 msgstr ""
 
-#: src/gui/gui-settings.c:1118
+#: src/gui/gui-settings.c:1126
 msgid "Charge limit:"
 msgstr ""
 
-#: src/gui/gui-settings.c:1136
+#: src/gui/gui-settings.c:1144
 msgid "Keyboard layout:"
 msgstr ""
 
-#: src/gui/gui-tray.c:81
+#: src/gui/gui-tray.c:178
 msgid "Show Application"
 msgstr ""
 
-#: src/gui/gui-tray.c:120
+#: src/gui/gui-tray.c:218
 #, c-format
 msgid "Profile %d"
 msgstr ""
 
-#: src/gui/gui-tray.c:236
+#: src/gui/gui-tray.c:334
 #, c-format
 msgid "Version %s"
 msgstr ""
 
-#: src/gui/gui-tray.c:249
+#: src/gui/gui-tray.c:347
 msgid "Exit"
 msgstr ""
 
-#: src/gui/gui-tray.c:422
+#: src/gui/gui-tray.c:450
 msgid "Failed to activate profile"
 msgstr ""
 
-#: src/gui/gui-tray.c:453
+#: src/gui/gui-tray.c:481
 msgid "Keyboard profile activated"
 msgstr ""
 
-#: src/gui/gui-tray.c:453
+#: src/gui/gui-tray.c:481
 msgid "Failed to activate keyboard profile"
 msgstr ""
 
-#: src/gui/gui-tray.c:499
+#: src/gui/gui-tray.c:527
 #, c-format
 msgid "CPU profile '%s' activated"
 msgstr ""
 
-#: src/gui/gui-tray.c:499
+#: src/gui/gui-tray.c:527
 msgid "Unknown"
 msgstr ""
 
-#: src/gui/gui-tray.c:513
+#: src/gui/gui-tray.c:541
 msgid "Failed to activate CPU profile"
 msgstr ""

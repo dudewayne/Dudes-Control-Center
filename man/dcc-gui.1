@@ -20,6 +20,9 @@ which only decides how a fresh start begins).
 Closing the window hides it; the application keeps running in the tray until
 .B Exit
 is chosen in the tray menu.
+The tray icon is a StatusNotifierItem (AppIndicator), shown on X11 and
+Wayland; a click opens its menu, a middle click shows the window.
+On a desktop without a system tray, closing the window quits the application.
 .SS Tabs
 .TP
 .B Overview
@@ -76,6 +79,7 @@ by default it records events only.
 .TP
 .B \-\-minimized
 Start as an icon in the system tray.
+Without a tray, the window opens after waiting 10 seconds for one.
 .TP
 .B \-\-show
 Start with the window open.
@@ -94,7 +98,8 @@ or removes it.
 .SH EXIT STATUS
 0 after
 .B Exit
-in the tray menu, and when another instance is already running.
+in the tray menu or closing the window without a tray, and when another
+instance is already running.
 .SH ENVIRONMENT
 .TP
 .B LANGUAGE ", " LANG

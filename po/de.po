@@ -1365,6 +1365,9 @@ msgstr "Minimiert im Infobereich starten:"
 msgid "On: the GUI starts as a tray icon; off: it opens its window. The menu entry and your startup applications get the option <tt>--minimized</tt> to match. Starting it again while it runs opens its window."
 msgstr "Ein: Die Oberfläche startet als Symbol im Infobereich; aus: Sie öffnet ihr Fenster. Der Menüeintrag und Ihre Startprogramme erhalten passend die Option <tt>--minimized</tt>. Ein erneuter Start, während sie läuft, öffnet ihr Fenster."
 
+msgid "<b>No system tray found</b> on this desktop: closing the window quits the GUI, and it starts with its window open. GNOME shows tray icons with the AppIndicator extension."
+msgstr "<b>Kein Infobereich (System-Tray) gefunden</b> auf diesem Desktop: Das Schließen des Fensters beendet die GUI, und sie startet mit geöffnetem Fenster. GNOME zeigt Symbole im Infobereich mit der Erweiterung AppIndicator."
+
 msgid "1 second"
 msgstr "1 Sekunde"
 
