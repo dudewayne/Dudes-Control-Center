@@ -73,6 +73,7 @@ static void create_system_tray(AppData *app) {
     /* Context menu (also hands it to the icon) */
     update_tray_menu(app);
     g_print("[GUI] Tray icon created (StatusNotifierItem, X11 tray as fallback)\n");
+    tray_mode_detect(app);   /* log it, and the hint in Settings (1.52.0) */
 }
 
 /* --- Is there a tray to show the icon? (1.52.0) ---
