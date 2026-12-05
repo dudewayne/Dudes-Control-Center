@@ -75,6 +75,96 @@ static void create_system_tray(AppData *app) {
     g_print("[GUI] Tray icon created (StatusNotifierItem, X11 tray as fallback)\n");
 }
 
+/* --- Is there a tray to show the icon? (1.52.0) ---
+ * With a StatusNotifierWatcher on the session bus the icon goes there, and
+ * shows if a host (the panel) is registered. Without a watcher the library
+ * uses the classic X11 tray, which needs an X11 display with a tray
+ * (owner of _NET_SYSTEM_TRAY_S<screen>). Wayland without a host, or plain
+ * GNOME without the AppIndicator extension: no tray. */
+static int tray_mode_from(int watcher, int sni_host, int x11, int xembed_tray) {
+    if (watcher) return sni_host ? TRAY_SNI : TRAY_NONE;
+    return (x11 && xembed_tray) ? TRAY_XEMBED : TRAY_NONE;
+}
+
+static const char *tray_mode_name(int mode) {
+    return mode == TRAY_SNI ? "StatusNotifierItem host" : mode == TRAY_XEMBED ? "X11 tray" : "none";
+}
+
+/* StatusNotifierWatcher: 0 none, 1 there without a host, 2 there with one */
+static int tray_watcher_state(void) {
+    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+    if (!bus) return 0;
+    GVariant *r = g_dbus_connection_call_sync(bus, "org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
+        "org.freedesktop.DBus.Properties", "Get",
+        g_variant_new("(ss)", "org.kde.StatusNotifierWatcher", "IsStatusNotifierHostRegistered"),
+        G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NO_AUTO_START, 500, NULL, NULL);
+    g_object_unref(bus);
+    if (!r) return 0;
+    GVariant *v = NULL;
+    g_variant_get(r, "(v)", &v);
+    int host = v && g_variant_is_of_type(v, G_VARIANT_TYPE_BOOLEAN) && g_variant_get_boolean(v);
+    if (v) g_variant_unref(v);
+    g_variant_unref(r);
+    return host ? 2 : 1;
+}
+
+/* X11 display (1) with a classic tray (2) */
+static void tray_x11_state(int *x11, int *xembed) {
+    *x11 = *xembed = 0;
+#ifdef GDK_WINDOWING_X11
+    GdkDisplay *d = gdk_display_get_default();
+    if (d && GDK_IS_X11_DISPLAY(d)) {
+        *x11 = 1;
+        Display *xd = GDK_DISPLAY_XDISPLAY(d);
+        char name[32];
+        snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(xd));
+        *xembed = XGetSelectionOwner(xd, XInternAtom(xd, name, False)) != None;
+    }
+#endif
+}
+
+/* Check now; logs changes and shows or hides the hint in Settings */
+static int tray_mode_detect(AppData *app) {
+    int w = tray_watcher_state(), x11, xembed;
+    tray_x11_state(&x11, &xembed);
+    int mode = tray_mode_from(w > 0, w == 2, x11, xembed);
+    if (mode != app->tray_mode) {
+        gui_event("[GUI] System tray: %s (StatusNotifierWatcher %s, %s display%s)\n", tray_mode_name(mode),
+                  w == 2 ? "with host" : w == 1 ? "without host" : "absent",
+                  x11 ? "X11" : "non-X11", x11 ? (xembed ? ", X11 tray present" : ", no X11 tray") : "");
+        app->tray_mode = mode;
+    }
+    if (app->settings_no_tray_label) gtk_widget_set_visible(app->settings_no_tray_label, mode == TRAY_NONE);
+    return mode;
+}
+
+/* Start minimized: the panel may still be starting at login, so wait up to
+ * TRAY_WAIT_TICKS x 500 ms for a tray before opening the window. */
+#define TRAY_WAIT_TICKS 20
+static gboolean tray_wait_tick(gpointer data) {
+    AppData *app = data;
+    if (tray_mode_detect(app) != TRAY_NONE) {
+        gui_event("[GUI] System tray appeared: staying minimized\n");
+        app->tray_wait_id = 0;
+        return G_SOURCE_REMOVE;
+    }
+    if (--app->tray_wait_left > 0) return G_SOURCE_CONTINUE;
+    gui_event("[GUI] No system tray after %d s: opening the window\n", TRAY_WAIT_TICKS / 2);
+    app->tray_wait_id = 0;
+    if (!gtk_widget_get_visible(app->window)) on_tray_show_app(NULL, app);
+    return G_SOURCE_REMOVE;
+}
+
+static void tray_start_minimized(AppData *app) {
+    if (tray_mode_detect(app) != TRAY_NONE) {
+        gui_event("[GUI] Starting minimized to system tray\n");
+        return;
+    }
+    gui_event("[GUI] Starting minimized, waiting for a system tray\n");
+    app->tray_wait_left = TRAY_WAIT_TICKS;
+    app->tray_wait_id = g_timeout_add(500, tray_wait_tick, app);
+}
+
 /* Create the tray context menu */
 static GtkWidget* create_tray_menu(AppData *app) {
     g_print("[GUI] Creating tray menu with %d profiles\n", app->num_profiles);

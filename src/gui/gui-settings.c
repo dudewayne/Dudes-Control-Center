@@ -1078,6 +1078,14 @@ static GtkWidget *create_settings_page(AppData *app) {
                           settings_note_markup(_("On: the GUI starts as a tray icon; off: it opens its window. The menu entry "
                                                  "and your startup applications get the option <tt>--minimized</tt> to match. "
                                                  "Starting it again while it runs opens its window.")));
+        /* No tray (1.52.0): shown by tray_mode_detect() */
+        app->settings_no_tray_label = settings_note_markup(_("<b>No system tray found</b> on this desktop: closing the window quits the GUI, "
+                                                             "and it starts with its window open. GNOME shows tray icons with the "
+                                                             "AppIndicator extension."));
+        gtk_widget_set_hexpand(app->settings_no_tray_label, TRUE);
+        gtk_grid_attach(GTK_GRID(g), app->settings_no_tray_label, 1, r++, 1, 1);
+        gtk_widget_set_no_show_all(app->settings_no_tray_label, TRUE);
+        gtk_widget_set_visible(app->settings_no_tray_label, app->tray_mode == TRAY_NONE);
 
         app->settings_refresh_combo = gtk_combo_box_text_new();
         if (app->refresh_sec <= 0) app->refresh_sec = refresh_sec_load();

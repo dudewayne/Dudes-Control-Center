@@ -694,6 +694,18 @@ int main(int argc, char **argv) {
         cJSON_Delete(cj);
     }
 
+    /* J: is there a tray for the icon? (v1.52.0) */
+    {
+        CHECK(tray_mode_from(1, 1, 0, 0) == TRAY_SNI, "J: watcher with host (KDE, Cinnamon, GNOME + extension on Wayland) -> SNI");
+        CHECK(tray_mode_from(1, 1, 1, 1) == TRAY_SNI, "J: watcher with host on X11 -> SNI, not the X11 tray");
+        CHECK(tray_mode_from(1, 0, 1, 1) == TRAY_NONE, "J: watcher without host -> none (the library does not fall back)");
+        CHECK(tray_mode_from(0, 0, 1, 1) == TRAY_XEMBED, "J: no watcher, X11 with a tray -> X11 tray");
+        CHECK(tray_mode_from(0, 0, 1, 0) == TRAY_NONE, "J: no watcher, X11 without a tray (plain GNOME) -> none");
+        CHECK(tray_mode_from(0, 0, 0, 0) == TRAY_NONE, "J: no watcher on Wayland -> none");
+        CHECK(!strcmp(tray_mode_name(TRAY_NONE), "none") && !strcmp(tray_mode_name(TRAY_SNI), "StatusNotifierItem host"),
+              "J: mode names for the log");
+    }
+
     /* X: start minimized to tray, desktop entries, second start (v1.40.0) */
     {
         CHECK(start_minimized_load() == 1 && !start_minimized_is_set(), "X: not set -> start minimized (as before)");

@@ -11,6 +11,9 @@
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #include <libayatana-appindicator/app-indicator.h>
 #pragma GCC diagnostic pop
+#ifdef GDK_WINDOWING_X11
+#include <gdk/gdkx.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -356,6 +359,9 @@ typedef struct {
     /* System tray icon (1.52.0: AppIndicator instead of GtkStatusIcon) */
     AppIndicator *indicator;
     GtkWidget *tray_menu;
+    int tray_mode;                 /* TRAY_*, -1 before the first check (1.52.0) */
+    guint tray_wait_id;            /* start minimized: waiting for a tray */
+    int tray_wait_left;
 
     /* Window position */
     gint window_x, window_y;
@@ -482,6 +488,7 @@ typedef struct {
     GtkWidget *settings_bat_combo, *settings_bat_note, *bat_limit_label;
     int settings_bat_syncing;
     GtkWidget *settings_minimized_switch;   /* start minimized to tray (1.40.0) */
+    GtkWidget *settings_no_tray_label;      /* shown without a tray (1.52.0) */
     /* Direct EC access (1.41.0): from the fan daemon's STATUS */
     char ec_access[12];                /* "module", "hwmon", "ports", "none", "" = unknown */
     char ec_reason[200];
@@ -658,6 +665,7 @@ static void on_disable_manual_mode_clicked(GtkWidget *widget, gpointer user_data
 static int check_unsaved_changes(AppData *app); /* Returns 1 if changes applied, 0 if discarded, -1 if cancelled */
 
 /* System tray functions */
+enum { TRAY_NONE = 0, TRAY_SNI = 1, TRAY_XEMBED = 2 };   /* 1.52.0 */
 static GtkWidget* create_tray_menu(AppData *app);
 static GtkWidget *create_settings_page(AppData *app);
 static void on_settings_layout_changed(GtkComboBox *combo, gpointer user_data);
@@ -696,6 +704,8 @@ static void on_tray_select_profile(GtkRadioMenuItem *radiomenuitem, gpointer use
 static void on_tray_select_cpu_profile(GtkRadioMenuItem *radiomenuitem, gpointer user_data);
 static gboolean on_window_delete_event(GtkWidget *widget, GdkEvent *event, gpointer user_data);
 static void create_system_tray(AppData *app);
+static int tray_mode_detect(AppData *app);
+static void tray_start_minimized(AppData *app);
 static void save_window_position(AppData *app);
 static void load_window_position(AppData *app);
 
@@ -1375,6 +1385,8 @@ static void on_notebook_page_switched(GtkNotebook *notebook, GtkWidget *page, gi
 
     /* Fan Profiles tab: refresh the list (keeps the selected profile) and
      * show the selected profile's curve */
+    if (page_num == PAGE_SETTINGS) tray_mode_detect(app);   /* no-tray hint (1.52.0) */
+
     if (page_num == PAGE_FAN) {
         char ts[32];
         get_timestamp(ts, sizeof(ts));
@@ -1854,6 +1866,13 @@ static gboolean on_window_delete_event(GtkWidget *widget, GdkEvent *event, gpoin
     app->window_height = gtk_widget_get_allocated_height(widget);
     save_window_position(app);
 
+    /* No tray to come back from (1.52.0): quit instead of hiding */
+    if (tray_mode_detect(app) == TRAY_NONE) {
+        gui_event("[GUI] Window closed without a system tray: quitting\n");
+        gtk_main_quit();
+        return TRUE;
+    }
+
     g_print("[GUI] Window close button clicked, minimizing to tray\n");
     gtk_widget_hide(widget);
 
@@ -2116,6 +2135,7 @@ int main(int argc, char *argv[]) {
     }
 
     /* Create system tray icon */
+    app.tray_mode = -1;
     create_system_tray(&app);
 
     gui_event("[GUI] System tray icon created\n");
@@ -2131,8 +2151,7 @@ int main(int argc, char *argv[]) {
     int minimized = start_flag >= 0 ? start_flag : start_minimized_load();
     gtk_widget_hide(window);
     if (minimized) {
-        gui_event("[GUI] Starting minimized to system tray\n");
-        g_print("[GUI] Window hidden, ready for tray activation\n");
+        tray_start_minimized(&app);
     } else {
         gui_event("[GUI] Starting with the window open\n");
         on_tray_show_app(NULL, &app);

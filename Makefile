@@ -21,10 +21,10 @@ GTK_LIBS = $(shell pkg-config --libs gtk+-3.0 2>/dev/null || echo "-lgtk-3 -lgdk
 # shown on X11 and Wayland (falls back to the X11 tray by itself). Required
 # for the GUI: Debian/Ubuntu libayatana-appindicator3-dev, Fedora
 # libayatana-appindicator-gtk3-devel, Arch libayatana-appindicator.
-TRAY_PC = ayatana-appindicator3-0.1
+TRAY_PC = ayatana-appindicator3-0.1 x11
 TRAY_CFLAGS = $(shell pkg-config --cflags $(TRAY_PC) 2>/dev/null)
 TRAY_LIBS = $(shell pkg-config --libs $(TRAY_PC) 2>/dev/null)
-TRAY_CHECK = @pkg-config --exists $(TRAY_PC) || { echo "Missing $(TRAY_PC) for the tray icon: install libayatana-appindicator3-dev (Debian/Ubuntu), libayatana-appindicator-gtk3-devel (Fedora) or libayatana-appindicator (Arch)" >&2; exit 1; }
+TRAY_CHECK = @pkg-config --exists $(TRAY_PC) || { echo "Missing $(TRAY_PC) for the tray icon: install libayatana-appindicator3-dev and libx11-dev (Debian/Ubuntu), libayatana-appindicator-gtk3-devel (Fedora) or libayatana-appindicator (Arch)" >&2; exit 1; }
 
 # cJSON flags (for JSON profile storage)
 CJSON_CFLAGS = $(shell pkg-config --cflags libcjson 2>/dev/null || echo "")
