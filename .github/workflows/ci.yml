@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -41,7 +41,7 @@ jobs:
         run: make deb-check
 
       - name: Upload .deb
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: dudes-control-center-deb
           path: build-deb/*.deb
@@ -55,7 +55,7 @@ jobs:
 
       - name: Upload test logs on failure
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: test-work
           path: test-work.tar.gz
@@ -73,7 +73,7 @@ jobs:
       - name: Install build dependencies
         run: dnf -y install git gcc make pkgconf-pkg-config gtk3-devel cjson-devel gettext gzip rpm-build findutils
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build RPM
         run: |
@@ -93,7 +93,7 @@ jobs:
         run: bash tests/check_pkg.sh "$(cat VERSION)"
 
       - name: Upload RPM
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: dudes-control-center-rpm
           path: build-rpm/RPMS/x86_64/*.rpm
@@ -110,7 +110,7 @@ jobs:
       - name: Install build dependencies
         run: pacman -Syu --noconfirm --needed base-devel git gtk3 cjson gettext pkgconf
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: PKGBUILD version matches VERSION
         run: grep -qx "pkgver=$(cat VERSION)" packaging/arch/PKGBUILD
@@ -138,7 +138,7 @@ jobs:
         run: bash tests/check_pkg.sh "$(cat VERSION)"
 
       - name: Upload package
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: dudes-control-center-arch
           path: /tmp/pkg/*.pkg.tar.zst

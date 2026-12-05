@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.51.3] - 2026-12-05
 
 ### Fixed
+- **Newer GitHub Actions in the CI.** `actions/checkout` 5 → 7 and `actions/upload-artifact` 6 → 7, as proposed by Dependabot ([#1](https://github.com/dudewayne/Dudes-Control-Center/pull/1), [#2](https://github.com/dudewayne/Dudes-Control-Center/pull/2)); the CI passed with both on those pull requests. Only the build on GitHub changes, not the programs.
 
 ## [1.51.2] - 2026-12-05
 
