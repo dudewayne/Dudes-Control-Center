@@ -295,7 +295,7 @@ Linear interpolation between the points: ≤45°C 20%, 55°C 30%, 60°C 40%, 70�
 
 ## Troubleshooting
 
-**Reporting a problem, or a laptop it was not tested on**: open the Help tab, click **System Report…**, read it, then **Copy and Open GitHub Issues** (or run `dcc-fan-cli --report`) and paste it into the [hardware report](https://github.com/dudewayne/Dudes-Control-Center/issues/new?template=hardware-report.md). It lists what was detected (model, BIOS, kernel, modules, the daemons' status, sensors, fans, keyboard LEDs, GPUs) and contains no user names, host names, serial numbers or home folder paths.
+**Reporting a problem, or a laptop it was not tested on**: open the Help tab, click **System Report…**, read it, then **Copy and Open GitHub Issues** (or run `dcc-fan-cli --report`) and paste it into the [hardware report](https://github.com/dudewayne/Dudes-Control-Center/issues/new?template=hardware-report.md). It lists what was detected (model, BIOS, kernel, modules, the daemons' status, sensors, fans, keyboard LEDs, GPUs) and contains no user names, host names, serial numbers or home folder paths. **Security problems** go privately to the maintainer instead: see [SECURITY.md](SECURITY.md).
 
 **GUI says a daemon is not running**
 ```bash

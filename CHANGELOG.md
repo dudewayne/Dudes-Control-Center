@@ -9,6 +9,8 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.51.2] - 2026-12-05
 
 ### Fixed
+- **Security policy.** A new `SECURITY.md` asks people to report security problems privately through GitHub's private vulnerability reporting (now switched on for the repository) instead of in a public issue, and says what counts: root access or other users' files through the daemons, the polkit helper or the package scripts, memory safety bugs in the daemons or kernel modules, and anything that makes the fan control unsafe. Only the latest release gets security fixes. The README points to it under *Reporting a problem*.
+- **Dependabot for the GitHub Actions.** `.github/dependabot.yml` proposes a pull request each week when a new version of `actions/checkout` or `actions/upload-artifact` comes out. The C code has no package manager for Dependabot to watch.
 
 ## [1.51.1] - 2026-12-05
 

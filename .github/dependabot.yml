@@ -1,0 +1,13 @@
+# Dependabot (1.51.2): proposes a pull request when a new version of a
+# GitHub Action used in .github/workflows (actions/checkout,
+# actions/upload-artifact) comes out. The C code has no package manager
+# for Dependabot to watch; its libraries come from the distribution.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Fix:"
