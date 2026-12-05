@@ -75,6 +75,7 @@ static void parse_status(AppData *app, const char *response) {
 
     /* Parse response and update labels */
     int cpu_temp = 0, gpu_temp = 0, cpu_fan_rpm = 0, gpu_fan_rpm = 0;
+    int cpu_pkg_temp = -1;   /* CPU package sensor (1.51.1; older daemons: missing) */
     int auto_mode = 1, fan_duty = 0, emergency_auto = -1;
     int cpu_fan_duty = -1, gpu_fan_duty = -1;   /* EC duty per fan (daemons before 1.19.2: missing) */
     OverviewGpu gpu = { "", "", -1, -1, -1, -1, -1, -1, "" };   /* GPU_* (1.37.0) */
@@ -83,6 +84,8 @@ static void parse_status(AppData *app, const char *response) {
     while (token != NULL) {
         if (strncmp(token, "CPU_TEMP=", 9) == 0) {
             cpu_temp = atoi(token + 9);
+        } else if (strncmp(token, "CPU_PKG_TEMP=", 13) == 0) {
+            cpu_pkg_temp = atoi(token + 13);
         } else if (strncmp(token, "GPU_TEMP=", 9) == 0) {
             gpu_temp = atoi(token + 9);
         } else if (strncmp(token, "CPU_FAN_RPM=", 12) == 0) {
@@ -115,6 +118,20 @@ static void parse_status(AppData *app, const char *response) {
 
     /* Update labels */
     char cpu_text[32], gpu_text[32], cpu_rpm_text[64], gpu_rpm_text[64];
+    /* CPU: the CPU's own package sensor where there is one (1.51.1). The EC's
+     * value, which the fan curve uses, reads a few degrees lower (65 vs 68 °C
+     * measured on an X58xWNx); it is shown below as the fan sensor. */
+    int ec_cpu = !strcmp(app->ec_access, "module") || !strcmp(app->ec_access, "ports");
+    if (app->cpu_ec_temp_label) {
+        gboolean show_ec = cpu_pkg_temp >= 0 && cpu_temp >= 0 && ec_cpu;
+        if (show_ec) {
+            char t[64];
+            snprintf(t, sizeof t, _("Fan sensor (EC): %d°C"), cpu_temp);
+            label_set_changed(app->cpu_ec_temp_label, t);
+        }
+        widget_set_shown(app->cpu_ec_temp_label, show_ec);
+    }
+    if (cpu_pkg_temp >= 0) cpu_temp = cpu_pkg_temp;
     /* -1 = no sensor (1.51.0: was shown as "-1°C", e.g. in a virtual machine) */
     if (cpu_temp >= 0) snprintf(cpu_text, sizeof(cpu_text), _("CPU: %d°C"), cpu_temp);
     else snprintf(cpu_text, sizeof(cpu_text), "%s", _("CPU: --°C"));
@@ -679,6 +696,11 @@ static GtkWidget *create_overview_page(AppData *app) {
     /* Column 1: Temperatures, Fan Speed with the manual control */
     f = overview_frame(_("Temperatures"), &box);
     app->cpu_temp_label = overview_label(box, _("CPU: --°C"));
+    app->cpu_ec_temp_label = overview_label(box, "");
+    gtk_widget_set_tooltip_text(app->cpu_ec_temp_label,
+        _("The CPU temperature as the Embedded Controller reads it. The fan curve and the firmware use this value; "
+          "it is usually a few degrees below the CPU's own sensor shown above."));
+    gtk_widget_set_no_show_all(app->cpu_ec_temp_label, TRUE);
     app->gpu_temp_label = overview_label(box, _("GPU: --°C"));
     app->nvme_box = overview_label(box, "");   /* "SSD n: ..°C" */
     gtk_widget_set_no_show_all(app->nvme_box, TRUE);

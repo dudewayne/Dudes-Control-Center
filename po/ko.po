@@ -880,6 +880,10 @@ msgstr "GPU: 절전 중"
 msgid "No NVIDIA, AMD or Intel GPU"
 msgstr "NVIDIA, AMD 또는 Intel GPU 없음"
 
+#, c-format
+msgid "Fan sensor (EC): %d°C"
+msgstr "팬 센서(EC): %d°C"
+
 msgid "CPU Fan"
 msgstr "CPU 팬"
 
@@ -946,6 +950,9 @@ msgstr "가상 머신(%s)에서 실행 중입니다. 여기에는 팬, 키보드
 
 msgid "Temperatures"
 msgstr "온도"
+
+msgid "The CPU temperature as the Embedded Controller reads it. The fan curve and the firmware use this value; it is usually a few degrees below the CPU's own sensor shown above."
+msgstr "Embedded Controller가 읽은 CPU 온도입니다. 팬 곡선과 펌웨어는 이 값을 사용하며, 보통 위에 표시된 CPU 자체 센서보다 몇 도 낮습니다."
 
 msgid "Fan Speed"
 msgstr "팬 속도"

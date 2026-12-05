@@ -903,6 +903,22 @@ int main(int argc, char **argv) {
               gtk_widget_get_visible(ea.manual_row), "O: direct EC access -> shown in Fan Speed, manual row back");
         parse_status(&ea, "STATUS OK\nCPU_TEMP=48\nCPU_FAN_RPM=3000\nAUTO_MODE=1\nEC_ACCESS=module\nGPU_STATE=none\n");
         CHECK(!gtk_widget_get_visible(ea.fan_ec_label) && gtk_widget_get_visible(ea.manual_row), "O: dcc_fan module -> no note");
+        /* CPU package temperature (1.51.1) */
+        parse_status(&ea, "STATUS OK\nCPU_TEMP=65\nCPU_PKG_TEMP=68\nAUTO_MODE=1\nEC_ACCESS=module\nGPU_STATE=none\n");
+        CHECK(!strcmp(gtk_label_get_text(GTK_LABEL(ea.cpu_temp_label)), "CPU: 68\302\260C") &&
+              gtk_widget_get_visible(ea.cpu_ec_temp_label) &&
+              !strcmp(gtk_label_get_text(GTK_LABEL(ea.cpu_ec_temp_label)), "Fan sensor (EC): 65\302\260C"),
+              "O: CPU shows the package sensor, the EC value as fan sensor below");
+        parse_status(&ea, "STATUS OK\nCPU_TEMP=48\nAUTO_MODE=1\nEC_ACCESS=module\nGPU_STATE=none\n");
+        CHECK(!strcmp(gtk_label_get_text(GTK_LABEL(ea.cpu_temp_label)), "CPU: 48\302\260C") &&
+              !gtk_widget_get_visible(ea.cpu_ec_temp_label), "O: daemon without CPU_PKG_TEMP -> EC value as CPU, no fan sensor line");
+        parse_status(&ea, "STATUS OK\nCPU_TEMP=-1\nCPU_PKG_TEMP=-1\nAUTO_MODE=1\nEC_ACCESS=none\nGPU_STATE=none\n");
+        CHECK(!strcmp(gtk_label_get_text(GTK_LABEL(ea.cpu_temp_label)), "CPU: --\302\260C") &&
+              !gtk_widget_get_visible(ea.cpu_ec_temp_label), "O: no sensor at all -> CPU: --, no fan sensor line");
+        parse_status(&ea, "STATUS OK\nCPU_TEMP=50\nCPU_PKG_TEMP=50\nAUTO_MODE=1\nEC_ACCESS=hwmon\nHWMON_FANS=enabled\n"
+                          "HWMON_FANS_DRIVER=thinkpad\nGPU_STATE=none\n");
+        CHECK(!strcmp(gtk_label_get_text(GTK_LABEL(ea.cpu_temp_label)), "CPU: 50\302\260C") &&
+              !gtk_widget_get_visible(ea.cpu_ec_temp_label), "O: generic fan control (fan curve on the package sensor) -> no fan sensor line");
         parse_status(&ea, "STATUS OK\nCPU_TEMP=48\nCPU_FAN_RPM=2900\nAUTO_MODE=1\nEC_ACCESS=hwmon\nHWMON_FANS=enabled\n"
                           "HWMON_FANS_DRIVER=thinkpad\nGPU_STATE=none\n");
         CHECK(gtk_widget_get_visible(ea.fan_ec_label) && strstr(gtk_label_get_text(GTK_LABEL(ea.fan_ec_label)), "thinkpad") &&

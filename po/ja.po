@@ -877,6 +877,10 @@ msgstr "GPU: スリープ中"
 msgid "No NVIDIA, AMD or Intel GPU"
 msgstr "NVIDIA、AMD、Intel の GPU なし"
 
+#, c-format
+msgid "Fan sensor (EC): %d°C"
+msgstr "ファンのセンサー (EC): %d°C"
+
 msgid "CPU Fan"
 msgstr "CPU ファン"
 
@@ -943,6 +947,9 @@ msgstr "仮想マシン (%s) で実行中です。ここにはファン、キー
 
 msgid "Temperatures"
 msgstr "温度"
+
+msgid "The CPU temperature as the Embedded Controller reads it. The fan curve and the firmware use this value; it is usually a few degrees below the CPU's own sensor shown above."
+msgstr "Embedded Controller が読み取った CPU 温度です。ファンカーブとファームウェアはこの値を使います。通常、上に表示されている CPU 自身のセンサーより数度低くなります。"
 
 msgid "Fan Speed"
 msgstr "ファン速度"

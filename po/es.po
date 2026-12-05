@@ -870,6 +870,10 @@ msgstr "GPU: en reposo"
 msgid "No NVIDIA, AMD or Intel GPU"
 msgstr "Sin GPU NVIDIA, AMD ni Intel"
 
+#, c-format
+msgid "Fan sensor (EC): %d°C"
+msgstr "Sensor del ventilador (EC): %d°C"
+
 msgid "CPU Fan"
 msgstr "Ventilador de CPU"
 
@@ -936,6 +940,9 @@ msgstr "Se ejecuta en una máquina virtual (%s): aquí no hay ventiladores, ilum
 
 msgid "Temperatures"
 msgstr "Temperaturas"
+
+msgid "The CPU temperature as the Embedded Controller reads it. The fan curve and the firmware use this value; it is usually a few degrees below the CPU's own sensor shown above."
+msgstr "La temperatura de la CPU tal como la lee el Embedded Controller. La curva del ventilador y el firmware usan este valor; suele estar unos grados por debajo del sensor propio de la CPU que se muestra arriba."
 
 msgid "Fan Speed"
 msgstr "Velocidad de los ventiladores"

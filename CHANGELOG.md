@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.51.1] - 2026-12-05
 
 ### Fixed
+- **CPU temperature in the Overview from the CPU's own sensor.** With EC access (the `dcc_fan` module or direct EC access), the Overview showed the Embedded Controller's CPU value (EC register 0x07), which reads a few degrees below the CPU's package sensor: 65 °C against 68 °C under load on an X58xWNx, 42 against 48 °C at idle, so other tools such as Cinnamon's sensors applet showed more. *CPU* now shows the package sensor (coretemp *Package id 0*, k10temp/zenpower on AMD), and a second line *Fan sensor (EC)* shows the EC's value, which the fan curve and the firmware use (explained in its tooltip). The fan control itself is unchanged. The fan daemon's `STATUS` has a new `CPU_PKG_TEMP` line for this; without a package sensor, or with an older daemon, the Overview shows the EC's value as before.
 
 ## [1.51.0] - 2026-12-01
 

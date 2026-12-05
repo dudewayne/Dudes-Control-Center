@@ -269,6 +269,7 @@ typedef struct {
 
     /* Page 1: Overview & Manual Control widgets */
     GtkWidget *cpu_temp_label;
+    GtkWidget *cpu_ec_temp_label;   /* the EC's CPU value the fan curve uses (1.51.1) */
     /* Overview tab (Status before 1.49.1; 1.37.0): power, GPU, battery, NVMe */
     GtkWidget *pw_cpu_label, *pw_gpu_label, *pw_bat_label;
     GtkWidget *gpu_name_label, *gpu_clock_label, *gpu_load_label, *gpu_vram_label;
