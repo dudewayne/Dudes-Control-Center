@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.52.1] - 2026-12-05
 
 ### Fixed
+- **RPM build with newer libayatana-appindicator.** Version 0.5.94 and newer (Fedora) mark the library's GTK functions deprecated in favour of its GTK-free successor, and the RPM build, which treats warnings as errors, stopped at the tray code of 1.52.0. The library works as before; the warning is now switched off for the tray code only. No change for the deb or the Arch package.
 
 ## [1.52.0] - 2026-12-05
 

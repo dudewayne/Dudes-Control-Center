@@ -1486,7 +1486,13 @@ static GtkWidget *create_clickable_link(const char *url) {
 #include "gui/gui-logs.c"
 #include "gui/gui-help.c"
 #include "gui/gui-settings.c"
+/* libayatana-appindicator 0.5.94 and newer (Fedora, 1.52.1) mark their GTK
+ * API deprecated in favour of libayatana-appindicator-glib; it still works,
+ * and builds with -Werror must not fail on it. Only the tray code uses it. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #include "gui/gui-tray.c"
+#pragma GCC diagnostic pop
 #include "gui/gui-appearance.c"
 
 
