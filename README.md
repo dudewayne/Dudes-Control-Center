@@ -231,7 +231,7 @@ The logs record events at the normal level (INFO): starts, connections, profile 
 ## Building from source
 
 ```bash
-sudo apt install build-essential pkg-config libgtk-3-dev libayatana-appindicator3-dev libcjson-dev python3 gettext dkms
+sudo apt install build-essential pkg-config libgtk-3-dev libdbusmenu-gtk3-dev libcjson-dev python3 gettext dkms
 make -j$(nproc)          # all applications
 make deb -j$(nproc)      # Debian package in build-deb/
 make test -j$(nproc)     # test suite
@@ -240,7 +240,7 @@ make deb-check           # check the built package
 make stage STAGE_DIR=build-stage/root   # all files of the package in a folder (used by deb, RPM, Arch)
 ```
 
-RPM (Fedora: `gcc make pkgconf-pkg-config gtk3-devel libayatana-appindicator-gtk3-devel cjson-devel gettext rpm-build`):
+RPM (Fedora: `gcc make pkgconf-pkg-config gtk3-devel libdbusmenu-gtk3-devel cjson-devel gettext rpm-build`):
 
 ```bash
 make stage STAGE_DIR="$PWD/build-stage/root"

@@ -22,7 +22,7 @@ URL:            https://github.com/dudewayne/Dudes-Control-Center
 ExclusiveArch:  x86_64
 
 Requires:       gtk3
-Requires:       libayatana-appindicator-gtk3
+Requires:       libdbusmenu-gtk3
 Requires:       cjson
 Requires:       librsvg2
 Requires:       dkms

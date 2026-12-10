@@ -17,68 +17,248 @@ static gboolean destroy_old_tray_menu(gpointer data) {
 }
 
 /* Update tray menu - build a new one with the current profile states and
- * hand it to the tray icon. The GUI holds its own reference to the menu:
- * the icon drops its reference to the old menu when it gets the new one. */
+ * export it for the panel. The GUI holds its own reference to the menu; the
+ * old one is destroyed after the current event. */
 static void update_tray_menu(AppData *app) {
     GtkWidget *old = app->tray_menu;
     app->tray_menu = create_tray_menu(app);
     g_object_ref_sink(app->tray_menu);
-    if (app->indicator) {
-        /* the library checks the old middle-click item against the new menu */
-        app_indicator_set_secondary_activate_target(app->indicator, NULL);
-        app_indicator_set_menu(app->indicator, GTK_MENU(app->tray_menu));
-        GtkWidget *show = g_object_get_data(G_OBJECT(app->tray_menu), "show_item");
-        if (show) app_indicator_set_secondary_activate_target(app->indicator, show);
+    if (app->sni_menu) {
+        DbusmenuMenuitem *root = dbusmenu_gtk_parse_menu_structure(app->tray_menu);
+        dbusmenu_server_set_root(app->sni_menu, root);
+        if (root) g_object_unref(root);
     }
     if (old) g_idle_add(destroy_old_tray_menu, old);
 }
 
-/* Create the tray icon (1.52.0): a StatusNotifierItem through
- * libayatana-appindicator3, which the panels of KDE, Cinnamon, Xfce, MATE,
- * Budgie and GNOME (with the AppIndicator extension) show on X11 and on
- * Wayland. Without a StatusNotifierItem host on X11 the library falls back
- * to the classic X11 tray icon by itself. A StatusNotifierItem gets no
- * left-click event of its own: a left click opens the menu (Show Application
- * first), a middle click shows the window. */
-static void create_system_tray(AppData *app) {
-    const char *icon = "dudes-control-center";
-    gchar *theme_path = NULL;
+/* Left click: show or hide the window (as before 1.52.0) */
+static void tray_toggle_window(AppData *app) {
+    if (!app->window || !GTK_IS_WIDGET(app->window)) return;
+    if (gtk_widget_get_visible(app->window)) {
+        gtk_window_get_position(GTK_WINDOW(app->window), &app->window_x, &app->window_y);
+        app->window_width = gtk_widget_get_allocated_width(app->window);
+        app->window_height = gtk_widget_get_allocated_height(app->window);
+        save_window_position(app);
+        g_print("[GUI] Tray icon clicked: hiding window\n");
+        gtk_widget_hide(app->window);
+    } else {
+        g_print("[GUI] Tray icon clicked: showing window\n");
+        on_tray_show_app(NULL, app);
+    }
+}
 
+/* Right click where the panel does not show the exported menu itself */
+static void tray_popup_menu(AppData *app) {
+    if (!app->tray_menu || !GTK_IS_MENU(app->tray_menu)) return;
+    gtk_widget_show_all(app->tray_menu);
+    gtk_menu_popup_at_pointer(GTK_MENU(app->tray_menu), NULL);
+}
+
+/* --- StatusNotifierItem (1.52.2) ---
+ * The KDE/freedesktop tray protocol, shown by the panels of KDE, Cinnamon,
+ * Xfce, MATE, Budgie and GNOME (AppIndicator extension), on X11 and on
+ * Wayland. ItemIsMenu is false, so a left click calls Activate (show/hide
+ * the window) and a right click opens the menu, which libdbusmenu-gtk3
+ * exports from the GtkMenu. libayatana-appindicator (1.52.0/1.52.1) has no
+ * Activate: there a left click opened the menu. */
+#define SNI_PATH      "/StatusNotifierItem"
+#define SNI_MENU_PATH "/MenuBar"
+#define SNI_WATCHER   "org.kde.StatusNotifierWatcher"
+
+static const char sni_introspection[] =
+    "<node><interface name='org.kde.StatusNotifierItem'>"
+    "<property name='Category' type='s' access='read'/>"
+    "<property name='Id' type='s' access='read'/>"
+    "<property name='Title' type='s' access='read'/>"
+    "<property name='Status' type='s' access='read'/>"
+    "<property name='WindowId' type='i' access='read'/>"
+    "<property name='IconName' type='s' access='read'/>"
+    "<property name='IconThemePath' type='s' access='read'/>"
+    "<property name='OverlayIconName' type='s' access='read'/>"
+    "<property name='AttentionIconName' type='s' access='read'/>"
+    "<property name='ToolTip' type='(sa(iiay)ss)' access='read'/>"
+    "<property name='ItemIsMenu' type='b' access='read'/>"
+    "<property name='Menu' type='o' access='read'/>"
+    "<method name='ContextMenu'><arg name='x' type='i' direction='in'/><arg name='y' type='i' direction='in'/></method>"
+    "<method name='Activate'><arg name='x' type='i' direction='in'/><arg name='y' type='i' direction='in'/></method>"
+    "<method name='SecondaryActivate'><arg name='x' type='i' direction='in'/><arg name='y' type='i' direction='in'/></method>"
+    "<method name='Scroll'><arg name='delta' type='i' direction='in'/><arg name='orientation' type='s' direction='in'/></method>"
+    "<signal name='NewTitle'/><signal name='NewIcon'/><signal name='NewAttentionIcon'/>"
+    "<signal name='NewOverlayIcon'/><signal name='NewToolTip'/>"
+    "<signal name='NewStatus'><arg name='status' type='s'/></signal>"
+    "</interface></node>";
+
+static gboolean sni_activate_idle(gpointer data) { tray_toggle_window(data); return G_SOURCE_REMOVE; }
+static gboolean sni_show_idle(gpointer data) { on_tray_show_app(NULL, data); return G_SOURCE_REMOVE; }
+static gboolean sni_menu_idle(gpointer data) { tray_popup_menu(data); return G_SOURCE_REMOVE; }
+
+static void sni_method(GDBusConnection *c, const gchar *sender, const gchar *path, const gchar *iface,
+                       const gchar *method, GVariant *params, GDBusMethodInvocation *inv, gpointer data) {
+    (void)c; (void)sender; (void)path; (void)iface; (void)params;
+    AppData *app = data;
+    /* answer first, act from the main loop: the panel waits for the reply */
+    g_dbus_method_invocation_return_value(inv, NULL);
+    if (!strcmp(method, "Activate")) g_idle_add(sni_activate_idle, app);
+    else if (!strcmp(method, "SecondaryActivate")) g_idle_add(sni_show_idle, app);
+    else if (!strcmp(method, "ContextMenu")) {
+#ifdef GDK_WINDOWING_X11
+        if (GDK_IS_X11_DISPLAY(gdk_display_get_default())) g_idle_add(sni_menu_idle, app);
+#endif
+    }
+}
+
+static GVariant *sni_property(GDBusConnection *c, const gchar *sender, const gchar *path, const gchar *iface,
+                              const gchar *prop, GError **err, gpointer data) {
+    (void)c; (void)sender; (void)path; (void)iface; (void)err;
+    AppData *app = data;
+    if (!strcmp(prop, "Category")) return g_variant_new_string("Hardware");
+    if (!strcmp(prop, "Id")) return g_variant_new_string("dudes-control-center");
+    if (!strcmp(prop, "Title")) return g_variant_new_string("Dudes Control Center");
+    if (!strcmp(prop, "Status")) return g_variant_new_string("Active");
+    if (!strcmp(prop, "WindowId")) return g_variant_new_int32(0);
+    if (!strcmp(prop, "IconName")) return g_variant_new_string(app->sni_icon);
+    if (!strcmp(prop, "IconThemePath")) return g_variant_new_string(app->sni_theme_path ? app->sni_theme_path : "");
+    if (!strcmp(prop, "OverlayIconName") || !strcmp(prop, "AttentionIconName")) return g_variant_new_string("");
+    if (!strcmp(prop, "ToolTip"))
+        return g_variant_new("(s@a(iiay)ss)", app->sni_icon, g_variant_new_array(G_VARIANT_TYPE("(iiay)"), NULL, 0),
+                             "Dudes Control Center", "");
+    if (!strcmp(prop, "ItemIsMenu")) return g_variant_new_boolean(FALSE);
+    if (!strcmp(prop, "Menu")) return g_variant_new_object_path(SNI_MENU_PATH);
+    return NULL;
+}
+
+static const GDBusInterfaceVTable sni_vtable = { sni_method, sni_property, NULL, { 0 } };
+
+/* X11 fallback icon shown only while no watcher takes the item; created
+ * visible when first needed (creating it hidden and showing it later makes
+ * GTK log a critical warning about frozen window updates) */
+static void tray_fallback_create(AppData *app);
+static void tray_fallback_show(AppData *app, gboolean show) {
+    if (!app->status_icon) {
+        if (show) tray_fallback_create(app);
+        return;
+    }
+    gtk_status_icon_set_visible(app->status_icon, show);
+}
+
+static void sni_register_done(GObject *src, GAsyncResult *res, gpointer data) {
+    AppData *app = data;
+    GError *e = NULL;
+    GVariant *r = g_dbus_connection_call_finish(G_DBUS_CONNECTION(src), res, &e);
+    if (r) {
+        g_variant_unref(r);
+        app->sni_registered = 1;
+        tray_fallback_show(app, FALSE);
+        gui_event("[GUI] Tray icon registered with the StatusNotifierWatcher\n");
+    } else {
+        gui_event("[GUI] Tray icon: StatusNotifierWatcher refused the registration: %s\n", e ? e->message : "?");
+        g_clear_error(&e);
+        tray_fallback_show(app, TRUE);
+    }
+    tray_mode_detect(app);
+}
+
+static void sni_watcher_appeared(GDBusConnection *c, const gchar *name, const gchar *owner, gpointer data) {
+    (void)name; (void)owner;
+    AppData *app = data;
+    if (!app->sni_object_id) return;   /* own name not there yet: registers once it is */
+    g_dbus_connection_call(c, SNI_WATCHER, "/StatusNotifierWatcher", SNI_WATCHER, "RegisterStatusNotifierItem",
+                           g_variant_new("(s)", g_dbus_connection_get_unique_name(c)), NULL,
+                           G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, NULL, sni_register_done, app);
+}
+
+static void sni_watcher_vanished(GDBusConnection *c, const gchar *name, gpointer data) {
+    (void)c; (void)name;
+    AppData *app = data;
+    if (app->sni_registered) gui_event("[GUI] StatusNotifierWatcher gone\n");
+    app->sni_registered = 0;
+    tray_fallback_show(app, TRUE);
+    tray_mode_detect(app);
+}
+
+static void sni_bus_acquired(GDBusConnection *c, const gchar *name, gpointer data) {
+    (void)name;
+    AppData *app = data;
+    GError *e = NULL;
+    GDBusNodeInfo *node = g_dbus_node_info_new_for_xml(sni_introspection, &e);
+    if (!node) {
+        g_printerr("[GUI] Tray icon: %s\n", e ? e->message : "bad introspection data");
+        g_clear_error(&e);
+        return;
+    }
+    app->sni_bus = g_object_ref(c);
+    app->sni_object_id = g_dbus_connection_register_object(c, SNI_PATH, node->interfaces[0], &sni_vtable, app, NULL, &e);
+    g_dbus_node_info_unref(node);
+    if (!app->sni_object_id) {
+        g_printerr("[GUI] Tray icon: cannot export %s: %s\n", SNI_PATH, e ? e->message : "?");
+        g_clear_error(&e);
+        return;
+    }
+    app->sni_menu = dbusmenu_server_new(SNI_MENU_PATH);
+    update_tray_menu(app);
+    app->sni_watch_id = g_bus_watch_name_on_connection(c, SNI_WATCHER, G_BUS_NAME_WATCHER_FLAGS_NONE,
+                                                       sni_watcher_appeared, sni_watcher_vanished, app, NULL);
+}
+
+/* --- X11 fallback: the classic tray icon (GtkStatusIcon) --- */
+static void on_status_icon_activate(GtkStatusIcon *icon, gpointer data) { (void)icon; tray_toggle_window(data); }
+static void on_status_icon_menu(GtkStatusIcon *icon, guint button, guint time, gpointer data) {
+    (void)icon; (void)button; (void)time; tray_popup_menu(data);
+}
+
+static void tray_fallback_create(AppData *app) {
+#ifdef GDK_WINDOWING_X11
+    if (!GDK_IS_X11_DISPLAY(gdk_display_get_default())) return;   /* no X11 tray on Wayland */
+    gui_event("[GUI] Tray icon: no StatusNotifierWatcher, using the X11 tray icon\n");
+    if (app->sni_theme_path) {
+        gchar *f = g_strdup_printf("%s/%s.png", app->sni_theme_path, app->sni_icon);
+        app->status_icon = gtk_status_icon_new_from_file(f);
+        g_free(f);
+    } else {
+        app->status_icon = gtk_status_icon_new_from_icon_name(app->sni_icon);
+    }
+    gtk_status_icon_set_title(app->status_icon, "Dudes Control Center");
+    gtk_status_icon_set_tooltip_text(app->status_icon, "Dudes Control Center");
+    g_signal_connect(app->status_icon, "activate", G_CALLBACK(on_status_icon_activate), app);
+    g_signal_connect(app->status_icon, "popup-menu", G_CALLBACK(on_status_icon_menu), app);
+#else
+    (void)app;
+#endif
+}
+
+/* Create the tray icon: StatusNotifierItem, with the X11 tray as fallback */
+static void create_system_tray(AppData *app) {
     /* Installed: the hicolor icon. From the source tree: resources/icons
      * next to the executable. */
-    if (!gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), icon)) {
+    app->sni_icon = g_strdup("dudes-control-center");
+    if (!gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), app->sni_icon)) {
         gchar *exe = g_file_read_link("/proc/self/exe", NULL);
         if (exe) {
             gchar *dir = g_path_get_dirname(exe);
-            theme_path = g_build_filename(dir, "resources", "icons", NULL);
+            app->sni_theme_path = g_build_filename(dir, "resources", "icons", NULL);
             g_free(dir);
             g_free(exe);
         }
-        icon = "dudes-control-center_128";
-        g_print("[GUI] Tray icon not installed, using %s from %s\n", icon, theme_path ? theme_path : "?");
+        g_free(app->sni_icon);
+        app->sni_icon = g_strdup("dudes-control-center_128");
+        g_print("[GUI] Tray icon not installed, using %s from %s\n", app->sni_icon,
+                app->sni_theme_path ? app->sni_theme_path : "?");
     }
 
-    app->indicator = app_indicator_new("dudes-control-center", icon, APP_INDICATOR_CATEGORY_HARDWARE);
-    if (!app->indicator) {
-        g_printerr("[GUI] Failed to create the tray icon\n");
-        g_free(theme_path);
-        return;
-    }
-    if (theme_path) app_indicator_set_icon_theme_path(app->indicator, theme_path);
-    g_free(theme_path);
-    app_indicator_set_icon_full(app->indicator, icon, "Dudes Control Center");
-    app_indicator_set_title(app->indicator, "Dudes Control Center");
-    app_indicator_set_status(app->indicator, APP_INDICATOR_STATUS_ACTIVE);
+    if (!app->tray_menu) update_tray_menu(app);   /* exported once the bus is there */
 
-    /* Context menu (also hands it to the icon) */
-    update_tray_menu(app);
+    /* The well-known name the spec asks for: org.kde.StatusNotifierItem-PID-ID */
+    gchar *name = g_strdup_printf("org.kde.StatusNotifierItem-%d-1", (int)getpid());
+    app->sni_owner_id = g_bus_own_name(G_BUS_TYPE_SESSION, name, G_BUS_NAME_OWNER_FLAGS_NONE,
+                                       sni_bus_acquired, NULL, NULL, app, NULL);
+    g_free(name);
     g_print("[GUI] Tray icon created (StatusNotifierItem, X11 tray as fallback)\n");
     tray_mode_detect(app);   /* log it, and the hint in Settings (1.52.0) */
 }
 
 /* --- Is there a tray to show the icon? (1.52.0) ---
  * With a StatusNotifierWatcher on the session bus the icon goes there, and
- * shows if a host (the panel) is registered. Without a watcher the library
+ * shows if a host (the panel) is registered. Without a watcher the GUI
  * uses the classic X11 tray, which needs an X11 display with a tray
  * (owner of _NET_SYSTEM_TRAY_S<screen>). Wayland without a host, or plain
  * GNOME without the AppIndicator extension: no tray. */
@@ -178,7 +358,6 @@ static GtkWidget* create_tray_menu(AppData *app) {
     /* Show/Hide application */
     GtkWidget *show_item = gtk_menu_item_new_with_label(_("Show Application"));
     g_signal_connect(show_item, "activate", G_CALLBACK(on_tray_show_app), app);
-    g_object_set_data(G_OBJECT(menu), "show_item", show_item);   /* middle click (1.52.0) */
     gtk_container_add(GTK_CONTAINER(menu), show_item);
     gtk_widget_show(show_item);
 

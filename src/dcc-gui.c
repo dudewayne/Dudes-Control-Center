@@ -6,11 +6,12 @@
 
 #include <gtk/gtk.h>
 #include <gdk/gdk.h>
-/* Tray icon (1.52.0): StatusNotifierItem, shown on X11 and Wayland */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#include <libayatana-appindicator/app-indicator.h>
-#pragma GCC diagnostic pop
+/* Tray icon (1.52.2): own StatusNotifierItem, its menu exported with
+ * libdbusmenu-gtk3; the classic X11 tray icon (GtkStatusIcon) without one */
+#include <gtk/deprecated/gtkstatusicon.h>
+#include <libdbusmenu-gtk/menu.h>
+#include <libdbusmenu-gtk/parser.h>
+#include <libdbusmenu-glib/server.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -356,8 +357,14 @@ typedef struct {
     /* Refresh timer */
     guint refresh_timer_id;
 
-    /* System tray icon (1.52.0: AppIndicator instead of GtkStatusIcon) */
-    AppIndicator *indicator;
+    /* System tray icon (1.52.2): own StatusNotifierItem on D-Bus, the
+     * classic X11 tray icon without a StatusNotifierWatcher */
+    GDBusConnection *sni_bus;
+    guint sni_owner_id, sni_object_id, sni_watch_id;
+    int sni_registered;            /* registered with the watcher */
+    DbusmenuServer *sni_menu;
+    gchar *sni_icon, *sni_theme_path;
+    GtkStatusIcon *status_icon;    /* X11 fallback, created when needed */
     GtkWidget *tray_menu;
     int tray_mode;                 /* TRAY_*, -1 before the first check (1.52.0) */
     guint tray_wait_id;            /* start minimized: waiting for a tray */
@@ -1486,9 +1493,8 @@ static GtkWidget *create_clickable_link(const char *url) {
 #include "gui/gui-logs.c"
 #include "gui/gui-help.c"
 #include "gui/gui-settings.c"
-/* libayatana-appindicator 0.5.94 and newer (Fedora, 1.52.1) mark their GTK
- * API deprecated in favour of libayatana-appindicator-glib; it still works,
- * and builds with -Werror must not fail on it. Only the tray code uses it. */
+/* The X11 fallback tray icon (GtkStatusIcon) is deprecated in GTK 3; it
+ * still works, and builds with -Werror must not fail on it (1.52.1). */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #include "gui/gui-tray.c"
