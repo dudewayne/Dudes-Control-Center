@@ -20,8 +20,9 @@ which only decides how a fresh start begins).
 Closing the window hides it; the application keeps running in the tray until
 .B Exit
 is chosen in the tray menu.
-The tray icon is a StatusNotifierItem (AppIndicator), shown on X11 and
-Wayland; a click opens its menu, a middle click shows the window.
+The tray icon is a StatusNotifierItem, shown on X11 and Wayland (the
+classic X11 tray icon on X11 desktops without one); a left click shows or
+hides the window, a right click opens its menu.
 On a desktop without a system tray, closing the window quits the application.
 .SS Tabs
 .TP

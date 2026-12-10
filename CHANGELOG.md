@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.52.2] - 2026-12-10
 
 ### Fixed
+- **Left click on the tray icon shows and hides the window again.** Since 1.52.0 a left click opened the menu like a right click: libayatana-appindicator, used for the tray icon since then, gives the panel no left-click action (no `Activate` method). The GUI now provides the StatusNotifierItem itself, on D-Bus: a left click shows or hides the window as before 1.52.0, a right click opens the menu (exported with libdbusmenu-gtk3), on X11 and Wayland. On X11 desktops without a StatusNotifierItem host the classic X11 tray icon is used, as before 1.52.0. The dependency changes from libayatana-appindicator to libdbusmenu-gtk3 (deb `libdbusmenu-gtk3-4`, RPM and Arch `libdbusmenu-gtk3`), which also ends the deprecation warnings of 1.52.1 on Fedora.
 
 ## [1.52.1] - 2026-12-05
 
