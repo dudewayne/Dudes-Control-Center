@@ -31,10 +31,14 @@ static void update_tray_menu(AppData *app) {
     if (old) g_idle_add(destroy_old_tray_menu, old);
 }
 
-/* Left click: show or hide the window (as before 1.52.0) */
+/* Left click: show or hide the window (as before 1.52.0); a window that is
+ * open behind other windows comes to the front (1.52.2) */
 static void tray_toggle_window(AppData *app) {
     if (!app->window || !GTK_IS_WIDGET(app->window)) return;
-    if (gtk_widget_get_visible(app->window)) {
+    if (gtk_widget_get_visible(app->window) && !gtk_window_is_active(GTK_WINDOW(app->window))) {
+        g_print("[GUI] Tray icon clicked: window behind others, raising it\n");
+        window_present_now(app);
+    } else if (gtk_widget_get_visible(app->window)) {
         gtk_window_get_position(GTK_WINDOW(app->window), &app->window_x, &app->window_y);
         app->window_width = gtk_widget_get_allocated_width(app->window);
         app->window_height = gtk_widget_get_allocated_height(app->window);
@@ -82,6 +86,7 @@ static const char sni_introspection[] =
     "<method name='ContextMenu'><arg name='x' type='i' direction='in'/><arg name='y' type='i' direction='in'/></method>"
     "<method name='Activate'><arg name='x' type='i' direction='in'/><arg name='y' type='i' direction='in'/></method>"
     "<method name='SecondaryActivate'><arg name='x' type='i' direction='in'/><arg name='y' type='i' direction='in'/></method>"
+    "<method name='ProvideXdgActivationToken'><arg name='token' type='s' direction='in'/></method>"
     "<method name='Scroll'><arg name='delta' type='i' direction='in'/><arg name='orientation' type='s' direction='in'/></method>"
     "<signal name='NewTitle'/><signal name='NewIcon'/><signal name='NewAttentionIcon'/>"
     "<signal name='NewOverlayIcon'/><signal name='NewToolTip'/>"
@@ -94,8 +99,13 @@ static gboolean sni_menu_idle(gpointer data) { tray_popup_menu(data); return G_S
 
 static void sni_method(GDBusConnection *c, const gchar *sender, const gchar *path, const gchar *iface,
                        const gchar *method, GVariant *params, GDBusMethodInvocation *inv, gpointer data) {
-    (void)c; (void)sender; (void)path; (void)iface; (void)params;
+    (void)c; (void)sender; (void)path; (void)iface;
     AppData *app = data;
+    /* Wayland: the panel sends an activation token before Activate */
+    if (!strcmp(method, "ProvideXdgActivationToken")) {
+        g_free(app->sni_activation_token);
+        g_variant_get(params, "(s)", &app->sni_activation_token);
+    }
     /* answer first, act from the main loop: the panel waits for the reply */
     g_dbus_method_invocation_return_value(inv, NULL);
     if (!strcmp(method, "Activate")) g_idle_add(sni_activate_idle, app);
@@ -535,6 +545,24 @@ static GtkWidget* create_tray_menu(AppData *app) {
     return menu;
 }
 
+/* Bring the window to the front (1.52.2). A click on the tray icon reaches
+ * the GUI over D-Bus, without an input event of its own, and window managers
+ * keep a window behind the one the user worked in last unless it comes with
+ * a newer time: on X11 the X server's current time; on Wayland the activation
+ * token the panel sent with the click (ProvideXdgActivationToken). */
+static void window_present_now(AppData *app) {
+    guint32 t = GDK_CURRENT_TIME;
+    if (app->sni_activation_token) {
+        gtk_window_set_startup_id(GTK_WINDOW(app->window), app->sni_activation_token);
+        g_clear_pointer(&app->sni_activation_token, g_free);
+    }
+#ifdef GDK_WINDOWING_X11
+    GdkWindow *w = gtk_widget_get_window(app->window);
+    if (w && GDK_IS_X11_WINDOW(w)) t = gdk_x11_get_server_time(w);
+#endif
+    gtk_window_present_with_time(GTK_WINDOW(app->window), t);
+}
+
 /* Show application from tray menu */
 static void on_tray_show_app(GtkMenuItem *menuitem, gpointer user_data) {
     (void)menuitem;
@@ -560,7 +588,7 @@ static void on_tray_show_app(GtkMenuItem *menuitem, gpointer user_data) {
         }
     }
 
-    gtk_window_present(GTK_WINDOW(app->window));
+    window_present_now(app);
 }
 
 /* Exit application from tray menu */

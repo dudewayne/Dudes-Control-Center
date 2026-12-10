@@ -364,6 +364,7 @@ typedef struct {
     int sni_registered;            /* registered with the watcher */
     DbusmenuServer *sni_menu;
     gchar *sni_icon, *sni_theme_path;
+    gchar *sni_activation_token;   /* Wayland: from the panel's click (1.52.2) */
     GtkStatusIcon *status_icon;    /* X11 fallback, created when needed */
     GtkWidget *tray_menu;
     int tray_mode;                 /* TRAY_*, -1 before the first check (1.52.0) */
@@ -712,6 +713,7 @@ static void on_tray_select_cpu_profile(GtkRadioMenuItem *radiomenuitem, gpointer
 static gboolean on_window_delete_event(GtkWidget *widget, GdkEvent *event, gpointer user_data);
 static void create_system_tray(AppData *app);
 static int tray_mode_detect(AppData *app);
+static void window_present_now(AppData *app);
 static void tray_start_minimized(AppData *app);
 static void save_window_position(AppData *app);
 static void load_window_position(AppData *app);

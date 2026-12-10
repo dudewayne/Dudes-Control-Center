@@ -10,6 +10,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ### Fixed
 - **Left click on the tray icon shows and hides the window again.** Since 1.52.0 a left click opened the menu like a right click: libayatana-appindicator, used for the tray icon since then, gives the panel no left-click action (no `Activate` method). The GUI now provides the StatusNotifierItem itself, on D-Bus: a left click shows or hides the window as before 1.52.0, a right click opens the menu (exported with libdbusmenu-gtk3), on X11 and Wayland. On X11 desktops without a StatusNotifierItem host the classic X11 tray icon is used, as before 1.52.0. The dependency changes from libayatana-appindicator to libdbusmenu-gtk3 (deb `libdbusmenu-gtk3-4`, RPM and Arch `libdbusmenu-gtk3`), which also ends the deprecation warnings of 1.52.1 on Fedora.
+- **The window comes to the front.** Opened from the tray icon (click or **Show Application**), the window could stay behind the window you had worked in last: the click reaches the GUI over D-Bus without an input event of its own, and window managers keep focus with the newer input. The window is now raised with the X server's current time on X11, and with the activation token the panel sends with the click on Wayland (`ProvideXdgActivationToken`). A left click on a window that is open but covered by other windows brings it to the front instead of hiding it.
 
 ## [1.52.1] - 2026-12-05
 
