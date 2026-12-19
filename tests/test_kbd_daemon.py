@@ -12,6 +12,7 @@ clients and newline framing (v1.18.5).
 """
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -292,6 +293,36 @@ try:
     ask(s, "DELETE_PROFILE::Fx")
     ask(s, "LOAD_PROFILE::Start")
 
+    # 1.52.7: a new profile is empty, names are checked, arguments do not repeat
+    ask(s, "CREATE_PROFILE::Fresh")
+    g = ask(s, "GET_PROFILE::Fresh")
+    check("COUNT=0 name=Fresh" in g and "BASE" not in g, f"a new profile has nothing of a deleted one ({g!r})")
+    long_name = "n" * 64
+    count = len(names())
+    check(ask(s, "SAVE_PROFILE::").startswith("ERROR Invalid profile name") and
+          ask(s, "SAVE_PROFILE::" + long_name).startswith("ERROR Invalid") and
+          ask(s, "CREATE_PROFILE::" + long_name).startswith("ERROR Invalid") and
+          ask(s, "RENAME_PROFILE::Fresh::" + long_name).startswith("ERROR Invalid") and
+          ask(s, "RENAME_PROFILE::Fresh").startswith("ERROR Invalid") and len(names()) == count,
+          "empty and too long profile names are refused")
+    ok63 = "m" * 63
+    check(ask(s, "SAVE_PROFILE::" + ok63).startswith("OK") and ask(s, "SAVE_PROFILE::" + ok63).startswith("OK") and
+          names().count(ok63) == 1, "63 bytes are allowed, saving again replaces the profile")
+    ask(s, "DELETE_PROFILE::" + ok63)
+    ask(s, "DELETE_PROFILE::Fresh")
+    before = colors()
+    check(ask(s, "SET_KEYS_COLOR::255,0,0").startswith("ERROR") and ask(s, "SET_COLOR abc").startswith("ERROR") and
+          ask(s, "SET_COLOR 1 2").startswith("ERROR") and ask(s, "SET_COLOR 1 2 256").startswith("ERROR") and
+          ask(s, "SET_LED x 1 2 3").startswith("ERROR") and ask(s, "TEST_LED").startswith("ERROR") and colors() == before,
+          "missing or wrong arguments: an error, nothing changed")
+    ask(s, "CREATE_ZONE::My zone::3,4::1,2,3")
+    r = ask(s, "SET_ZONE_COLOR::My zone::7,8,9")
+    z = ask(s, "GET_ZONES")
+    check(r.startswith("OK") and "name=My zone" in z and "7,8,9" in z, "SET_ZONE_COLOR::<name>::<R,G,B>")
+    check(ask(s, "CREATE_ZONE::" + "z" * 64 + "::3::1,2,3").startswith("ERROR"), "too long zone names are refused")
+    check(ask(s, "SET_LED 5 11 12 13").startswith("OK") and colors()[5] == (11, 12, 13), "SET_LED <led> <R> <G> <B>")
+    ask(s, "LOAD_PROFILE::Start")
+
     # dcc-kbd-cli against this daemon (1.32.0)
     if cli:
         def run(*args):
@@ -554,6 +585,45 @@ try:
     lines = open("cfg/keyboard_led_mapping.csv", errors="replace").read().split("\n")
     check(order == led_names or ("numbering=name" in lines[0] and lines[1:] == [f"{new};1;"] * 200 + [f"{new};" + "A" * 4000, ""]),
           "long mapping file: converted completely, nothing else in it")
+    check(stop(proc, s) == 0, "clean exit")
+finally:
+    if proc.poll() is None:
+        proc.kill()
+os.chdir(base)
+
+# the LEDs vanish while an effect runs (driver unloaded) and come back (1.52.7)
+fresh("gone")
+
+
+def gone_leds():
+    for i in range(20):
+        n = "rgb:kbd_backlight" + (f"_{i}" if i else "")
+        wr(f"leds/{n}/multi_intensity", "0 0 0\n")
+        wr(f"leds/{n}/max_brightness", "10\n")
+        wr(f"leds/{n}/brightness", "5\n")
+
+
+gone_leds()
+os.makedirs("cfg", exist_ok=True)
+json.dump({"version": "1.0", "keyboard_profiles": {"active_profile_index": 0, "profiles": [
+    {"name": "P", "base": {"r": 9, "g": 8, "b": 7}, "zones": []}]}}, open("cfg/profiles.json", "w"))
+proc, s = start()
+try:
+    check(ask(s, "SET_EFFECT::rainbow:10").startswith("OK") and status(s).get("EFFECTS") == "1", "20 LEDs, effect running")
+    os.rename("leds", "leds.off")
+    os.mkdir("leds")
+    time.sleep(1.5)
+    st = status(s)
+    check(st.get("LED_COUNT") == "0" and st.get("KBD_TYPE") == "none" and st.get("EFFECTS") == "0",
+          "LEDs gone: effect stopped, no keyboard reported")
+    log = open("logs/KBD_BACKLIGHT_DAEMON.log").read()
+    check(log.count("backlight is gone") == 1 and log.count("Cannot write LED") == 0, "LEDs gone: logged once, no flood")
+    shutil.rmtree("leds")
+    os.rename("leds.off", "leds")
+    deadline = time.time() + 8
+    while time.time() < deadline and status(s).get("LED_COUNT") != "20":
+        time.sleep(0.5)
+    check(rd("leds/rgb:kbd_backlight_7/multi_intensity") == "9 8 7", "LEDs back: found again, the active profile is shown")
     check(stop(proc, s) == 0, "clean exit")
 finally:
     if proc.poll() is None:

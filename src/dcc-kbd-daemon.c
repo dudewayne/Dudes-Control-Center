@@ -45,6 +45,38 @@ static void on_sighup(int sig) {
     g_got_sighup = 1;
 }
 
+/* Copy the text up to the next delimiter (all the rest if last) and return
+ * what follows it, NULL at the end. An argument that is missing stays empty
+ * (1.52.7: it used to repeat the one before). */
+static const char *next_field(const char *pos, const char *delim, char *out, size_t size, int last) {
+    const char *sep = last ? NULL : strstr(pos, delim);
+    size_t len = sep ? (size_t)(sep - pos) : strlen(pos);
+    if (len >= size) len = size - 1;
+    memcpy(out, pos, len);
+    out[len] = '\0';
+    return sep ? sep + strlen(delim) : NULL;
+}
+
+/* A whole number from lo to hi, nothing else (1.52.7: text counted as 0) */
+static int arg_int(const char *text, int lo, int hi, int *out) {
+    char *end = NULL;
+    long v = strtol(text, &end, 10);
+    if (end == text || *end || v < lo || v > hi) return -1;
+    *out = (int)v;
+    return 0;
+}
+
+#define BAD_PROFILE_NAME "ERROR Invalid profile name: 1 to %d bytes expected\n", KBD_PROFILE_NAME_MAX - 1
+
+/* Three arguments 0-255 */
+static int arg_rgb(const char *rs, const char *gs, const char *bs, uint8_t *r, uint8_t *g, uint8_t *b) {
+    int v[3];
+    if (arg_int(rs, 0, 255, &v[0]) != 0 || arg_int(gs, 0, 255, &v[1]) != 0 || arg_int(bs, 0, 255, &v[2]) != 0)
+        return -1;
+    *r = (uint8_t)v[0]; *g = (uint8_t)v[1]; *b = (uint8_t)v[2];
+    return 0;
+}
+
 /* Parse command from client */
 static int handle_command(const char *cmd, char *response, size_t resp_size) {
     char cmd_copy[KBD_MAX_CMD_LEN];
@@ -64,110 +96,15 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     char arg3[64] = "";
     char arg4[64] = "";
 
-    char *cmd_dup = strdup(cmd_copy);
-    if (!cmd_dup) {   /* 1.50.2: was used unchecked */
-        snprintf(response, resp_size, "ERROR Out of memory\n");
-        return -1;
+    {
+        struct { char *buf; size_t size; } field[] = {
+            { action, sizeof action }, { arg1, sizeof arg1 }, { arg2, sizeof arg2 },
+            { arg3, sizeof arg3 }, { arg4, sizeof arg4 } };
+        const char *delim = strstr(cmd_copy, "::") ? "::" : " ";
+        const char *pos = cmd_copy;
+        for (size_t i = 0; pos && i < sizeof field / sizeof field[0]; i++)
+            pos = next_field(pos, delim, field[i].buf, field[i].size, i + 1 == sizeof field / sizeof field[0]);
     }
-    char *pos = cmd_dup;
-
-    char *sep = strstr(pos, "::");
-    if (sep) {
-        /* Command uses :: delimiters */
-        size_t len = sep - pos;
-        strncpy(action, pos, len < sizeof(action)-1 ? len : sizeof(action)-1);
-        action[sizeof(action)-1] = '\0';
-        pos = sep + 2;
-
-        sep = strstr(pos, "::");
-        if (sep) {
-            len = sep - pos;
-            strncpy(arg1, pos, len < sizeof(arg1)-1 ? len : sizeof(arg1)-1);
-            arg1[sizeof(arg1)-1] = '\0';
-            pos = sep + 2;
-        } else {
-            if (*pos != '\0') {
-                strncpy(arg1, pos, sizeof(arg1)-1);
-                arg1[sizeof(arg1)-1] = '\0';
-            }
-        }
-
-        sep = strstr(pos, "::");
-        if (sep) {
-            len = sep - pos;
-            strncpy(arg2, pos, len < sizeof(arg2)-1 ? len : sizeof(arg2)-1);
-            arg2[sizeof(arg2)-1] = '\0';
-            pos = sep + 2;
-        } else {
-            if (*pos != '\0') {
-                strncpy(arg2, pos, sizeof(arg2)-1);
-                arg2[sizeof(arg2)-1] = '\0';
-            }
-        }
-
-        if (*pos != '\0') {
-            strncpy(arg3, pos, sizeof(arg3)-1);
-            arg3[sizeof(arg3)-1] = '\0';
-        }
-    } else {
-        /* Space-separated args */
-        sep = strchr(pos, ' ');
-        if (sep) {
-            size_t len = sep - pos;
-            strncpy(action, pos, len < sizeof(action)-1 ? len : sizeof(action)-1);
-            action[sizeof(action)-1] = '\0';
-            pos = sep + 1;
-
-            sep = strchr(pos, ' ');
-            if (sep) {
-                len = sep - pos;
-                strncpy(arg1, pos, len < sizeof(arg1)-1 ? len : sizeof(arg1)-1);
-                arg1[sizeof(arg1)-1] = '\0';
-                pos = sep + 1;
-
-                sep = strchr(pos, ' ');
-                if (sep) {
-                    len = sep - pos;
-                    strncpy(arg2, pos, len < sizeof(arg2)-1 ? len : sizeof(arg2)-1);
-                    arg2[sizeof(arg2)-1] = '\0';
-                    pos = sep + 1;
-
-                    sep = strchr(pos, ' ');
-                    if (sep) {
-                        len = sep - pos;
-                        strncpy(arg3, pos, len < sizeof(arg3)-1 ? len : sizeof(arg3)-1);
-                        arg3[sizeof(arg3)-1] = '\0';
-                        pos = sep + 1;
-
-                        if (*pos != '\0') {
-                            strncpy(arg4, pos, sizeof(arg4)-1);
-                            arg4[sizeof(arg4)-1] = '\0';
-                        }
-                    } else {
-                        if (*pos != '\0') {
-                            strncpy(arg3, pos, sizeof(arg3)-1);
-                            arg3[sizeof(arg3)-1] = '\0';
-                        }
-                    }
-                } else {
-                    if (*pos != '\0') {
-                        strncpy(arg2, pos, sizeof(arg2)-1);
-                        arg2[sizeof(arg2)-1] = '\0';
-                    }
-                }
-            } else {
-                if (*pos != '\0') {
-                    strncpy(arg1, pos, sizeof(arg1)-1);
-                    arg1[sizeof(arg1)-1] = '\0';
-                }
-            }
-        } else {
-            strncpy(action, pos, sizeof(action)-1);
-            action[sizeof(action)-1] = '\0';
-        }
-    }
-
-    free(cmd_dup);
 
     /* Read-only polling commands (the GUI asks regularly) only at DEBUG level */
     int quiet = strcmp(action, "STATUS") == 0 || strcmp(action, "PING") == 0 ||
@@ -209,9 +146,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: SET_COLOR <R> <G> <B> */
     if (strcmp(action, "SET_COLOR") == 0) {
-        uint8_t r = (uint8_t)atoi(arg1);
-        uint8_t g = (uint8_t)atoi(arg2);
-        uint8_t b = (uint8_t)atoi(arg3);
+        uint8_t r, g, b;
+        if (arg_rgb(arg1, arg2, arg3, &r, &g, &b) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid color: three numbers from 0 to 255 expected\n");
+            return -1;
+        }
 
         LOG_INFO("[KBD_DAEMON] SET_COLOR: RGB(%u, %u, %u)", r, g, b);
 
@@ -228,9 +167,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: SET_ALL_LEDS <R> <G> <B> */
     if (strcmp(action, "SET_ALL_LEDS") == 0) {
-        uint8_t r = (uint8_t)atoi(arg1);
-        uint8_t g = (uint8_t)atoi(arg2);
-        uint8_t b = (uint8_t)atoi(arg3);
+        uint8_t r, g, b;
+        if (arg_rgb(arg1, arg2, arg3, &r, &g, &b) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid color: three numbers from 0 to 255 expected\n");
+            return -1;
+        }
 
         LOG_INFO("[KBD_DAEMON] SET_ALL_LEDS: RGB(%u, %u, %u)", r, g, b);
 
@@ -247,9 +188,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: SET_ALL_ZONES_COLOR <R> <G> <B> */
     if (strcmp(action, "SET_ALL_ZONES_COLOR") == 0) {
-        uint8_t r = (uint8_t)atoi(arg1);
-        uint8_t g = (uint8_t)atoi(arg2);
-        uint8_t b = (uint8_t)atoi(arg3);
+        uint8_t r, g, b;
+        if (arg_rgb(arg1, arg2, arg3, &r, &g, &b) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid color: three numbers from 0 to 255 expected\n");
+            return -1;
+        }
 
         LOG_INFO("[KBD_DAEMON] SET_ALL_ZONES_COLOR: RGB(%u, %u, %u)", r, g, b);
 
@@ -377,7 +320,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: TEST_LED <led_id> */
     if (strcmp(action, "TEST_LED") == 0) {
-        int led_id = atoi(arg1);
+        int led_id = 0;
+        if (arg_int(arg1, 0, KBD_MAX_LEDS - 1, &led_id) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid LED ID: %s\n", arg1);
+            return -1;
+        }
         LOG_INFO("[KBD_DAEMON] TEST_LED: LED %d", led_id);
 
         if (!state) {
@@ -402,10 +349,16 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: SET_LED <led_id> <R> <G> <B> */
     if (strcmp(action, "SET_LED") == 0) {
-        int led_id = atoi(arg1);
-        uint8_t r = (uint8_t)atoi(arg2);
-        uint8_t g = (uint8_t)atoi(arg3);
-        uint8_t b = (uint8_t)atoi(arg4);
+        int led_id = 0;
+        uint8_t r, g, b;
+        if (arg_int(arg1, 0, KBD_MAX_LEDS - 1, &led_id) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid LED ID: %s\n", arg1);
+            return -1;
+        }
+        if (arg_rgb(arg2, arg3, arg4, &r, &g, &b) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid color: three numbers from 0 to 255 expected\n");
+            return -1;
+        }
 
         LOG_INFO("[KBD_DAEMON] SET_LED: LED %d RGB(%u, %u, %u)", led_id, r, g, b);
 
@@ -453,7 +406,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
         }
         int leds[KBD_MAX_LEDS];
         int n = 0;
-        if (strcmp(arg2, "all") == 0 || arg2[0] == '\0') {
+        if (strcmp(arg2, "all") == 0) {
             n = -1;
         } else {
             char *save = NULL;
@@ -491,7 +444,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
         char *save = NULL;   /* arg2 is our own copy: tokenized in place (1.50.2) */
         for (char *token = strtok_r(arg2, ",", &save); token && num_keys < 256; token = strtok_r(NULL, ",", &save))
-            key_indices[num_keys++] = atoi(token);
+            if (arg_int(token, 0, KBD_MAX_LEDS - 1, &key_indices[num_keys]) == 0) num_keys++;
 
         LOG_INFO("[KBD_DAEMON] CREATE_ZONE: '%s' with %d keys (is_preset=%d)", arg1, num_keys, is_preset);
 
@@ -545,8 +498,8 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     /* Command: SET_ZONE_COLOR <name> <R,G,B> */
     if (strcmp(action, "SET_ZONE_COLOR") == 0) {
         uint8_t r, g, b;
-        if (parse_rgb(arg3, &r, &g, &b) != 0) {
-            snprintf(response, resp_size, "ERROR Invalid color format: %s\n", arg3);
+        if (parse_rgb(arg2, &r, &g, &b) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid color format: %s\n", arg2);
             return -1;
         }
 
@@ -561,7 +514,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: ADD_KEY_TO_ZONE <zone_name> <key_index> */
     if (strcmp(action, "ADD_KEY_TO_ZONE") == 0) {
-        int key_idx = atoi(arg2);
+        int key_idx = 0;
+        if (arg_int(arg2, 0, KBD_MAX_LEDS - 1, &key_idx) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid key index: %s\n", arg2);
+            return -1;
+        }
         if (zone_add_key(arg1, key_idx) == 0) {
             snprintf(response, resp_size, "OK Key %d added to zone: %s\n", key_idx, arg1);
             return 0;
@@ -573,7 +530,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: REMOVE_KEY_FROM_ZONE <zone_name> <key_index> */
     if (strcmp(action, "REMOVE_KEY_FROM_ZONE") == 0) {
-        int key_idx = atoi(arg2);
+        int key_idx = 0;
+        if (arg_int(arg2, 0, KBD_MAX_LEDS - 1, &key_idx) != 0) {
+            snprintf(response, resp_size, "ERROR Invalid key index: %s\n", arg2);
+            return -1;
+        }
         if (zone_remove_key(arg1, key_idx) == 0) {
             snprintf(response, resp_size, "OK Key %d removed from zone: %s\n", key_idx, arg1);
             return 0;
@@ -603,6 +564,10 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     /* Command: SAVE_PROFILE <name> */
     if (strcmp(action, "SAVE_PROFILE") == 0) {
         LOG_INFO("[KBD_DAEMON] SAVE_PROFILE: '%s'", arg1);
+        if (!kbd_profile_name_ok(arg1)) {
+            snprintf(response, resp_size, BAD_PROFILE_NAME);
+            return -1;
+        }
         if (kbd_profile_save_json(arg1) == 0) {
             snprintf(response, resp_size, "OK Profile saved: %s\n", arg1);
             return 0;
@@ -643,6 +608,10 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     /* Command: RENAME_PROFILE <old_name> <new_name> */
     if (strcmp(action, "RENAME_PROFILE") == 0) {
         LOG_INFO("[KBD_DAEMON] RENAME_PROFILE: '%s' -> '%s'", arg1, arg2);
+        if (!kbd_profile_name_ok(arg2)) {
+            snprintf(response, resp_size, BAD_PROFILE_NAME);
+            return -1;
+        }
         if (kbd_profile_rename_json(arg1, arg2) == 0) {
             snprintf(response, resp_size, "OK Profile renamed: %s to %s\n", arg1, arg2);
             return 0;
@@ -655,6 +624,10 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     /* Command: CREATE_PROFILE <name> */
     if (strcmp(action, "CREATE_PROFILE") == 0) {
         LOG_INFO("[KBD_DAEMON] CREATE_PROFILE: '%s'", arg1);
+        if (!kbd_profile_name_ok(arg1)) {
+            snprintf(response, resp_size, BAD_PROFILE_NAME);
+            return -1;
+        }
         if (kbd_profile_create_json(arg1) == 0) {
             snprintf(response, resp_size, "OK Profile created: %s\n", arg1);
             return 0;
@@ -1050,6 +1023,12 @@ int main(int argc, char *argv[]) {
         }
         /* No keyboard backlight yet (driver loaded later): look again */
         static double last_scan = 0;
+        /* The LEDs are gone (driver unloaded, controller reset): back to
+         * looking for them; the saved lighting returns with them (1.52.7) */
+        if (have_leds && kbd_led_lost()) {
+            have_leds = 0;
+            last_scan = now;
+        }
         if (!have_leds && now - last_scan >= KBD_RESCAN_SEC) {
             if (last_scan > 0 && kbd_led_rescan() == 0) {
                 have_leds = 1;

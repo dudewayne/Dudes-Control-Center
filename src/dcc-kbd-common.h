@@ -84,6 +84,7 @@ typedef struct {
     int ch[3];
     int nch;
     int scale;
+    int write_failed;         /* the last write failed (logged once) */
 } KbdLedDevice;
 
 /* --- Kind of keyboard backlight (1.44.0) ---
@@ -130,7 +131,11 @@ typedef struct {
 int kbd_led_init(void);                           /* Initialize LED subsystem */
 void kbd_led_cleanup(void);                       /* Cleanup LED subsystem */
 int kbd_led_rescan(void);                         /* none found at start: look again (0 = found) */
+#ifndef KBD_RESCAN_SEC    /* overridable for tests */
 #define KBD_RESCAN_SEC 10
+#endif
+int kbd_led_lost(void);                           /* 1 once after the LEDs vanished: rescan */
+int kbd_profile_name_ok(const char *name);
 int set_led_color(const char *led_path, uint8_t r, uint8_t g, uint8_t b, int max_brightness);
 int set_all_leds_color(uint8_t r, uint8_t g, uint8_t b);
 int set_all_leds_with_brightness(uint8_t r, uint8_t g, uint8_t b);

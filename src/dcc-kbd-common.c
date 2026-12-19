@@ -308,7 +308,22 @@ static int led_write_values(KbdLedDevice *d, uint8_t r, uint8_t g, uint8_t b) {
     return n == (ssize_t)strlen(buf) ? 0 : -1;
 }
 
+/* The LEDs no longer exist (1.52.7): reported once, then nothing is written
+ * until the daemon has found them again. With an effect running, every frame
+ * used to log an error for each of 120 LEDs, 20 times a second. */
+static int g_leds_lost = 0;
+
+int kbd_led_lost(void) {
+    if (!g_leds_lost) return 0;
+    g_leds_lost = 0;
+    g_led_state.num_leds = 0;      /* stops the effects */
+    g_led_state.kind = KBD_KIND_NONE;
+    g_led_state.driver[0] = '\0';
+    return 1;
+}
+
 static int led_write_raw(KbdLedDevice *d, uint8_t r, uint8_t g, uint8_t b) {
+    if (g_leds_lost) return -1;
     if (d->nch <= 0) return 0;     /* single-color LED: on/off goes through the brightness */
     int rc = led_write_values(d, r, g, b);
     /* a driver that only takes 0..max_brightness per color */
@@ -317,10 +332,19 @@ static int led_write_raw(KbdLedDevice *d, uint8_t r, uint8_t g, uint8_t b) {
         LOG_INFO("[KBD] %s takes colors 0-%d only - scaling", d->name, d->scale);
         rc = led_write_values(d, r, g, b);
     }
-    if (rc != 0) {
-        LOG_ERROR("[KBD] Cannot write LED %s: %s", d->path, strerror(errno));
+    if (rc != 0 && (errno == ENOENT || errno == ENODEV)) {
+        g_leds_lost = 1;
+        LOG_WARN("[KBD] The keyboard backlight is gone (%s: %s). Looking again every %d seconds.",
+                 d->path, strerror(errno), KBD_RESCAN_SEC);
         return -1;
     }
+    if (rc != 0) {
+        if (!d->write_failed)      /* once, until it works again */
+            LOG_ERROR("[KBD] Cannot write LED %s: %s", d->path, strerror(errno));
+        d->write_failed = 1;
+        return -1;
+    }
+    d->write_failed = 0;
     LOG_DEBUG("[KBD] Set LED %s to RGB(%d, %d, %d)", d->path, r, g, b);
     return 0;
 }
@@ -614,6 +638,8 @@ int kbd_led_init(void) {
 }
 
 int kbd_led_rescan(void) {
+    memset(g_led_state.leds, 0, sizeof g_led_state.leds);
+    g_leds_lost = 0;
     g_led_state.num_leds = scan_leds(g_led_state.leds, KBD_MAX_LEDS);
     if (g_led_state.num_leds == 0) return -1;
     memset(g_written_ok, 0, sizeof g_written_ok);
@@ -632,6 +658,11 @@ void kbd_led_cleanup(void) {
  * ============================================================================ */
 
 int zone_create(const char *name, int *key_indices, int num_keys, uint8_t r, uint8_t g, uint8_t b, int is_preset) {
+    if (!name || !*name || strlen(name) >= KBD_ZONE_NAME_MAX) {
+        LOG_ERROR("[KBD] Invalid zone name (1 to %d bytes expected)", KBD_ZONE_NAME_MAX - 1);
+        return -1;
+    }
+    if (num_keys > KBD_MAX_KEYS_PER_ZONE) num_keys = KBD_MAX_KEYS_PER_ZONE;
     for (int i = 0; i < g_num_zones; i++) {
         if (strcmp(g_zones[i].name, name) == 0) {
             LOG_INFO("[KBD] Zone '%s' already exists, updating instead of creating duplicate", name);
@@ -657,6 +688,7 @@ int zone_create(const char *name, int *key_indices, int num_keys, uint8_t r, uin
     }
 
     KbdLedZone *zone = &g_zones[g_num_zones++];
+    memset(zone, 0, sizeof *zone);   /* the slot may hold a deleted zone (its effect) */
     strncpy(zone->name, name, KBD_ZONE_NAME_MAX - 1);
     zone->name[KBD_ZONE_NAME_MAX - 1] = '\0';
     zone->r = r;
@@ -687,6 +719,7 @@ int zone_delete(const char *name) {
 }
 
 int zone_rename(const char *old_name, const char *new_name) {
+    if (!new_name || !*new_name || strlen(new_name) >= KBD_ZONE_NAME_MAX) return -1;
     for (int i = 0; i < g_num_zones; i++) {
         if (strcmp(g_zones[i].name, old_name) == 0) {
             for (int j = 0; j < g_num_zones; j++) {
@@ -1483,7 +1516,18 @@ int kbd_profiles_load_json(void) {
 }
 
 /* Save current zones as a profile to profiles.json */
+/* 1 to 63 bytes. Longer names used to be cut, so saving such a profile again
+ * added another one with the same cut name; an empty one could not be
+ * selected or deleted (1.52.7). */
+int kbd_profile_name_ok(const char *name) {
+    return name && *name && strlen(name) < KBD_PROFILE_NAME_MAX && !strchr(name, '\n');
+}
+
 int kbd_profile_save_json(const char *name) {
+    if (!kbd_profile_name_ok(name)) {
+        LOG_ERROR("[KBD] Invalid profile name (1 to %d bytes expected)", KBD_PROFILE_NAME_MAX - 1);
+        return -1;
+    }
     if (g_num_zones == 0) {
         LOG_INFO("[KBD] Saving profile '%s' without colors", name);
     }
@@ -1516,6 +1560,7 @@ int kbd_profile_save_json(const char *name) {
     }
 
     KbdLedProfile *p = &g_profiles[g_num_profiles];
+    memset(p, 0, sizeof *p);
     strncpy(p->name, name, KBD_PROFILE_NAME_MAX - 1);
     p->num_zones = g_num_zones;
     for (int z = 0; z < g_num_zones; z++) {
@@ -1582,13 +1627,8 @@ int kbd_profile_delete_json(const char *name) {
 
 /* Rename a profile in profiles.json */
 int kbd_profile_rename_json(const char *old_name, const char *new_name) {
-    /* Validate new name */
-    if (!new_name || strlen(new_name) == 0) {
-        LOG_ERROR("[KBD] Invalid new profile name (empty)");
-        return -1;
-    }
-    if (strchr(new_name, '\n') != NULL) {
-        LOG_ERROR("[KBD] Invalid new profile name (contains newline)");
+    if (!kbd_profile_name_ok(new_name)) {
+        LOG_ERROR("[KBD] Invalid profile name (1 to %d bytes expected)", KBD_PROFILE_NAME_MAX - 1);
         return -1;
     }
 
@@ -1615,13 +1655,8 @@ int kbd_profile_rename_json(const char *old_name, const char *new_name) {
 
 /* Create an empty profile in profiles.json */
 int kbd_profile_create_json(const char *name) {
-    /* Validate profile name */
-    if (!name || strlen(name) == 0) {
-        LOG_ERROR("[KBD] Invalid profile name (empty)");
-        return -1;
-    }
-    if (strchr(name, '\n') != NULL) {
-        LOG_ERROR("[KBD] Invalid profile name (contains newline)");
+    if (!kbd_profile_name_ok(name)) {
+        LOG_ERROR("[KBD] Invalid profile name (1 to %d bytes expected)", KBD_PROFILE_NAME_MAX - 1);
         return -1;
     }
 
@@ -1641,6 +1676,7 @@ int kbd_profile_create_json(const char *name) {
 
     /* Create empty profile */
     KbdLedProfile *p = &g_profiles[g_num_profiles];
+    memset(p, 0, sizeof *p);   /* the slot may hold a deleted profile (its base color) */
     strncpy(p->name, name, KBD_PROFILE_NAME_MAX - 1);
     p->name[KBD_PROFILE_NAME_MAX - 1] = '\0';
     p->num_zones = 0;
