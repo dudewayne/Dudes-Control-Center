@@ -8,6 +8,7 @@
  * clevo-fan-control by agramian (GPL-2.0), see COPYRIGHT.md.
  */
 
+#define _GNU_SOURCE   /* pipe2(), environ */
 #include "dcc-common.h"
 #include "dcc-hwmon.h"
 #include <stdio.h>
@@ -16,6 +17,10 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <poll.h>
+#include <signal.h>
+#include <spawn.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <time.h>
 #include <sys/io.h>
@@ -692,10 +697,133 @@ static double csv_num(const char *f) {
     return end == f ? -1.0 : v;
 }
 
+/* --- nvidia-smi in its own process, with a time limit (1.52.7) ---
+ * It ran through popen() in the fan daemon's control loop: while the driver
+ * hangs (seen after driver updates and GPU errors), nvidia-smi does not
+ * return, and the fan control stood still until systemd's watchdog ended it.
+ * Now the daemon never waits for it (gpu_info_async): a call starts it, a
+ * later one takes its answer. The command line tool waits up to
+ * SMI_WAIT_SEC. One that runs too long is killed; no second one is started
+ * while it still exists (a process stuck in the driver cannot be killed). */
+#ifndef SMI_WAIT_SEC           /* overridable for tests */
+#define SMI_WAIT_SEC 3.0
+#endif
+#define SMI_KILL_SEC 5.0
+
+static struct {
+    pid_t pid;                 /* 0 = not running */
+    int fd;                    /* its output */
+    double started;
+    int killed;
+    char buf[512];
+    size_t len;
+} smi = { .fd = -1 };
+static int smi_async = 0;
+
+void gpu_info_async(int on) { smi_async = on; }
+
+static int smi_start(double now) {
+    int p[2];
+    if (pipe2(p, O_CLOEXEC) != 0) return -1;
+    posix_spawn_file_actions_t fa;
+    posix_spawn_file_actions_init(&fa);
+    posix_spawn_file_actions_addopen(&fa, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    posix_spawn_file_actions_adddup2(&fa, p[1], STDOUT_FILENO);
+    posix_spawn_file_actions_addopen(&fa, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    char *argv[] = { DCC_NVIDIA_SMI, "--query-gpu=name,temperature.gpu,power.draw,clocks.gr,clocks.mem,"
+                     "utilization.gpu,memory.used,memory.total,pstate", "--format=csv,noheader,nounits", NULL };
+    pid_t pid;
+    int err = posix_spawn(&pid, DCC_NVIDIA_SMI, &fa, NULL, argv, environ);
+    posix_spawn_file_actions_destroy(&fa);
+    close(p[1]);
+    if (err != 0) { close(p[0]); return -1; }
+    fcntl(p[0], F_SETFL, O_NONBLOCK);
+    smi.pid = pid;
+    smi.fd = p[0];
+    smi.started = now;
+    smi.killed = 0;
+    smi.len = 0;
+    return 0;
+}
+
+/* Take what nvidia-smi has written. Returns 1 when it has ended (its first
+ * line is in smi.buf, "" after a timeout), 0 while it runs. */
+static int smi_collect(double now) {
+    if (smi.fd >= 0) {
+        ssize_t n;
+        char extra[256];
+        while ((n = smi.len < sizeof smi.buf - 1 ? read(smi.fd, smi.buf + smi.len, sizeof smi.buf - 1 - smi.len)
+                                                 : read(smi.fd, extra, sizeof extra)) > 0)
+            if (smi.len < sizeof smi.buf - 1) smi.len += (size_t)n;
+        if (n == 0) { close(smi.fd); smi.fd = -1; }
+    }
+    if (!smi.killed && now - smi.started > SMI_KILL_SEC) {
+        kill(smi.pid, SIGKILL);
+        smi.killed = 1;
+    }
+    if (smi.fd >= 0 && !smi.killed) return 0;
+    if (waitpid(smi.pid, NULL, WNOHANG) == 0) return 0;
+    if (smi.fd >= 0) { close(smi.fd); smi.fd = -1; }
+    smi.pid = 0;
+    if (smi.killed) smi.len = 0;
+    smi.buf[smi.len] = '\0';
+    smi.buf[strcspn(smi.buf, "\n")] = '\0';
+    return 1;
+}
+
+static void smi_parse(char *line, GpuInfo *g) {
+    char *field[9] = { 0 };
+    int n = 0;
+    for (char *save = NULL, *t = strtok_r(line, ",", &save); t && n < 9; t = strtok_r(NULL, ",", &save))
+        field[n++] = t;
+    if (n != 9) return;
+    while (*field[0] == ' ') field[0]++;
+    snprintf(g->name, sizeof g->name, "%s", field[0]);
+    g->temp = (int)csv_num(field[1]);
+    g->power_w = csv_num(field[2]);
+    g->clock_mhz = (int)csv_num(field[3]);
+    g->mem_clock_mhz = (int)csv_num(field[4]);
+    g->util = (int)csv_num(field[5]);
+    g->vram_used_mb = (int)csv_num(field[6]);
+    g->vram_total_mb = (int)csv_num(field[7]);
+    char *ps = field[8];
+    while (*ps == ' ') ps++;
+    snprintf(g->pstate, sizeof g->pstate, "%s", ps);
+    if (g->temp < 1 || g->temp > 130) g->temp = -1;
+}
+
+/* Values of the awake NVIDIA GPU into g; old = the values before. Returns
+ * the time they are from, for the cache. */
+static double smi_read(GpuInfo *g, const GpuInfo *old, double now) {
+    double deadline = now + (smi_async ? 0 : SMI_WAIT_SEC);
+    if (smi.pid == 0 && smi_start(now) != 0) return now;
+    for (;;) {
+        double t = now_sec();
+        if (smi_collect(t)) {
+            double from = smi.started;
+            smi_parse(smi.buf, g);
+            /* the next answer, for the next call */
+            if (smi_async && t - from >= GPU_CACHE_SEC) smi_start(t);
+            return from;
+        }
+        if (t >= deadline) break;
+        struct pollfd p = { .fd = smi.fd, .events = POLLIN };   /* fd -1: just the pause */
+        poll(&p, 1, smi.fd >= 0 ? 50 : 5);
+    }
+    /* Still running: the values before, but not for long. Without them
+     * get_gpu_temp() uses the EC's GPU sensor. */
+    if (old->state == GPU_AWAKE && now - smi.started < SMI_WAIT_SEC) {
+        *g = *old;
+        return smi_async ? -1e9 : now_sec();
+    }
+    return smi_async ? -1e9 : now_sec();
+}
+
 int gpu_info_get(GpuInfo *out) {
     static GpuInfo cache;
     static double cache_time = -1e9;
     double now = now_sec();
+    double read_at = now;
     if (now - cache_time < GPU_CACHE_SEC) { *out = cache; return cache.state; }
 
     GpuInfo g;
@@ -705,6 +833,7 @@ int gpu_info_get(GpuInfo *out) {
     char dev[512];
     int vendor;
     g.state = gpu_find(dev, sizeof dev, &vendor);
+    if (smi.pid && g.state != GPU_AWAKE) smi_collect(now);   /* asleep meanwhile: not needed any more */
     if (g.state == GPU_AWAKE && vendor == GPU_VENDOR_INTEL) {
         char p[600], drv[600] = "";
         snprintf(p, sizeof p, "%s/driver", dev);
@@ -723,36 +852,10 @@ int gpu_info_get(GpuInfo *out) {
         if (base && !strcmp(base + 1, "amdgpu")) amdgpu_read(dev, &g);
         else snprintf(g.name, sizeof g.name, "AMD Radeon GPU");   /* no amdgpu driver: no readings */
     } else if (g.state == GPU_AWAKE && path_exists(DCC_NVIDIA_SMI)) {
-        FILE *p = popen(DCC_NVIDIA_SMI " --query-gpu=name,temperature.gpu,power.draw,clocks.gr,clocks.mem,"
-                        "utilization.gpu,memory.used,memory.total,pstate --format=csv,noheader,nounits 2>/dev/null", "r");
-        char line[512] = "";
-        if (p) {
-            if (!fgets(line, sizeof line, p)) line[0] = '\0';
-            pclose(p);
-        }
-        line[strcspn(line, "\n")] = '\0';
-        char *field[9] = { 0 };
-        int n = 0;
-        for (char *save = NULL, *t = strtok_r(line, ",", &save); t && n < 9; t = strtok_r(NULL, ",", &save))
-            field[n++] = t;
-        if (n == 9) {
-            while (*field[0] == ' ') field[0]++;
-            snprintf(g.name, sizeof g.name, "%s", field[0]);
-            g.temp = (int)csv_num(field[1]);
-            g.power_w = csv_num(field[2]);
-            g.clock_mhz = (int)csv_num(field[3]);
-            g.mem_clock_mhz = (int)csv_num(field[4]);
-            g.util = (int)csv_num(field[5]);
-            g.vram_used_mb = (int)csv_num(field[6]);
-            g.vram_total_mb = (int)csv_num(field[7]);
-            char *ps = field[8];
-            while (*ps == ' ') ps++;
-            snprintf(g.pstate, sizeof g.pstate, "%s", ps);
-            if (g.temp < 1 || g.temp > 130) g.temp = -1;
-        }
+        read_at = smi_read(&g, &cache, now);
     }
     cache = g;
-    cache_time = now;
+    cache_time = read_at;
     *out = g;
     return g.state;
 }
@@ -1016,7 +1119,7 @@ int daemon_send_command(const char *cmd, char *resp, size_t resp_size) {
     /* Send command with newline */
     char cmd_buf[256];
     snprintf(cmd_buf, sizeof(cmd_buf), "%s\n", cmd);
-    ssize_t sent = write(fd, cmd_buf, strlen(cmd_buf));
+    ssize_t sent = send(fd, cmd_buf, strlen(cmd_buf), MSG_NOSIGNAL);
     if (sent < 0) {
         fprintf(stderr, "Error: Failed to send command\n");
         close(fd);
@@ -1025,11 +1128,21 @@ int daemon_send_command(const char *cmd, char *resp, size_t resp_size) {
 
     /* Receive response */
     memset(resp, 0, resp_size);
-    ssize_t received = read(fd, resp, resp_size - 1);
-    if (received < 0) {
-        fprintf(stderr, "Error: Failed to receive response\n");
-        close(fd);
-        return -1;
+    /* up to the NUL byte that ends every reply, with a time limit (1.52.7) */
+    size_t received = 0;
+    while (received < resp_size - 1) {
+        struct pollfd p = { .fd = fd, .events = POLLIN };
+        int r = poll(&p, 1, 5000);
+        if (r < 0 && errno == EINTR) continue;
+        ssize_t k = r > 0 ? read(fd, resp + received, resp_size - 1 - received) : -1;
+        if (k < 0) {
+            fprintf(stderr, r > 0 ? "Error: Failed to receive response\n" : "Error: No answer from the daemon\n");
+            close(fd);
+            return -1;
+        }
+        if (k == 0) break;
+        received += (size_t)k;
+        if (resp[received - 1] == '\0') break;
     }
     if (received == 0) {
         fprintf(stderr, "Error: Daemon closed connection unexpectedly\n");

@@ -1221,6 +1221,21 @@ static void fan_control_step(void) {
     }
 }
 
+/* Is this PID another running fan daemon? (1.52.7) After a crash the PID file
+ * stays, and its number may belong to any other program by then: the daemon
+ * refused to start because of it. */
+static int is_fan_daemon(int pid) {
+    if (pid <= 1 || pid == (int)getpid()) return 0;
+    char path[64], name[32] = "";
+    snprintf(path, sizeof path, "/proc/%d/comm", pid);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    if (!fgets(name, sizeof name, f)) name[0] = '\0';
+    fclose(f);
+    name[strcspn(name, "\n")] = '\0';
+    return strcmp(name, "dcc-fan-daemon") == 0;
+}
+
 int main(int argc, char *argv[]) {
     int daemon_mode = 1;
     
@@ -1276,13 +1291,10 @@ int main(int argc, char *argv[]) {
         FILE *pf = fopen(pid_file, "r");
         if (pf) {
             int old_pid;
-            if (fscanf(pf, "%d", &old_pid) == 1) {
-                /* Check if old process is still alive */
-                if (kill(old_pid, 0) == 0) {
-                    fprintf(stderr, "%s: Another instance already running (PID %d). Exiting.\n", PROGRAM_NAME, old_pid); /* Before logging init */
-                    fclose(pf);
-                    return EXIT_FAILURE;
-                }
+            if (fscanf(pf, "%d", &old_pid) == 1 && is_fan_daemon(old_pid)) {
+                fprintf(stderr, "%s: Another instance already running (PID %d). Exiting.\n", PROGRAM_NAME, old_pid); /* Before logging init */
+                fclose(pf);
+                return EXIT_FAILURE;
             }
             fclose(pf);
         }
@@ -1324,6 +1336,8 @@ int main(int argc, char *argv[]) {
         memset(client_buffers[i], 0, BUFFER_SIZE);
     }
     
+    gpu_info_async(1);   /* the control loop never waits for nvidia-smi */
+
     /* Initialize EC access */
     int ec_state = ec_init();
     if (ec_state == EC_INIT_DISABLED || ec_state == EC_INIT_IMPLAUSIBLE) {

@@ -15,6 +15,8 @@
 #define main daemon_main
 #include "dcc-fan-daemon.c"
 #undef main
+#include <sys/prctl.h>
+#include <sys/wait.h>
 
 static int m_cpu = 50, m_gpu = -1, m_fail_write = 0, m_last_write = -1, m_writes = 0, m_write_ms = 0;
 int mock_cpu_temp(void) { return m_cpu; }
@@ -236,6 +238,16 @@ int main(void) {
     cmd("STATUS\n");
     CHECK(strstr(resp, "EC_ACCESS=none\n") && strstr(resp, "EC_REASON="), "module gone: STATUS reports no access with the reason");
     m_backend = "module"; monitor_only = 0;
+
+    /* 1.52.7: the PID file of a crashed daemon may name any other program */
+    pid_t other = fork();
+    if (other == 0) { prctl(PR_SET_NAME, "dcc-fan-daemon"); pause(); _exit(0); }
+    usleep(200000);
+    CHECK(is_fan_daemon((int)other), "PID file: another running fan daemon is recognized");
+    kill(other, SIGKILL);
+    waitpid(other, NULL, 0);
+    CHECK(!is_fan_daemon((int)other) && !is_fan_daemon((int)getppid()) && !is_fan_daemon((int)getpid()) &&
+          !is_fan_daemon(0) && !is_fan_daemon(-1), "PID file: an ended process or another program does not stop the start");
 
     printf("\n%d failure(s)\n", fails);
     return fails != 0;

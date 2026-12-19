@@ -83,7 +83,8 @@ typedef struct {
     int clock_mhz, mem_clock_mhz, util, vram_used_mb, vram_total_mb;   /* -1 unknown */
     char pstate[8];
 } GpuInfo;
-int gpu_info_get(GpuInfo *out);   /* returns state; values only when awake (cached 3 s) */
+int gpu_info_get(GpuInfo *out);   /* returns state; values only when awake (cached 0.9 s) */
+void gpu_info_async(int on);      /* 1 = never wait for nvidia-smi, values about 1 s old (daemon, 1.52.7) */
 
 /* --- Temperature reading functions --- */
 int get_cpu_temp(void);           /* Returns CPU temperature in °C, or -1 on error */

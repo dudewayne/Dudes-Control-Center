@@ -33,6 +33,7 @@
 #include <linux/mutex.h>
 #include <linux/workqueue.h>
 #include <linux/delay.h>
+#include <linux/version.h>
 
 #define DCC_FAN_NAME "dcc_fan"
 #define CLEVO_WMI_METHOD_GUID "ABBC0F6D-8EA1-11D1-00A0-C90629100000"
@@ -81,6 +82,14 @@ static bool failsafe;                   /* the watchdog set 100% */
 static bool use_wmi;                    /* writes go through WMI (else EC) */
 static void dcc_watchdog_fn(struct work_struct *work);
 static DECLARE_DELAYED_WORK(dcc_watchdog, dcc_watchdog_fn);
+#define DCC_WATCHDOG_RETRY_SEC 5        /* fail-safe write failed: try again */
+
+/* 6.17 renamed system_wq; the old name will be removed (1.52.7) */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 17, 0)
+#define dcc_wq system_percpu_wq
+#else
+#define dcc_wq system_wq
+#endif
 
 static int ec_byte(u8 reg, u8 *val)
 {
@@ -181,23 +190,34 @@ static int dcc_duty_set(int ch, long val)
 	err = dcc_apply_locked();
 	mutex_unlock(&dcc_lock);
 	if (watchdog_sec > 0)
-		mod_delayed_work(system_wq, &dcc_watchdog, (unsigned long)watchdog_sec * HZ);
+		mod_delayed_work(dcc_wq, &dcc_watchdog, (unsigned long)watchdog_sec * HZ);
 	return err;
 }
 
 /* No duty written for watchdog_sec: the controlling program is gone */
 static void dcc_watchdog_fn(struct work_struct *work)
 {
+	static bool failed;     /* said once, not at every try */
+
 	mutex_lock(&dcc_lock);
 	if (controlled && watchdog_sec > 0) {
 		duty_set[0] = duty_set[1] = 255;
 		failsafe = true;
+		cached_ok[0] = cached_ok[1] = false;
 		/* pr_*, not dev_*: may run while the device is being removed */
-		if (dcc_apply_locked())
-			pr_err(DCC_FAN_NAME ": watchdog: could not set the fans to 100%%\n");
-		else
+		if (dcc_apply_locked()) {
+			/* Until it works (1.52.7: it was tried only once). A new
+			 * duty or unloading the module ends this. */
+			if (!failed)
+				pr_err(DCC_FAN_NAME ": watchdog: could not set the fans to 100%%, trying again every %d s\n",
+				       DCC_WATCHDOG_RETRY_SEC);
+			failed = true;
+			mod_delayed_work(dcc_wq, &dcc_watchdog, DCC_WATCHDOG_RETRY_SEC * HZ);
+		} else {
 			pr_warn(DCC_FAN_NAME ": watchdog: no fan update for %d s, fans set to 100%%\n",
 				watchdog_sec);
+			failed = false;
+		}
 	}
 	mutex_unlock(&dcc_lock);
 }

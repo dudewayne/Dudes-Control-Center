@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 static int fails = 0;
@@ -166,6 +167,37 @@ int main(void) {
     usleep(1200000);
     CHECK(gpu_info_get(&g) == GPU_AWAKE && g.temp == -1 && g.power_w < 0 && g.clock_mhz == 300,
           "[N/A] fields read as unknown");
+
+    /* 1.52.7: nvidia-smi has a time limit, and the daemon never waits for it */
+    put_abs("nvidia-smi", "#!/bin/sh\nexec sleep 60\n");
+    usleep(1000000);
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    gpu_info_get(&g);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    double took = (double)(t1.tv_sec - t0.tv_sec) + (t1.tv_nsec - t0.tv_nsec) / 1e9;
+    CHECK(took > 2.5 && took < 3.5 && g.state == GPU_AWAKE, "a hanging nvidia-smi: given up after 3 s");
+    gpu_info_async(1);
+    usleep(1000000);
+    double longest = 0;
+    int gone = 0;
+    for (int i = 0; i < 25; i++) {                   /* killed after 5 s, the next one works */
+        if (i == 5) put_abs("nvidia-smi", "#!/bin/sh\nsleep 0.3\necho 'GPU, 51, 20, 300, 405, 0, 10, 8000, P8'\n");
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        gpu_info_get(&g);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        took = (double)(t1.tv_sec - t0.tv_sec) + (t1.tv_nsec - t0.tv_nsec) / 1e9;
+        if (took > longest) longest = took;
+        if (g.temp == -1) gone = 1;
+        if (g.temp == 51) break;
+        usleep(250000);
+    }
+    CHECK(longest < 0.1 && gone && g.temp == 51, "in the daemon: no call waits for it; killed after 5 s and started again");
+    put_abs("nvidia-smi", "#!/bin/sh\necho 'GPU, 52, 20, 300, 405, 0, 10, 8000, P8'\n");
+    for (int i = 0; i < 4; i++) { usleep(1000000); gpu_info_get(&g); }
+    CHECK(g.temp == 52, "in the daemon: new values with one call per second");
+    gpu_info_async(0);
+    usleep(1000000);
 
     /* AMD GPU (1.42.0): amdgpu sysfs, nothing read while it sleeps */
     if (system("rm -rf pci/0000:02:00.0") != 0) return 1;
