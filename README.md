@@ -46,7 +46,7 @@ The package:
 - installs the daemons, GUI, CLIs and systemd units, and starts the services
 - installs the man pages (`man dudes-control-center`) and, for the GUI's Help tab, the README, changelog and license in `/usr/share/doc/dudes-control-center/`
 - builds and loads the `ite_829x` keyboard module and the `dcc_fan` fan module with DKMS (signed with your MOK key if Secure Boot is set up); `dcc_fan` is also loaded at boot
-- creates the group `dudes-control-center` and adds your user to it (only its members and root may control the daemons)
+- creates the group `dudes-control-center` and, at the first installation, adds your user to it (only its members and root may control the daemons)
 - writes your user name to `/etc/dudes-control-center/user`, so the root daemons use your `~/.config/dudes-control-center/profiles.json` (see [Configuration](#configuration))
 
 Uninstall with `sudo apt remove dudes-control-center`; `sudo apt purge dudes-control-center` also removes the configuration and logs. On Fedora `sudo dnf remove dudes-control-center`, on Arch `sudo pacman -R dudes-control-center` (both keep the configuration in `/etc/dudes-control-center` and the logs).

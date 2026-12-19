@@ -10,6 +10,34 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ### Fixed
 
+**Fan control**
+- **A hanging `nvidia-smi` no longer stops the fan control.** The fan daemon waited for it without a time limit, so a stuck NVIDIA driver kept it from the temperature checks until systemd restarted it. It now runs beside the fan control and is ended after 5 seconds; meanwhile the GPU temperature comes from the notebook's own sensor.
+- **The `dcc_fan` watchdog keeps trying.** When no program controls the fans any more and setting them to 100% fails, the kernel module tries again every 5 seconds. It used to try once.
+- **The fan daemon starts after a crash even if another program has its old process number.** It took that program for a second fan daemon and refused to start.
+
+**CPU**
+- **Frequencies set by command stay.** `SET_MAX_FREQ`, `SET_MIN_FREQ` and governor policies with frequencies answered OK and were undone within 6 seconds. They now stay until a profile is applied; the hard limit remains the maximum.
+- **No more rewriting every 5 seconds on CPUs with two kinds of cores.** If the hard limit is above what a core can do, the daemon wrote and logged the limit again and again.
+- **The first CPU profile you create is no longer active without being applied**, and a new power mode does not take over the energy preference of a deleted one.
+- **`dcc-cpu-cli` reports errors.** `--apply-profile`, `--governor` and `--hard-limit` returned success even when the daemon refused; `--apply-profile abc` applied profile 0. `dcc-cpu-cli` and `dcc-fan-cli` also no longer wait forever for a daemon that does not answer, and the example in the help (`--governor perf`) is now a governor that works.
+- **The battery charge limit can be stored on every installation**, also if `/etc/dudes-control-center` did not exist when the CPU daemon started.
+- **The hard limit check that runs beside the daemon finds the right user** when `/etc/dudes-control-center/user` names one that no longer exists. It did nothing then, without a message.
+
+**Keyboard**
+- **No flood of log messages when the keyboard backlight disappears during an effect** (driver unloaded, controller reset). The daemon reports it once, stops the effect, and shows the active profile again when the backlight is back.
+- **A new keyboard profile is empty.** It could start with the base color and effect of a profile deleted before.
+- **Profile names are checked.** Names longer than 63 bytes were cut, and each save added another profile with the same name; empty names were accepted.
+- **Missing or wrong values in keyboard daemon commands are errors.** A missing one was replaced by the value before it, and text counted as 0, so `SET_COLOR abc` switched the keys off.
+
+**Security and installation**
+- **Rejected connections no longer fill the log.** Any user could write as many lines as they wanted into the logs; now there are at most 5 a minute, then only their number.
+- **The way to `profiles.json` is checked and opened in one step.** A symbolic link exchanged between the check and the opening could have led the root daemons to another user's file.
+- **An update does not add anyone to the `dudes-control-center` group again.** Whoever installed it was added each time, also after having been removed from the group. Only the first installation does that now.
+- The GUI saves its window position through a temporary file, so `config.json` is never left half written.
+- The fan module uses the new name of a kernel function that newer kernels will remove. The automatic builds on GitHub have read-only rights and use fixed versions of their building blocks.
+
+With this, all findings of the code and security review of 1.52.2 are fixed. One is only explained: the Arch `PKGBUILD` cannot contain the checksum of the source archive it is part of.
+
 ## [1.52.6] - 2026-12-19
 
 ### Fixed
