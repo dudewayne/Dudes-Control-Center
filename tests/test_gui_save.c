@@ -1429,9 +1429,11 @@ int main(int argc, char **argv) {
         GThread *th = g_thread_new("refuse", conn_refuse, GINT_TO_POINTER(lst));
         static AppData ra;
         ra.socket_fd = ra.cpu_socket_fd = ra.kbd_socket_fd = -1;
-        ra.kbd_off_switch = g_object_ref_sink(gtk_switch_new());
+        int display = gtk_init_check(NULL, NULL);    /* none on the CI */
+        if (display) ra.kbd_off_switch = g_object_ref_sink(gtk_switch_new());
         memset(ra.kbd_wizard_mapping, -1, sizeof ra.kbd_wizard_mapping);
-        kbd_sync_power_switch(&ra);
+        if (display) kbd_sync_power_switch(&ra);
+        else kbd_ensure_connected(&ra);
         int n = g_atomic_int_get(&conn_accepts);
         shutdown(lst, SHUT_RDWR);
         g_thread_join(th);
@@ -1443,7 +1445,9 @@ int main(int argc, char **argv) {
         char cwd[1024];
         if (!getcwd(cwd, sizeof cwd)) cwd[0] = 0;
         g_mkdir_with_parents("nosockets", 0755);
-        if (chdir("nosockets") == 0) {
+        if (!display) {
+            printf("SKIP  T: error windows (no display)\n");
+        } else if (chdir("nosockets") == 0) {
             guint tm = g_timeout_add(100, dialogs_close, NULL);
             connect_to_daemon(&ra, 0);
             gint64 until = g_get_monotonic_time() + 400000;
