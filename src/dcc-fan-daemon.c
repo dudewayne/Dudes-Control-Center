@@ -80,6 +80,7 @@ static int current_fan_duty = 20; /* Last duty successfully written to the EC */
 #define EMERGENCY_TEMP_C        95   /* Any mode: force 100% at or above this temperature */
 #define EMERGENCY_HYSTERESIS_C   5   /* ...and keep it until temp drops this far below */
 #define LOOP_STALL_WARN_SEC     10   /* Log if one main-loop iteration takes this long */
+#define CLIENT_TURN_SEC       0.25   /* One client's commands per loop pass, see handle_client() */
 #define SD_WATCHDOG_PING_SEC     2   /* How often to ping the systemd watchdog */
 
 /* Safety override state: while active, fans are held at 100% in any mode */
@@ -933,31 +934,44 @@ static int send_response(int client_fd, const char *data, size_t len) {
     return 0;
 }
 
+/* Is there a complete command in the client's buffer? */
+static int client_has_command(int client_idx) {
+    return client_fds[client_idx] >= 0 &&
+           memchr(client_buffers[client_idx], '\n', (size_t)client_buffer_len[client_idx]) != NULL;
+}
+
 /* Handle client connection - process ALL available complete commands
  * Returns: 0 if client still connected, 1 if client disconnected */
 static int handle_client(int client_fd, int client_idx) {
     char response[RESPONSE_SIZE];
 
-    /* Read whatever is available (socket is non-blocking) */
-    int space = BUFFER_SIZE - 1 - client_buffer_len[client_idx];
-    if (space <= 0) {
-        drop_client(client_idx, "command too long");
-        return 1;
+    /* Commands left from the last turn come first; only then read what is
+     * available (socket is non-blocking) */
+    if (!client_has_command(client_idx)) {
+        int space = BUFFER_SIZE - 1 - client_buffer_len[client_idx];
+        if (space <= 0) {
+            drop_client(client_idx, "command too long");
+            return 1;
+        }
+        ssize_t bytes_read = recv(client_fd, client_buffers[client_idx] + client_buffer_len[client_idx],
+                                  (size_t)space, MSG_DONTWAIT);
+        if (bytes_read == 0) {
+            drop_client(client_idx, "closed by peer");
+            return 1;
+        }
+        if (bytes_read < 0) {
+            if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) return 0;
+            drop_client(client_idx, strerror(errno));
+            return 1;
+        }
+        client_buffer_len[client_idx] += (int)bytes_read;
     }
-    ssize_t bytes_read = recv(client_fd, client_buffers[client_idx] + client_buffer_len[client_idx],
-                              (size_t)space, MSG_DONTWAIT);
-    if (bytes_read == 0) {
-        drop_client(client_idx, "closed by peer");
-        return 1;
-    }
-    if (bytes_read < 0) {
-        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) return 0;
-        drop_client(client_idx, strerror(errno));
-        return 1;
-    }
-    client_buffer_len[client_idx] += (int)bytes_read;
 
-    /* Process every complete line in the buffer */
+    /* Process the complete lines in the buffer, but not longer than one turn
+     * (1.52.3): every fan write takes 0.5 s, and a packet full of SET_MANUAL
+     * commands kept the main loop from the temperature checks and the
+     * watchdog for up to 39 s. The main loop comes back for the rest. */
+    double turn_end = monotonic_seconds() + CLIENT_TURN_SEC;
     char *newline;
     while ((newline = memchr(client_buffers[client_idx], '\n', (size_t)client_buffer_len[client_idx])) != NULL) {
         size_t cmd_len = (size_t)(newline - client_buffers[client_idx]) + 1;  /* incl. newline */
@@ -986,6 +1000,7 @@ static int handle_client(int client_fd, int client_idx) {
             drop_client(client_idx, "not reading responses");
             return 1;
         }
+        if (monotonic_seconds() >= turn_end) break;
     }
 
     return 0;  /* Client still connected */
@@ -1382,6 +1397,8 @@ int main(int argc, char *argv[]) {
         if (until_control < 0) until_control = 0;
         if (until_control > 1.0) until_control = 1.0;
         struct timeval timeout;
+        for (int i = 0; i < MAX_CLIENTS; i++)      /* commands left from the last turn: don't wait */
+            if (client_has_command(i)) until_control = 0;
         timeout.tv_sec = (time_t)until_control;
         timeout.tv_usec = (suseconds_t)((until_control - (double)timeout.tv_sec) * 1e6);
 
@@ -1392,9 +1409,9 @@ int main(int argc, char *argv[]) {
             break;
         }
 
-        if (activity > 0) {
+        {
             /* Check for new connections */
-            if (FD_ISSET(server_fd, &read_fds)) {
+            if (activity > 0 && FD_ISSET(server_fd, &read_fds)) {
                 int client_fd = accept4(server_fd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
                 if (client_fd >= 0 && !dcc_peer_authorized(client_fd)) {
                     dcc_reject_client(client_fd);
@@ -1423,7 +1440,8 @@ int main(int argc, char *argv[]) {
 
             /* Handle existing clients */
             for (int i = 0; i < MAX_CLIENTS; i++) {
-                if (client_fds[i] >= 0 && FD_ISSET(client_fds[i], &read_fds)) {
+                if (client_fds[i] >= 0 &&
+                    (client_has_command(i) || (activity > 0 && FD_ISSET(client_fds[i], &read_fds)))) {
                     handle_client(client_fds[i], i);
                 }
             }

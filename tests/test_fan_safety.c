@@ -16,10 +16,10 @@
 #include "dcc-fan-daemon.c"
 #undef main
 
-static int m_cpu = 50, m_gpu = -1, m_fail_write = 0, m_last_write = -1, m_writes = 0;
+static int m_cpu = 50, m_gpu = -1, m_fail_write = 0, m_last_write = -1, m_writes = 0, m_write_ms = 0;
 int mock_cpu_temp(void) { return m_cpu; }
 int mock_gpu_temp(void) { return m_gpu; }
-int mock_set_fan_duty(int pct) { if (m_fail_write) return -1; m_last_write = pct; m_writes++; return 0; }
+int mock_set_fan_duty(int pct) { if (m_fail_write) return -1; if (m_write_ms) usleep((useconds_t)m_write_ms * 1000); m_last_write = pct; m_writes++; return 0; }
 int mock_cpu_rpm(void) { return 3011; }
 int mock_gpu_rpm(void) { return 2930; }
 static int m_cpu_duty = 50, m_gpu_duty = -1;   /* -1: EC did not answer */
@@ -148,6 +148,24 @@ int main(void) {
     }
     CHECK(dropped && client_fds[0] == -1, "client that never reads is dropped instead of blocking");
     close(sv[1]);
+
+    /* 9b. a packet full of slow commands (1.52.3: 78 x SET_MANUAL blocked the
+     * loop for 39 s): one turn at a time, nothing lost, also when the client
+     * has closed the connection already */
+    int sb[2]; socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0, sb);
+    client_fds[0] = sb[0]; num_clients = 1; client_buffer_len[0] = 0;
+    m_write_ms = 300; m_writes = 0; m_cpu = 50;
+    (void)!write(sb[1], "SET_MANUAL 41\nSET_MANUAL 42\nSET_MANUAL 43\nGET_LOG", 49);
+    shutdown(sb[1], SHUT_WR);
+    handle_client(sb[0], 0);
+    CHECK(m_writes == 1 && client_has_command(0), "a slow command ends the client's turn, the rest waits (1.52.3)");
+    handle_client(sb[0], 0);
+    handle_client(sb[0], 0);
+    CHECK(m_writes == 3 && m_last_write == 43 && !client_has_command(0) && client_fds[0] >= 0,
+          "waiting commands run in order, also after the client closed its side");
+    handle_client(sb[0], 0);
+    CHECK(client_fds[0] == -1, "then the closed connection is dropped");
+    close(sb[1]); m_write_ms = 0;
 
     /* 10. systemd notify message reaches NOTIFY_SOCKET */
     int ns = socket(AF_UNIX, SOCK_DGRAM, 0);

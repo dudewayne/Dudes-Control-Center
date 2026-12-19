@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.52.3] - 2026-12-19
 
 ### Fixed
+- **Many fan commands at once no longer stop the temperature checks.** Every fan write takes half a second, and the fan daemon worked through everything one client had sent before it did anything else: 78 `SET_MANUAL` commands in one packet kept it from the temperature checks, the 95 °C emergency override and the systemd watchdog for 39 seconds, after which systemd restarted it. Each client now gets a short turn, and its remaining commands are carried out in order between the temperature checks and the other clients. The GUI waits for every answer and never sent such bursts.
 
 ## [1.52.2] - 2026-12-10
 
