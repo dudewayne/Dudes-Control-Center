@@ -6,13 +6,18 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The jobs only read the repository (1.52.7). Actions are pinned to a commit:
+# a tag can be moved to other code.
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     # Same base as Linux Mint 22 / Ubuntu 24.04
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install build dependencies
         run: |
@@ -41,7 +46,7 @@ jobs:
         run: make deb-check
 
       - name: Upload .deb
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dudes-control-center-deb
           path: build-deb/*.deb
@@ -55,7 +60,7 @@ jobs:
 
       - name: Upload test logs on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: test-work
           path: test-work.tar.gz
@@ -73,7 +78,7 @@ jobs:
       - name: Install build dependencies
         run: dnf -y install git gcc make pkgconf-pkg-config gtk3-devel libdbusmenu-gtk3-devel cjson-devel gettext gzip rpm-build findutils
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Build RPM
         run: |
@@ -93,7 +98,7 @@ jobs:
         run: bash tests/check_pkg.sh "$(cat VERSION)"
 
       - name: Upload RPM
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dudes-control-center-rpm
           path: build-rpm/RPMS/x86_64/*.rpm
@@ -110,7 +115,7 @@ jobs:
       - name: Install build dependencies
         run: pacman -Syu --noconfirm --needed base-devel git gtk3 libdbusmenu-gtk3 cjson gettext pkgconf
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: PKGBUILD version matches VERSION
         run: grep -qx "pkgver=$(cat VERSION)" packaging/arch/PKGBUILD
@@ -138,7 +143,7 @@ jobs:
         run: bash tests/check_pkg.sh "$(cat VERSION)"
 
       - name: Upload package
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dudes-control-center-arch
           path: /tmp/pkg/*.pkg.tar.zst

@@ -1616,10 +1616,6 @@ static void config_write(cJSON *json) {
 
 /* Save window position to config.json */
 static void save_window_position(AppData *app) {
-    const char *config_dir = g_get_user_config_dir();
-    char config_path[512];
-    snprintf(config_path, sizeof(config_path), "%s/dudes-control-center/config.json", config_dir);
-
     /* keep the other settings (keyboard_layout, 1.28.0) */
     cJSON *json = config_read();
     cJSON_DeleteItemFromObject(json, "window_x");
@@ -1631,16 +1627,9 @@ static void save_window_position(AppData *app) {
     cJSON_AddNumberToObject(json, "window_width", app->window_width);
     cJSON_AddNumberToObject(json, "window_height", app->window_height);
 
-    char *json_str = cJSON_Print(json);
-    FILE *f = fopen(config_path, "w");
-    if (f) {
-        fprintf(f, "%s\n", json_str);
-        fclose(f);
-        g_print("[GUI] Saved window position to config.json: %d,%d %ux%u\n",
-                app->window_x, app->window_y, app->window_width, app->window_height);
-    }
-
-    cJSON_free(json_str);
+    config_write(json);   /* through a temporary file (1.52.7): complete or unchanged */
+    g_print("[GUI] Saved window position to config.json: %d,%d %ux%u\n",
+            app->window_x, app->window_y, app->window_width, app->window_height);
     cJSON_Delete(json);
 }
 

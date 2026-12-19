@@ -16,10 +16,22 @@ DCC_USER_FILE="${DCC_USER_FILE:-/etc/dudes-control-center/user}"
 if [ -n "${DCC_PROFILES_PATH:-}" ] && [ "${DCC_PROFILES_PATH#/}" != "$DCC_PROFILES_PATH" ]; then
     PROFILES_FILE="$DCC_PROFILES_PATH"
 else
+    # A name that is no user (any more), or root, is skipped like in the
+    # daemons (1.52.7: the script did nothing then, without a message)
+    usable_user() {
+        local id
+        [ -n "$1" ] || return 1
+        id=$(getent passwd "$1" | cut -d: -f3)
+        [ -n "$id" ] && [ "$id" != 0 ]
+    }
     DCC_USER=""
-    [ -r "$DCC_USER_FILE" ] && DCC_USER=$(head -n 1 "$DCC_USER_FILE" | tr -d '[:space:]')
-    [ -z "$DCC_USER" ] && DCC_USER=$(getent group dudes-control-center | cut -d: -f4 | cut -d, -f1)
-    [ -z "$DCC_USER" ] && DCC_USER=$(getent passwd 1000 | cut -d: -f1)
+    FROM_FILE=""
+    [ -r "$DCC_USER_FILE" ] && FROM_FILE=$(head -n 1 "$DCC_USER_FILE" | tr -d '[:space:]')
+    for u in "$FROM_FILE" $(getent group dudes-control-center | cut -d: -f4 | tr ',' ' ') \
+             "$(getent passwd 1000 | cut -d: -f1)"; do
+        if usable_user "$u"; then DCC_USER="$u"; break; fi
+    done
+    [ -n "$DCC_USER" ] || exit 0    # no desktop user yet
     USER_HOME=$(getent passwd "$DCC_USER" | cut -d: -f6)
     PROFILES_FILE="$USER_HOME/.config/dudes-control-center/profiles.json"
 fi

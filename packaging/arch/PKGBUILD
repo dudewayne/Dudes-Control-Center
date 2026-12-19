@@ -17,6 +17,8 @@ optdepends=('linux-headers: build the kernel modules for the stock kernel'
 install=dudes-control-center.install
 options=('!debug')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# The checksum cannot be given here: this file is part of the tarball it would
+# describe. "updpkgsums" writes the one of the downloaded tarball.
 sha256sums=('SKIP')
 
 build() {
