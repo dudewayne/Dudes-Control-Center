@@ -698,8 +698,8 @@ static double csv_num(const char *f) {
 }
 
 /* --- nvidia-smi in its own process, with a time limit (1.52.7) ---
- * It ran through popen() in the fan daemon's control loop: while the driver
- * hangs (seen after driver updates and GPU errors), nvidia-smi does not
+ * It ran through popen() in the fan daemon's control loop: if the driver
+ * hangs, nvidia-smi does not
  * return, and the fan control stood still until systemd's watchdog ended it.
  * Now the daemon never waits for it (gpu_info_async): a call starts it, a
  * later one takes its answer. The command line tool waits up to
