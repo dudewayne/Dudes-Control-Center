@@ -10,6 +10,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ### Fixed
 - **Many fan commands at once no longer stop the temperature checks.** Every fan write takes half a second, and the fan daemon worked through everything one client had sent before it did anything else: 78 `SET_MANUAL` commands in one packet kept it from the temperature checks, the 95 °C emergency override and the systemd watchdog for 39 seconds, after which systemd restarted it. Each client now gets a short turn, and its remaining commands are carried out in order between the temperature checks and the other clients. The GUI waits for every answer and never sent such bursts.
+- **A missing or invalid number no longer switches the fans off.** The fan daemon read text as 0, so `SET_MANUAL abc`, or `SET_MANUAL` without a number, answered OK and stopped the fans (only the emergency override at 95 °C was left). `dcc-fan-cli --set abc` did the same. All numbers in fan daemon commands are now checked completely, and wrong ones are refused with an error and without any change; `SET_AUTO` takes only 0 or 1.
 
 ## [1.52.2] - 2026-12-10
 

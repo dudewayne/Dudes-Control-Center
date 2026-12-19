@@ -982,6 +982,17 @@ int clamp(int v, int lo, int hi) {
     return clamp_impl(v, lo, hi);
 }
 
+int dcc_parse_number(const char *s, char end) {
+    int v = 0, digits = 0;
+    if (!s) return -1;
+    for (; *s >= '0' && *s <= '9'; s++) {
+        v = v * 10 + (*s - '0');
+        if (v > 99999) return -1;
+        digits = 1;
+    }
+    return digits && (*s == '\0' || *s == end) ? v : -1;
+}
+
 /* --- Daemon socket communication --- */
 
 int daemon_send_command(const char *cmd, char *resp, size_t resp_size) {

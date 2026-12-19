@@ -181,7 +181,7 @@ static int run_auto_mode(void) {
 
 static int run_set_mode(int percentage) {
     if (percentage < 0 || percentage > 100 || percentage % 10 != 0) {
-        fprintf(stderr, "Error: Percentage must be in 10%% steps (10, 20, ..., 100)\n");
+        fprintf(stderr, "Error: Percentage must be in 10%% steps (0, 10, 20, ..., 100)\n");
         return EXIT_FAILURE;
     }
     
@@ -302,6 +302,13 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    /* Check the percentage before anything else, so a typing error cannot
+     * reach the fans (1.52.3: --set abc was taken as 0, fans off) */
+    if (argc > 2 && !strcmp(argv[1], "--set") && dcc_parse_number(argv[2], '\0') < 0) {
+        fprintf(stderr, "Error: '%s' is not a percentage (0, 10, ..., 100)\n", argv[2]);
+        return EXIT_FAILURE;
+    }
+
     /* Initialize EC access: the dcc_fan module, or direct port I/O only if
      * the administrator enabled it and the EC looks like a Clevo EC (1.41.0) */
     int ec_state = ec_init();
@@ -335,7 +342,7 @@ int main(int argc, char *argv[]) {
                 return EXIT_FAILURE;
             }
             
-            int pct = atoi(argv[++i]);
+            int pct = dcc_parse_number(argv[++i], '\0');
             int result = run_set_mode(pct);
             ec_cleanup();
             return result;

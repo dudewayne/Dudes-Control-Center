@@ -107,6 +107,10 @@ int fan_duty_plausible(int duty, int rpm);
 /* "CPU Fan: 3011 RPM (50%)" - RPM measured, percent = EC duty (duty < 0: unknown) */
 void format_fan_text(char *buf, size_t size, const char *name, int rpm, int duty);
 int clamp(int v, int lo, int hi);
+/* A whole number from 0 to 99999 in s, ending at the end of the text or at
+ * the character "end" ('\0': only the end of the text). -1 for everything
+ * else: atoi() makes 0 of it, and 0 switches the fans off (1.52.3). */
+int dcc_parse_number(const char *s, char end);
 
 /* --- Shared config path (used by all daemons and GUI) --- */
 /* profiles.json of the desktop user: dcc_profiles_path() (secure.h).

@@ -80,6 +80,27 @@ int main(void) {
     CHECK(auto_mode_enabled && override_reason == OVERRIDE_NONE,
           "manual set during the emergency -> auto mode when it clears");
 
+    /* 3b. a missing or invalid number is refused and changes nothing
+     * (1.52.3: it was taken as 0, so SET_MANUAL abc stopped the fans) */
+    m_cpu = 70; steps(6);
+    {
+        static const char *bad[] = { "SET_MANUAL", "SET_MANUAL ", "SET_MANUAL abc", "SET_MANUAL 5x", "SET_MANUAL x5",
+            "SET_MANUAL -1", "SET_MANUAL 101", "SET_MANUAL 50.5", "SET_MANUAL 99999999999999999999", "SET_MANUAL 4294967296",
+            "SET_AUTO", "SET_AUTO off", "SET_AUTO 2", "ACTIVATE_PROFILE", "SET_ACTIVE_PROFILE x", "GET_PROFILE", "GET_PROFILE x",
+            "DELETE_PROFILE", "DELETE_PROFILE x", "RENAME_PROFILE x New", "ADD_CURVE_POINT x 50 50", "ADD_CURVE_POINT 0 x 50",
+            "ADD_CURVE_POINT 0 50", "ADD_CURVE_POINT 0 50 x", "DELETE_CURVE_POINT 0", "DELETE_CURVE_POINT 0 x",
+            "SET_CURVE_POINTS 0", "SET_CURVE_POINTS x 0", "SET_CURVE_POINTS 0 x", "SET_CURVE_POINTS 0 1x,50,50", "GET_CURVE_FOR_TEMP x" };
+        FanProfile was = profiles[0];
+        int duty = current_fan_duty, w = m_writes, wrong = 0;
+        for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
+            if (strncmp(cmd(bad[i]), "ERROR", 5) != 0) { printf("accepted: %s -> %s", bad[i], resp); wrong++; }
+        CHECK(wrong == 0, "missing or invalid numbers are refused (1.52.3)");
+        CHECK(auto_mode_enabled && current_fan_duty == duty && m_writes == w && num_profiles == 1 &&
+              !memcmp(&was, &profiles[0], sizeof was), "refused commands change nothing");
+        CHECK(!strncmp(cmd("SET_MANUAL 0\n"), "OK", 2) && !strncmp(cmd("SET_MANUAL 100\n"), "OK", 2) &&
+              !strncmp(cmd("SET_AUTO 1\n"), "OK", 2), "0, 100 and SET_AUTO 1 still work");
+    }
+
     /* 4. SET_AUTO 0 keeps current speed */
     cmd("SET_ACTIVE_PROFILE 0\n"); m_cpu = 70; steps(6);
     int before = current_fan_duty;

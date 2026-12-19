@@ -476,9 +476,9 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
             snprintf(response, resp_size, "ERROR Fan control not available: %s\n", ec_init_reason());
             return -1;
         }
-        int pct = atoi(arg1);
+        int pct = dcc_parse_number(arg1, '\0');
         if (pct < 0 || pct > 100) {
-            snprintf(response, resp_size, "ERROR Invalid percentage\n");
+            snprintf(response, resp_size, "ERROR Invalid percentage (0-100)\n");
             return -1;
         }
         
@@ -504,7 +504,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: SET_AUTO <0|1> */
     if (strcmp(action, "SET_AUTO") == 0) {
-        int enable = atoi(arg1) ? 1 : 0;
+        int enable = dcc_parse_number(arg1, '\0');
+        if (enable != 0 && enable != 1) {
+            snprintf(response, resp_size, "ERROR Usage: SET_AUTO <0|1>\n");
+            return -1;
+        }
         if (!enable && auto_mode_enabled) {
             /* Leaving auto mode: hold the current speed instead of jumping
              * to an old manual value */
@@ -542,7 +546,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: ACTIVATE_PROFILE <profile_idx> */
     if (strcmp(action, "ACTIVATE_PROFILE") == 0) {
-        int idx = atoi(arg1);
+        int idx = dcc_parse_number(arg1, '\0');
         if (idx < 0 || idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
             return -1;
@@ -604,11 +608,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: ADD_CURVE_POINT <profile_idx> <temp> <fan_pct> */
     if (strcmp(action, "ADD_CURVE_POINT") == 0) {
-        int idx = atoi(arg1);
-        int temp = atoi(arg2);
+        int idx = dcc_parse_number(arg1, '\0');
+        int temp = dcc_parse_number(arg2, '\0');
         char arg3[32] = "";
         sscanf(cmd_copy, "%*s %*d %*d %31s", arg3);
-        int fan_pct = atoi(arg3);
+        int fan_pct = dcc_parse_number(arg3, '\0');
         
         if (idx < 0 || idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
@@ -635,7 +639,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: GET_PROFILE <idx> */
     if (strcmp(action, "GET_PROFILE") == 0) {
-        int idx = atoi(arg1);
+        int idx = dcc_parse_number(arg1, '\0');
         if (idx < 0 || idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
             return -1;
@@ -678,8 +682,8 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: DELETE_CURVE_POINT <profile_idx> <point_index> */
     if (strcmp(action, "DELETE_CURVE_POINT") == 0) {
-        int profile_idx = atoi(arg1);
-        int point_idx = atoi(arg2);
+        int profile_idx = dcc_parse_number(arg1, '\0');
+        int point_idx = dcc_parse_number(arg2, '\0');
         
         if (profile_idx < 0 || profile_idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
@@ -706,8 +710,8 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
      * This replaces all curve points for a profile with the provided list
      */
     if (strcmp(action, "SET_CURVE_POINTS") == 0) {
-        int profile_idx = atoi(arg1);
-        int num_points = atoi(arg2);
+        int profile_idx = dcc_parse_number(arg1, '\0');
+        int num_points = dcc_parse_number(arg2, ',');   /* the GUI sends "<n>,<temp>,..." */
         
         if (profile_idx < 0 || profile_idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
@@ -757,7 +761,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: SET_ACTIVE_PROFILE <idx> */
     if (strcmp(action, "SET_ACTIVE_PROFILE") == 0) {
-        int idx = atoi(arg1);
+        int idx = dcc_parse_number(arg1, '\0');
         if (idx < 0 || idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
             return -1;
@@ -783,7 +787,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: DELETE_PROFILE <idx> */
     if (strcmp(action, "DELETE_PROFILE") == 0) {
-        int idx = atoi(arg1);
+        int idx = dcc_parse_number(arg1, '\0');
         if (idx < 0 || idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
             return -1;
@@ -820,7 +824,7 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
 
     /* Command: RENAME_PROFILE <idx> <new_name> */
     if (strcmp(action, "RENAME_PROFILE") == 0) {
-        int idx = atoi(arg1);
+        int idx = dcc_parse_number(arg1, '\0');
         if (idx < 0 || idx >= num_profiles) {
             snprintf(response, resp_size, "ERROR Invalid profile index\n");
             return -1;
@@ -859,7 +863,11 @@ static int handle_command(const char *cmd, char *response, size_t resp_size) {
     
     /* Command: GET_CURVE_FOR_TEMP <temp> */
     if (strcmp(action, "GET_CURVE_FOR_TEMP") == 0) {
-        int temp = atoi(arg1);
+        int temp = dcc_parse_number(arg1, '\0');
+        if (temp < 0) {
+            snprintf(response, resp_size, "ERROR Invalid temperature\n");
+            return -1;
+        }
         int duty = get_target_duty_from_temp(temp);
         snprintf(response, resp_size, "CURVE_DUTY %d\n", duty);
         return 0;
