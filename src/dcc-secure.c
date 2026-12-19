@@ -22,6 +22,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 /* ------------------------------------------------------------------------ */
@@ -54,12 +55,39 @@ static int user_in_group(const struct passwd *pw, gid_t gid) {
     return found;
 }
 
+/* Rejected connections (1.52.7): anyone may connect, so anyone could fill the
+ * log. At most AUTH_LOG_MAX lines a minute, then their number. */
+#define AUTH_LOG_MAX 5
+#define AUTH_LOG_SEC 60
+
+static int auth_log_allowed(void) {
+    static time_t since = 0;
+    static unsigned lines = 0, left_out = 0;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    if (since == 0 || ts.tv_sec - since >= AUTH_LOG_SEC) {
+        if (left_out)
+            LOG_WARN("[AUTH] %u more rejected connections not logged", left_out);
+        since = ts.tv_sec ? ts.tv_sec : 1;
+        lines = left_out = 0;
+    }
+    if (lines < AUTH_LOG_MAX) {
+        if (++lines == AUTH_LOG_MAX)
+            LOG_WARN("[AUTH] Many rejected connections: the next ones within %d s are only counted", AUTH_LOG_SEC);
+        return 1;
+    }
+    left_out++;
+    return 0;
+}
+
+#define AUTH_WARN(...) do { if (auth_log_allowed()) LOG_WARN(__VA_ARGS__); } while (0)
+
 int dcc_peer_authorized(int client_fd) {
     struct ucred cred;
     socklen_t len = sizeof(cred);
 
     if (getsockopt(client_fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || len != sizeof(cred)) {
-        LOG_WARN("[AUTH] Cannot read peer credentials: %s - rejecting client", strerror(errno));
+        AUTH_WARN("[AUTH] Cannot read peer credentials: %s - rejecting client", strerror(errno));
         return 0;
     }
 
@@ -67,8 +95,8 @@ int dcc_peer_authorized(int client_fd) {
 
     struct group *gr = getgrnam(DCC_AUTH_GROUP);
     if (!gr) {
-        LOG_WARN("[AUTH] Group '%s' does not exist - only root may connect (rejected uid=%u pid=%d)",
-                 DCC_AUTH_GROUP, (unsigned)cred.uid, (int)cred.pid);
+        AUTH_WARN("[AUTH] Group '%s' does not exist - only root may connect (rejected uid=%u pid=%d)",
+                  DCC_AUTH_GROUP, (unsigned)cred.uid, (int)cred.pid);
         return 0;
     }
     gid_t auth_gid = gr->gr_gid;   /* copy before the next NSS call reuses the buffer */
@@ -91,14 +119,14 @@ int dcc_peer_authorized(int client_fd) {
 
     struct passwd *pw = getpwuid(cred.uid);
     if (!pw) {
-        LOG_WARN("[AUTH] Unknown uid %u (pid %d) - rejecting client", (unsigned)cred.uid, (int)cred.pid);
+        AUTH_WARN("[AUTH] Unknown uid %u (pid %d) - rejecting client", (unsigned)cred.uid, (int)cred.pid);
         return 0;
     }
 
     if (user_in_group(pw, auth_gid)) return 1;
 
-    LOG_WARN("[AUTH] Rejected client uid=%u (%s) pid=%d: not a member of group '%s'",
-             (unsigned)cred.uid, pw->pw_name, (int)cred.pid, DCC_AUTH_GROUP);
+    AUTH_WARN("[AUTH] Rejected client uid=%u (%s) pid=%d: not a member of group '%s'",
+              (unsigned)cred.uid, pw->pw_name, (int)cred.pid, DCC_AUTH_GROUP);
     return 0;
 }
 
@@ -125,9 +153,84 @@ typedef struct {
     int switched;
 } FsIdentity;
 
-/* Find the owner of the directory that contains path.
- * The directory must be a real directory (not a symlink) owned by a non-root user. */
-static int resolve_dir_owner(const char *path, uid_t *uid, gid_t *gid) {
+/* A symlink on the way to the config directory may only be root's (e.g.
+ * /home -> /var/home) or belong to the directory's owner (dotfile setups). One
+ * owned by someone else - e.g. ~/.config pointed into another user's home -
+ * would make root act on that user's file with that user's identity (1.50.2). */
+typedef struct {
+    int found;              /* a symlink that is not root's */
+    int mixed;              /* of more than one user */
+    uid_t uid;
+} LinkOwners;
+
+/* Open a directory step by step, each component relative to the open one
+ * before it (1.52.7). What was checked is what is used: checking the path by
+ * name and opening it by name again left a moment in between to exchange a
+ * component. Returns an O_PATH descriptor, -1 with errno otherwise. */
+static int walk_to_dir(const char *dir, LinkOwners *links) {
+    char rest[PATH_MAX];
+    if (snprintf(rest, sizeof rest, "%s", dir) >= (int)sizeof rest) { errno = ENAMETOOLONG; return -1; }
+    int cur = open(rest[0] == '/' ? "/" : ".", O_PATH | O_DIRECTORY | O_CLOEXEC);
+    if (cur < 0) return -1;
+
+    int followed = 0;
+    for (;;) {
+        char *p = rest;
+        while (*p == '/') p++;
+        if (!*p) return cur;
+        size_t len = strcspn(p, "/");
+        char name[NAME_MAX + 1];
+        if (len > NAME_MAX) { close(cur); errno = ENAMETOOLONG; return -1; }
+        memcpy(name, p, len);
+        name[len] = '\0';
+        p += len;
+        while (*p == '/') p++;
+        int last = *p == '\0';
+        memmove(rest, p, strlen(p) + 1);
+
+        struct stat st;
+        int next = openat(cur, name, O_PATH | O_NOFOLLOW | O_CLOEXEC);
+        if (next < 0 || fstat(next, &st) != 0) {
+            int err = errno;
+            if (next >= 0) close(next);
+            close(cur);
+            errno = err;
+            return -1;
+        }
+        if (S_ISLNK(st.st_mode) && !last) {
+            char target[PATH_MAX], joined[PATH_MAX];
+            ssize_t n = readlinkat(next, "", target, sizeof target - 1);
+            close(next);
+            if (n <= 0 || ++followed > 40) { close(cur); errno = ELOOP; return -1; }
+            target[n] = '\0';
+            if (snprintf(joined, sizeof joined, "%s/%s", target, rest) >= (int)sizeof joined) {
+                close(cur);
+                errno = ENAMETOOLONG;
+                return -1;
+            }
+            memcpy(rest, joined, strlen(joined) + 1);
+            if (st.st_uid != 0) {
+                if (links->found && links->uid != st.st_uid) links->mixed = 1;
+                links->found = 1;
+                links->uid = st.st_uid;
+            }
+            if (target[0] == '/') {
+                close(cur);
+                cur = open("/", O_PATH | O_DIRECTORY | O_CLOEXEC);
+                if (cur < 0) return -1;
+            }
+            continue;
+        }
+        close(cur);
+        if (!S_ISDIR(st.st_mode)) { close(next); errno = ENOTDIR; return -1; }
+        cur = next;
+    }
+}
+
+/* Open the directory that contains path and find its owner. It must be a real
+ * directory (not a symlink) owned by a non-root user. *name is the file's
+ * name in it. Returns a descriptor for the *at() functions, -1 otherwise. */
+static int open_user_dir(const char *path, const char **name, uid_t *uid, gid_t *gid) {
     char dir[PATH_MAX];
     size_t n = strlen(path);
     if (n == 0 || n >= sizeof(dir)) return -1;
@@ -135,51 +238,41 @@ static int resolve_dir_owner(const char *path, uid_t *uid, gid_t *gid) {
 
     char *slash = strrchr(dir, '/');
     if (!slash) return -1;
+    *name = path + (slash - dir) + 1;
     if (slash == dir) slash[1] = '\0'; else *slash = '\0';
 
+    LinkOwners links = {0};
     struct stat st;
-    if (lstat(dir, &st) != 0) {
-        int err = errno;
-        LOG_WARN("[SECURE] Cannot stat directory %s: %s", dir, strerror(err));
-        errno = err;
-        return -1;
-    }
-    if (!S_ISDIR(st.st_mode)) {
+    int fd = walk_to_dir(dir, &links);
+    if (fd < 0 && errno == ENOTDIR) {
         LOG_ERROR("[SECURE] %s is not a real directory (symlink or other) - refusing file access", dir);
         errno = EPERM;
         return -1;
     }
-    /* 1.50.2: a symlink further up the path (lstat above only sees the last
-     * component) may only be root's (e.g. /home -> /var/home) or belong to
-     * the directory's owner (dotfile setups). One owned by someone else -
-     * e.g. ~/.config pointed into another user's home - would make root
-     * act on that user's file with that user's identity. */
-    {
-        char pre[PATH_MAX];
-        for (const char *q = dir + 1; ; q++) {
-            if (*q != '/' && *q != '\0') continue;
-            size_t l = (size_t)(q - dir);
-            memcpy(pre, dir, l);
-            pre[l] = '\0';
-            struct stat ls;
-            if (lstat(pre, &ls) == 0 && S_ISLNK(ls.st_mode) && ls.st_uid != 0 && ls.st_uid != st.st_uid) {
-                LOG_ERROR("[SECURE] %s is a symlink of uid %u into a directory of uid %u - refusing file access",
-                          pre, (unsigned)ls.st_uid, (unsigned)st.st_uid);
-                errno = EPERM;
-                return -1;
-            }
-            if (*q == '\0') break;
-        }
+    if (fd < 0 || fstat(fd, &st) != 0) {
+        int err = errno;
+        LOG_WARN("[SECURE] Cannot open directory %s: %s", dir, strerror(err));
+        if (fd >= 0) close(fd);
+        errno = err;
+        return -1;
+    }
+    if (links.found && (links.mixed || links.uid != st.st_uid)) {
+        LOG_ERROR("[SECURE] The path %s has a symlink of uid %u, the directory belongs to uid %u - refusing file access",
+                  dir, (unsigned)links.uid, (unsigned)st.st_uid);
+        close(fd);
+        errno = EPERM;
+        return -1;
     }
     if (st.st_uid == 0 && geteuid() == 0) {
         LOG_ERROR("[SECURE] %s is owned by root; expected the desktop user. "
                   "Fix with: sudo chown <user>: %s", dir, dir);
+        close(fd);
         errno = EPERM;
         return -1;
     }
     *uid = st.st_uid;
     *gid = st.st_gid;
-    return 0;
+    return fd;
 }
 
 /* Switch file-system uid/gid to the target user. While the fsuid is non-zero
@@ -247,15 +340,17 @@ static char *read_fd_all(int fd, size_t max_size, size_t *out_len) {
 
 char *dcc_user_file_read(const char *path, size_t max_size, size_t *out_len) {
     uid_t uid; gid_t gid;
-    if (!path || resolve_dir_owner(path, &uid, &gid) != 0) return NULL;
+    const char *name;
+    int dir = path ? open_user_dir(path, &name, &uid, &gid) : -1;
+    if (dir < 0) return NULL;
 
     FsIdentity id;
-    if (fs_switch(uid, gid, &id) != 0) return NULL;
+    if (fs_switch(uid, gid, &id) != 0) { close(dir); return NULL; }
 
     char *buf = NULL;
     int err = 0;
     /* O_NONBLOCK: never hang on a FIFO planted in place of the file */
-    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+    int fd = openat(dir, name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
     if (fd >= 0) {
         buf = read_fd_all(fd, max_size, out_len);
         if (!buf) {
@@ -271,31 +366,36 @@ char *dcc_user_file_read(const char *path, size_t max_size, size_t *out_len) {
     }
 
     fs_restore(&id);
+    close(dir);
     errno = err;   /* lets callers tell "missing" (ENOENT) from real errors */
     return buf;
 }
 
 int dcc_user_file_write(const char *path, const char *data, size_t len) {
     uid_t uid; gid_t gid;
-    if (!path || !data || resolve_dir_owner(path, &uid, &gid) != 0) return -1;
+    const char *name;
+    int dir = path && data ? open_user_dir(path, &name, &uid, &gid) : -1;
+    if (dir < 0) return -1;
 
-    char tmp[PATH_MAX];
-    if (snprintf(tmp, sizeof(tmp), "%s.tmp.%d", path, (int)getpid()) >= (int)sizeof(tmp)) return -1;
-
+    char tmp[NAME_MAX + 1];
     FsIdentity id;
-    if (fs_switch(uid, gid, &id) != 0) return -1;
+    if (snprintf(tmp, sizeof(tmp), "%s.tmp.%d", name, (int)getpid()) >= (int)sizeof(tmp) ||
+        fs_switch(uid, gid, &id) != 0) {
+        close(dir);
+        return -1;
+    }
 
     int ret = -1;
     mode_t mode = 0644;
     struct stat st;
-    if (lstat(path, &st) == 0 && S_ISREG(st.st_mode)) {
+    if (fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW) == 0 && S_ISREG(st.st_mode)) {
         mode = st.st_mode & 0666;   /* keep the existing permissions */
     }
 
-    unlink(tmp);  /* leftover from a crash; unlink never follows symlinks */
-    int fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode);
+    unlinkat(dir, tmp, 0);  /* leftover from a crash; unlink never follows symlinks */
+    int fd = openat(dir, tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode);
     if (fd < 0) {
-        LOG_ERROR("[SECURE] Cannot create %s: %s", tmp, strerror(errno));
+        LOG_ERROR("[SECURE] Cannot create %s (for %s): %s", tmp, path, strerror(errno));
         goto out;
     }
 
@@ -306,7 +406,7 @@ int dcc_user_file_write(const char *path, const char *data, size_t len) {
             if (errno == EINTR) continue;
             LOG_ERROR("[SECURE] Write to %s failed: %s", tmp, strerror(errno));
             close(fd);
-            unlink(tmp);
+            unlinkat(dir, tmp, 0);
             goto out;
         }
         written += (size_t)w;
@@ -315,34 +415,40 @@ int dcc_user_file_write(const char *path, const char *data, size_t len) {
 
     if (fsync(fd) != 0 || close(fd) != 0) {
         LOG_ERROR("[SECURE] Flushing %s failed: %s", tmp, strerror(errno));
-        unlink(tmp);
+        unlinkat(dir, tmp, 0);
         goto out;
     }
 
     /* rename() replaces a symlink at path instead of following it */
-    if (rename(tmp, path) != 0) {
+    if (renameat(dir, tmp, dir, name) != 0) {
         LOG_ERROR("[SECURE] Cannot replace %s: %s", path, strerror(errno));
-        unlink(tmp);
+        unlinkat(dir, tmp, 0);
         goto out;
     }
     ret = 0;
 
 out:
     fs_restore(&id);
+    close(dir);
     return ret;
 }
 
 int dcc_user_file_lock(const char *path) {
     uid_t uid; gid_t gid;
-    char lock[PATH_MAX];
-    if (!path || snprintf(lock, sizeof lock, "%s.lock", path) >= (int)sizeof lock) return -1;
-    if (resolve_dir_owner(path, &uid, &gid) != 0) return -1;
+    char lock[NAME_MAX + 1];
+    const char *name;
+    int dir = path ? open_user_dir(path, &name, &uid, &gid) : -1;
+    if (dir < 0) return -1;
 
     FsIdentity id;
-    if (fs_switch(uid, gid, &id) != 0) return -1;
-    int fd = open(lock, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0600);
+    if (snprintf(lock, sizeof lock, "%s.lock", name) >= (int)sizeof lock || fs_switch(uid, gid, &id) != 0) {
+        close(dir);
+        return -1;
+    }
+    int fd = openat(dir, lock, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0600);
     int err = errno;
     fs_restore(&id);
+    close(dir);
     if (fd < 0) {
         LOG_WARN("[SECURE] Cannot open lock file %s: %s - saving without lock", lock, strerror(err));
         return -1;

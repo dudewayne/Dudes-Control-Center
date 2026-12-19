@@ -31,15 +31,19 @@ desktop_user() {
 configure() {
     # Access control: members of the group may control the daemons
     groupadd -f --system "$GROUP"
+    # Settings of the administrator and the daemons; the CPU daemon can only
+    # store the battery limit here if the folder exists when it starts
+    mkdir -p /etc/dudes-control-center
     DCC_USER=$(desktop_user)
-    if [ -n "$DCC_USER" ]; then
+    if [ -s /etc/dudes-control-center/user ]; then
+        # Upgrade (1.52.7): set up before. Whoever installs an upgrade is not
+        # added again, and a user taken out of the group stays out.
+        :
+    elif [ -n "$DCC_USER" ]; then
         usermod -aG "$GROUP" "$DCC_USER" && echo "Added $DCC_USER to group $GROUP"
         # The daemons use ~/.config/dudes-control-center/profiles.json of this user
-        if [ ! -s /etc/dudes-control-center/user ]; then
-            mkdir -p /etc/dudes-control-center
-            echo "$DCC_USER" > /etc/dudes-control-center/user
-            echo "Profiles of user $DCC_USER (/etc/dudes-control-center/user)"
-        fi
+        echo "$DCC_USER" > /etc/dudes-control-center/user
+        echo "Profiles of user $DCC_USER (/etc/dudes-control-center/user)"
     else
         echo "NOTE: add your desktop user to the control group: sudo usermod -aG $GROUP <user>"
     fi

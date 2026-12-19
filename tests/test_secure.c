@@ -59,6 +59,25 @@ int main(int argc, char **argv) {
         CHECK(n > 0 && strstr(msg, "ERROR Permission denied"), "rejected client receives an error message");
     }
     close(sv[1]);
+    if (!expect_allow) {                       /* 1.52.7: anyone can connect, the log stays short */
+        fflush(stderr);
+        int saved = dup(STDERR_FILENO), out = open("auth.log", O_RDWR | O_CREAT | O_TRUNC, 0600);
+        dup2(out, STDERR_FILENO);
+        for (int i = 0; i < 200; i++) {
+            socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+            if (dcc_peer_authorized(sv[0])) fails++;
+            close(sv[0]);
+            close(sv[1]);
+        }
+        fflush(stderr);
+        dup2(saved, STDERR_FILENO);
+        char text[65536];
+        ssize_t got = pread(out, text, sizeof text - 1, 0);
+        int lines = 0;
+        for (ssize_t i = 0; i < got; i++) lines += text[i] == '\n';
+        close(out);
+        CHECK(lines > 0 && lines <= 6, "200 rejected connections: a few log lines, the rest is counted");
+    }
 
     /* --- SIGPIPE must not kill the process --- */
     dcc_ignore_sigpipe();
@@ -128,6 +147,34 @@ int main(int argc, char **argv) {
     if (symlink("realparent", link_parent) != 0) perror("symlink");
     snprintf(q, sizeof q, "%s/cfg2/profiles.json", link_parent);
     CHECK(dcc_user_file_write(q, "OWN", 3) == 0, "own symlink further up the path is allowed");
+
+    /* 1.52.7: the path is walked step by step - absolute, "..", "." and a
+     * chain of own symlinks work, loops and a missing directory do not */
+    char abs_dir[2300], cwd[1024];
+    snprintf(link_parent, sizeof link_parent, "%s/linkabs", dir);
+    unlink(link_parent);
+    if (getcwd(cwd, sizeof cwd) && dir[0] != '/') snprintf(abs_dir, sizeof abs_dir, "%s/%s/linkparent", cwd, dir);
+    else snprintf(abs_dir, sizeof abs_dir, "%s/linkparent", dir);
+    if (symlink(abs_dir, link_parent) != 0) perror("symlink");
+    snprintf(q, sizeof q, "%s/linkabs/./cfg2/../cfg2//profiles.json", dir);
+    r = dcc_user_file_read(q, 1 << 20, NULL);
+    CHECK(r && !strcmp(r, "OWN"), "absolute symlink to a relative one, '.', '..' and '//' in the path");
+    free(r);
+    snprintf(link_parent, sizeof link_parent, "%s/loop", dir);
+    unlink(link_parent);
+    if (symlink("loop", link_parent) != 0) perror("symlink");
+    snprintf(q, sizeof q, "%s/loop/cfg2/profiles.json", dir);
+    r = dcc_user_file_read(q, 1 << 20, NULL);
+    CHECK(r == NULL && errno == ELOOP, "a symlink loop is refused");
+    snprintf(q, sizeof q, "%s/nodir/profiles.json", dir);
+    r = dcc_user_file_read(q, 1 << 20, NULL);
+    CHECK(r == NULL && errno == ENOENT, "a missing directory reports ENOENT");
+    int before = dup(0);
+    close(before);
+    for (int i = 0; i < 50; i++) { free(dcc_user_file_read(p, 1 << 20, NULL)); dcc_user_file_write(p, "x", 1); }
+    int after = dup(0);
+    close(after);
+    CHECK(before == after, "no descriptor is left open");
 
     /* 1.50.2: the profiles.json lock */
     int lk = dcc_user_file_lock(p);
