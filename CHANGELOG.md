@@ -9,6 +9,13 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.52.6] - 2026-12-19
 
 ### Fixed
+- **Tray menu: the right CPU profile name.** Choosing the second CPU profile in the tray menu showed the name of the first one in the status bar and the log, the third that of the second. The right profile was activated.
+- **No more error windows while the fan daemon is stopped.** The GUI opened "Daemon is not running!" again after every OK, also while it was hidden in the tray. It now appears only when the GUI starts with its window open; after that the **Fan Profiles** tab shows that the daemon is not connected, and the GUI connects by itself as soon as it is back. If the fan daemon was not running when the GUI started, its profiles are loaded then.
+- **Late answers are not mixed up.** When the CPU or keyboard daemon did not answer within 3 seconds, its late answer was taken for the answer to the next command. As for the fan daemon since 1.50.1, the GUI now drops old data and connects again.
+- **No connections left open.** Each restart of the fan daemon left one closed connection open in the GUI.
+- **The GUI no longer crashes when the keyboard daemon closes the connection right away** (found while fixing the above). It connected again and again from within itself until it crashed. The daemon does this for a user who is not in the `dudes-control-center` group.
+
+These are findings 3.4 to 3.7 of the code and security review of 1.52.2. The GUI now talks to all three daemons through the same code. Also from that review: the tray menu no longer loses a few bytes of memory each time it is rebuilt.
 
 ## [1.52.5] - 2026-12-19
 

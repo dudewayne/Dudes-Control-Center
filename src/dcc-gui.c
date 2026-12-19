@@ -596,7 +596,7 @@ static void on_profile_combo_changed(GtkWidget *widget, gpointer user_data);
 static void on_window_destroy(GtkWidget *widget, gpointer user_data);
 
 /* Forward declarations for daemon connection */
-static void connect_to_daemon(AppData *app);
+static void connect_to_daemon(AppData *app, int show_error);
 static void disconnect_from_daemon(AppData *app);
 
 /* Forward declarations for CPU daemon connection */
@@ -776,181 +776,99 @@ static void gui_log_connected(const char *daemon, int *lost) {
     *lost = 0;
 }
 
-/* Send command to daemon and receive response */
-static const char *send_command(AppData *app, const char *cmd) {
-    static char response[BUFFER_SIZE];
-
-    if (!app->connected || app->socket_fd < 0) {
-        strcpy(response, "ERROR Not connected to daemon");
-        return response;
+/* One command and its answer, the same for all three daemons (1.52.6; three
+ * copies before, of which only the fan one dropped late answers).
+ * Returns 0, -1 if the connection is lost or -2 without an answer in 3 s;
+ * then it is closed, so a late answer cannot be taken for the next one, and
+ * response holds an "ERROR ..." text. */
+static int daemon_exchange(const char *name, int *fd, int *connected, const char *cmd, char *response, size_t size) {
+    if (!*connected || *fd < 0) {
+        snprintf(response, size, "ERROR Not connected to the %s daemon", name);
+        return -1;
     }
-
-    /* Add newline for line-buffered protocol */
-    char cmd_with_newline[BUFFER_SIZE];
-    snprintf(cmd_with_newline, sizeof(cmd_with_newline), "%s\n", cmd);
-
-    /* Only print non-STATUS commands to avoid spam from periodic refreshes */
-    if (strcmp(cmd, "STATUS") != 0) {
-        char ts[32];
-        get_timestamp(ts, sizeof(ts));
-        g_print("%s [GUI] Sending: %s\n", ts, cmd);
-    }
+    const char *what = NULL;
+    int err = 0, ret = -1;
 
     /* Anything still unread belongs to an earlier command: drop it, so it
      * cannot be taken as this command's answer */
     char stale[512];
-    while (recv(app->socket_fd, stale, sizeof stale, MSG_DONTWAIT) > 0) {}
+    while (recv(*fd, stale, sizeof stale, MSG_DONTWAIT) > 0) {}
 
-    /* Send command */
-    ssize_t sent = send(app->socket_fd, cmd_with_newline, strlen(cmd_with_newline), MSG_NOSIGNAL);  /* EPIPE instead of SIGPIPE */
+    /* No fixed size: SAVE_CUSTOM_PROFILE carries two values per core
+     * (a 256-byte buffer silently dropped cores beyond ~10) */
+    gchar *line = g_strdup_printf("%s\n", cmd);
+    ssize_t sent = send(*fd, line, strlen(line), MSG_NOSIGNAL);  /* EPIPE instead of SIGPIPE */
+    err = errno;
+    g_free(line);
     if (sent < 0) {
-        gui_log_lost("Fan", "Failed to send command", errno);
-        app->connected = 0;
-        if (app->socket_fd >= 0) {
-            close(app->socket_fd);
-            app->socket_fd = -1;
-        }
-        strcpy(response, "ERROR Failed to send command");
-        return response;
+        what = "Failed to send command";
+        goto lost;
     }
 
-    /* Receive the response (1.50.1): it may arrive in several pieces and
-     * ends with a NUL byte. It used to be one blocking read() without a
-     * timeout: a hung daemon froze the GUI, and the rest of a long answer
-     * was taken as the answer to the next command. Wait up to 3 s for the
-     * start; a daemon before 1.50.1 (no marker) is done after 200 ms of
-     * silence. */
-    memset(response, 0, sizeof(response));
+    /* The answer may arrive in several pieces and ends with a NUL byte. Wait
+     * up to 3 s for its start; a daemon before 1.20.1/1.50.1 (no marker) is
+     * done after 200 ms of silence. */
+    memset(response, 0, size);
     size_t total = 0;
-    while (total < sizeof(response) - 1) {
-        struct pollfd pfd = { app->socket_fd, POLLIN, 0 };
+    while (total < size - 1) {
+        struct pollfd pfd = { *fd, POLLIN, 0 };
         int pr = poll(&pfd, 1, total == 0 ? 3000 : 200);
         if (pr < 0 && errno == EINTR) continue;
-        if (pr <= 0) break;
-        ssize_t received = read(app->socket_fd, response + total, sizeof(response) - 1 - total);
-        if (received < 0) {
-            if (errno == EINTR) continue;
-            gui_log_lost("Fan", "Failed to receive response", errno);
-            app->connected = 0;
-            close(app->socket_fd);
-            app->socket_fd = -1;
-            strcpy(response, "ERROR Failed to receive response");
-            return response;
+        if (pr < 0) {
+            err = errno;
+            what = "poll failed";
+            goto lost;
         }
-        if (received == 0) {
-            gui_log_lost("Fan", "Connection closed", 0);
-            strcpy(response, "ERROR Connection closed by daemon");
-            app->connected = 0;
-            return response;
+        if (pr == 0) break;
+        ssize_t received = read(*fd, response + total, size - 1 - total);
+        if (received < 0 && errno == EINTR) continue;
+        if (received <= 0) {
+            err = received < 0 ? errno : 0;
+            what = received < 0 ? "Failed to receive response" : "Connection closed";
+            goto lost;
         }
         int done = memchr(response + total, '\0', (size_t)received) != NULL;
         total += (size_t)received;
         if (done) break;   /* end marker */
     }
-    ssize_t received = (ssize_t)total;
-    if (total == 0) {
-        /* No answer in 3 s: reconnect rather than read a late answer later */
-        gui_log_lost("Fan", "No response within 3 s", ETIMEDOUT);
-        app->connected = 0;
-        close(app->socket_fd);
-        app->socket_fd = -1;
-        strcpy(response, "ERROR No answer from the fan daemon");
-        return response;
-    }
+    if (total > 0) return 0;
+    what = "No response within 3 s";
+    err = ETIMEDOUT;
+    ret = -2;
 
-    /* Only print non-STATUS responses to avoid spam from periodic refreshes */
-    if (strcmp(cmd, "STATUS") != 0) {
-        char ts[32];
-        get_timestamp(ts, sizeof(ts));
-        g_print("%s [GUI] Received (%zd bytes): %s...\n", ts, received, response);
-    }
+lost:
+    gui_log_lost(name, what, err);
+    close(*fd);
+    *fd = -1;
+    *connected = 0;
+    snprintf(response, size, ret == -2 ? "ERROR No answer from the %s daemon" : "ERROR Connection to the %s daemon lost", name);
+    return ret;
+}
 
+/* Trace of a command and its answer; not for STATUS, sent every few seconds */
+static void trace_command(const char *name, const char *cmd, const char *response) {
+    if (strcmp(cmd, "STATUS") == 0) return;
+    char ts[32];
+    get_timestamp(ts, sizeof(ts));
+    if (response) g_print("%s [GUI] %s received (%zu bytes): %s...\n", ts, name, strlen(response), response);
+    else g_print("%s [GUI] %s sending: %s\n", ts, name, cmd);
+}
+
+/* Send command to the fan daemon and receive its response */
+static const char *send_command(AppData *app, const char *cmd) {
+    static char response[BUFFER_SIZE];
+    trace_command("Fan", cmd, NULL);
+    if (daemon_exchange("Fan", &app->socket_fd, &app->connected, cmd, response, sizeof response) == 0)
+        trace_command("Fan", cmd, response);
     return response;
 }
 
 /* Send command to CPU daemon via its own socket */
 static const char *send_cpu_command(AppData *app, const char *cmd) {
     static char response[65536];   /* large enough for LIST_CUSTOM_PROFILES_JSON */
-
-    if (!app->cpu_connected || app->cpu_socket_fd < 0) {
-        strcpy(response, "ERROR Not connected to CPU daemon");
-        return response;
-    }
-
-    /* No fixed size: SAVE_CUSTOM_PROFILE carries two values per core
-     * (a 256-byte buffer silently dropped cores beyond ~10) */
-    gchar *cmd_with_newline = g_strdup_printf("%s\n", cmd);
-
-    if (strcmp(cmd, "STATUS") != 0) {
-        char ts[32];
-        get_timestamp(ts, sizeof(ts));
-        g_print("%s [GUI] CPU Sending: %s\n", ts, cmd);
-    }
-
-    ssize_t sent = send(app->cpu_socket_fd, cmd_with_newline, strlen(cmd_with_newline), MSG_NOSIGNAL);  /* EPIPE instead of SIGPIPE */
-    g_free(cmd_with_newline);
-    if (sent < 0) {
-        gui_log_lost("CPU", "Failed to send command", errno);
-        app->cpu_connected = 0;
-        if (app->cpu_socket_fd >= 0) {
-            close(app->cpu_socket_fd);
-            app->cpu_socket_fd = -1;
-        }
-        strcpy(response, "ERROR Failed to send CPU command");
-        return response;
-    }
-
-    memset(response, 0, sizeof(response));
-    size_t total_received = 0;
-    while (total_received < sizeof(response) - 1) {
-        struct pollfd pfd;
-        pfd.fd = app->cpu_socket_fd;
-        pfd.events = POLLIN;
-        /* Replies end with a NUL byte (daemons since 1.20.1): stop there. Wait
-         * up to 3 s for a slow command; once data arrived, an older daemon
-         * without the marker is detected by 200 ms of silence. */
-        int poll_ret = poll(&pfd, 1, total_received == 0 ? 3000 : 200);
-        if (poll_ret < 0) {
-            gui_log_lost("CPU", "poll failed", errno);
-            app->cpu_connected = 0;
-            if (app->cpu_socket_fd >= 0) {
-                close(app->cpu_socket_fd);
-                app->cpu_socket_fd = -1;
-            }
-            strcpy(response, "ERROR Failed to receive CPU response");
-            return response;
-        }
-        if (poll_ret == 0) break; /* No more data within timeout */
-
-        ssize_t received = read(app->cpu_socket_fd, response + total_received, sizeof(response) - 1 - total_received);
-        if (received < 0) {
-            if (errno == EAGAIN || errno == EWOULDBLOCK) break;
-            gui_log_lost("CPU", "Failed to receive response", errno);
-            app->cpu_connected = 0;
-            if (app->cpu_socket_fd >= 0) {
-                close(app->cpu_socket_fd);
-                app->cpu_socket_fd = -1;
-            }
-            strcpy(response, "ERROR Failed to receive CPU response");
-            return response;
-        }
-        if (received == 0) {
-            gui_log_lost("CPU", "Connection closed", 0);
-            strcpy(response, "ERROR CPU connection closed");
-            app->cpu_connected = 0;
-            return response;
-        }
-        int done = memchr(response + total_received, '\0', (size_t)received) != NULL;
-        total_received += received;
-        if (done) break;   /* end marker */
-    }
-
-    if (strcmp(cmd, "STATUS") != 0) {
-        char ts[32];
-        get_timestamp(ts, sizeof(ts));
-        g_print("%s [GUI] CPU Received (%zd bytes): %s...\n", ts, total_received, response);
-    }
-
+    trace_command("CPU", cmd, NULL);
+    if (daemon_exchange("CPU", &app->cpu_socket_fd, &app->cpu_connected, cmd, response, sizeof response) == 0)
+        trace_command("CPU", cmd, response);
     return response;
 }
 
@@ -1031,73 +949,63 @@ static void update_daemon_status_labels(AppData *app) {
     }
 }
 
-static void connect_to_daemon(AppData *app) {
-    if (dcc_component_disabled(COMP_FAN)) {          /* switched off in Settings */
-        app->socket_fd = -1;
-        app->connected = 0;
-        return;
-    }
+/* Connect to the fan daemon. show_error: explain a failure in a window (at
+ * the start with the window open); otherwise it is only logged, and the
+ * Fan Profiles tab shows "not connected". The refresh timer used to open
+ * that window again and again, also with the GUI in the tray (1.52.6). */
+static void connect_to_daemon(AppData *app, int show_error) {
+    if (app->socket_fd >= 0) close(app->socket_fd);   /* left from a lost connection */
+    app->socket_fd = -1;
+    app->connected = 0;
+    if (dcc_component_disabled(COMP_FAN)) return;     /* switched off in Settings */
 
-    /* Check if socket file exists first */
+    gchar *error = NULL;
     struct stat st;
     if (stat(SOCKET_PATH, &st) != 0) {
+        g_print("[GUI] Fan daemon socket not found at %s\n", SOCKET_PATH);
+        error = g_strdup_printf(_("Daemon is not running!\n\n"
+                                  "The socket file does not exist at: %s\n\n"
+                                  "To start the daemon, run in a terminal:\n"
+                                  "  sudo dcc-fan-daemon --foreground\n\n"
+                                  "Or enable the systemd service:\n"
+                                  "  sudo systemctl enable --now dcc-fan-daemon"),
+                                SOCKET_PATH);
+    } else {
+        /* Check socket permissions */
+        mode_t perms = st.st_mode & 0777;
+        if (perms != 0666) {
+            LOG_WARN("Socket has unexpected permissions %o (expected 666)", perms);
+        }
+
+        struct sockaddr_un addr;
+        memset(&addr, 0, sizeof(addr));
+        addr.sun_family = AF_UNIX;
+        strncpy(addr.sun_path, SOCKET_PATH, sizeof(addr.sun_path) - 1);
+
+        int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+        if (fd < 0) {
+            error = g_strdup_printf(_("Failed to create socket: %s"), strerror(errno));
+        } else if (connect(fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+            error = g_strdup_printf(_("Failed to connect to daemon: %s"), strerror(errno));
+            g_print("[GUI] Fan daemon not reachable: %s\n", strerror(errno));
+            close(fd);
+        } else {
+            app->socket_fd = fd;
+            app->connected = 1;
+            gui_log_connected("Fan", &g_conn_lost_fan);
+        }
+    }
+
+    if (error && show_error) {
         GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(app->window),
                                                     GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
                                                     GTK_MESSAGE_ERROR,
                                                     GTK_BUTTONS_OK,
-                                                    _("Daemon is not running!\n\n"
-                                                    "The socket file does not exist at: %s\n\n"
-                                                    "To start the daemon, run in a terminal:\n"
-                                                    "  sudo dcc-fan-daemon --foreground\n\n"
-                                                    "Or enable the systemd service:\n"
-                                                    "  sudo systemctl enable --now dcc-fan-daemon"),
-                                                    SOCKET_PATH);
+                                                    "%s", error);
         gtk_dialog_run(GTK_DIALOG(dialog));
         gtk_widget_destroy(dialog);
-        app->socket_fd = -1;
-        return;
     }
-
-    /* Check socket permissions */
-    mode_t perms = st.st_mode & 0777;
-    if (perms != 0666) {
-        LOG_WARN("Socket has unexpected permissions %o (expected 666)", perms);
-    }
-
-    app->socket_fd = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (app->socket_fd < 0) {
-        GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(app->window),
-                                                    GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-                                                    GTK_MESSAGE_ERROR,
-                                                    GTK_BUTTONS_OK,
-                                                    _("Failed to create socket: %s"),
-                                                    strerror(errno));
-        gtk_dialog_run(GTK_DIALOG(dialog));
-        gtk_widget_destroy(dialog);
-        return;
-    }
-
-    struct sockaddr_un addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sun_family = AF_UNIX;
-    strncpy(addr.sun_path, SOCKET_PATH, sizeof(addr.sun_path) - 1);
-
-    if (connect(app->socket_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
-        GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(app->window),
-                                                    GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-                                                    GTK_MESSAGE_ERROR,
-                                                    GTK_BUTTONS_OK,
-                                                    _("Failed to connect to daemon: %s"),
-                                                    strerror(errno));
-        gtk_dialog_run(GTK_DIALOG(dialog));
-        gtk_widget_destroy(dialog);
-        close(app->socket_fd);
-        app->socket_fd = -1;
-        return;
-    }
-
-    app->connected = 1;
-    gui_log_connected("Fan", &g_conn_lost_fan);
+    g_free(error);
 }
 
 /* Disconnect from daemon */
@@ -1210,71 +1118,10 @@ static void connect_to_keyboard_daemon(AppData *app) {
 
 
 /* Send command to keyboard daemon (one attempt, see send_keyboard_command) */
+static int kbd_timed_out;   /* the last attempt got no answer */
 static const char *send_keyboard_command_once(AppData *app, const char *cmd) {
     static char response[8192];
-
-    if (!app->kbd_connected || app->kbd_socket_fd < 0) {
-        strcpy(response, "ERROR Not connected to keyboard daemon");
-        return response;
-    }
-
-    gchar *cmd_with_newline = g_strdup_printf("%s\n", cmd);
-    ssize_t sent = send(app->kbd_socket_fd, cmd_with_newline, strlen(cmd_with_newline), MSG_NOSIGNAL);  /* EPIPE instead of SIGPIPE */
-    g_free(cmd_with_newline);
-    if (sent < 0) {
-        gui_log_lost("Keyboard", "Failed to send command", errno);
-        app->kbd_connected = 0;
-        if (app->kbd_socket_fd >= 0) {
-            close(app->kbd_socket_fd);
-            app->kbd_socket_fd = -1;
-        }
-        strcpy(response, "ERROR Failed to send keyboard command");
-        return response;
-    }
-
-    memset(response, 0, sizeof(response));
-    size_t total_received = 0;
-    while (total_received < sizeof(response) - 1) {
-        struct pollfd pfd;
-        pfd.fd = app->kbd_socket_fd;
-        pfd.events = POLLIN;
-        /* stop at the reply's NUL end marker (see send_cpu_command) */
-        int poll_ret = poll(&pfd, 1, total_received == 0 ? 3000 : 200);
-        if (poll_ret < 0) {
-            gui_log_lost("Keyboard", "poll failed", errno);
-            app->kbd_connected = 0;
-            if (app->kbd_socket_fd >= 0) {
-                close(app->kbd_socket_fd);
-                app->kbd_socket_fd = -1;
-            }
-            strcpy(response, "ERROR Failed to receive keyboard response");
-            return response;
-        }
-        if (poll_ret == 0) break;
-
-        ssize_t received = read(app->kbd_socket_fd, response + total_received, sizeof(response) - 1 - total_received);
-        if (received < 0) {
-            if (errno == EAGAIN || errno == EWOULDBLOCK) break;
-            gui_log_lost("Keyboard", "Failed to receive response", errno);
-            app->kbd_connected = 0;
-            if (app->kbd_socket_fd >= 0) {
-                close(app->kbd_socket_fd);
-                app->kbd_socket_fd = -1;
-            }
-            strcpy(response, "ERROR Failed to receive keyboard response");
-            return response;
-        }
-        if (received == 0) {
-            gui_log_lost("Keyboard", "Connection closed", 0);
-            strcpy(response, "ERROR Keyboard connection closed");
-            app->kbd_connected = 0;
-            return response;
-        }
-        int done = memchr(response + total_received, '\0', (size_t)received) != NULL;
-        total_received += received;
-        if (done) break;   /* end marker */
-    }
-
+    kbd_timed_out = daemon_exchange("Keyboard", &app->kbd_socket_fd, &app->kbd_connected, cmd, response, sizeof response) == -2;
     return response;
 }
 
@@ -1289,14 +1136,21 @@ static int kbd_ensure_connected(AppData *app) {
         app->kbd_socket_fd = -1;
     }
     app->kbd_connected = 0;
+    /* Connecting sends commands itself. If that connection is lost right away
+     * (daemon hangs, or refuses this user), do not connect again from within
+     * (1.52.6): that went on until the GUI crashed. */
+    static int connecting;
+    if (connecting) return 0;
+    connecting = 1;
     connect_to_keyboard_daemon(app);
+    connecting = 0;
     return app->kbd_connected;
 }
 
 static const char *send_keyboard_command(AppData *app, const char *cmd) {
     if (!kbd_ensure_connected(app)) return send_keyboard_command_once(app, cmd);
     const char *r = send_keyboard_command_once(app, cmd);
-    if (!app->kbd_connected) {          /* the send/receive found a dead connection (logged there) */
+    if (!app->kbd_connected && !kbd_timed_out) {   /* a dead connection (logged there); a hung daemon is not asked twice */
         if (kbd_ensure_connected(app)) r = send_keyboard_command_once(app, cmd);
     }
     return r;
@@ -1915,7 +1769,14 @@ static gboolean refresh_timer_callback(gpointer user_data) {
     if (!app->connected) {
         /* Try to reconnect when disconnected (e.g., after suspend) */
         g_print("%s [GUI] Not connected, attempting to reconnect...\n", ts);
-        connect_to_daemon(app);
+        connect_to_daemon(app, 0);
+        /* The daemon was not there when the GUI started: get its profiles */
+        if (app->connected && app->num_profiles == 0) {
+            refresh_profile_list(app);
+            if (app->active_profile_idx >= 0) load_curve_points_for_profile(app, app->active_profile_idx);
+            app->pending_active_profile_idx = app->active_profile_idx;
+            update_tray_menu(app);
+        }
         return G_SOURCE_CONTINUE;
     }
 
@@ -2095,6 +1956,7 @@ int main(int argc, char *argv[]) {
     g_print("[GUI] XDG_RUNTIME_DIR=%s\n", g_getenv("XDG_RUNTIME_DIR"));
 
     AppData app = {0};
+    app.socket_fd = app.cpu_socket_fd = app.kbd_socket_fd = -1;
     app.emergency_auto_seen = -1;   /* first STATUS only records the count */
     app.cpu_running_profile_idx = -1;
     app.kbd_sel_zone = -1;
@@ -2116,8 +1978,11 @@ int main(int argc, char *argv[]) {
     /* Load saved window position */
     load_window_position(&app);
 
+    /* Start minimized to the tray, or with the window open (1.40.0) */
+    int minimized = start_flag >= 0 ? start_flag : start_minimized_load();
+
     /* Connect to daemon */
-    connect_to_daemon(&app);
+    connect_to_daemon(&app, !minimized);
 
     /* Connect to CPU daemon */
     connect_to_cpu_daemon(&app);
@@ -2161,8 +2026,6 @@ int main(int argc, char *argv[]) {
      * menu entry may have changed); only once the user has chosen */
     if (start_minimized_is_set()) desktop_entries_update(start_minimized_load());
 
-    /* Start minimized to the tray, or with the window open (1.40.0) */
-    int minimized = start_flag >= 0 ? start_flag : start_minimized_load();
     gtk_widget_hide(window);
     if (minimized) {
         tray_start_minimized(&app);

@@ -421,7 +421,7 @@ static GtkWidget* create_tray_menu(AppData *app) {
             /* Store profile index in widget data */
             int *idx_ptr = g_malloc(sizeof(int));
             *idx_ptr = i;
-            g_object_set_data(G_OBJECT(cpu_profile_item), "cpu_profile_idx", idx_ptr);
+            g_object_set_data_full(G_OBJECT(cpu_profile_item), "cpu_profile_idx", idx_ptr, g_free);
 
             if (i == app->cpu_active_custom_profile_idx) {
                 gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(cpu_profile_item), TRUE);
@@ -465,7 +465,7 @@ static GtkWidget* create_tray_menu(AppData *app) {
 
             int *idx_ptr = g_malloc(sizeof(int));
             *idx_ptr = i;
-            g_object_set_data(G_OBJECT(profile_item), "profile_idx", idx_ptr);
+            g_object_set_data_full(G_OBJECT(profile_item), "profile_idx", idx_ptr, g_free);
 
             if (i == app->active_profile_idx) {
                 gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(profile_item), TRUE);
@@ -634,9 +634,10 @@ static void on_tray_select_profile(GtkRadioMenuItem *radiomenuitem, gpointer use
     }
 
     int selected_idx = *(int*)idx_ptr;
+    if (selected_idx < 0 || selected_idx >= app->num_profiles) return;
     gui_event("[GUI] Tray profile selected: index %d (%s)\n", selected_idx, app->profile_names[selected_idx]);
 
-    if (selected_idx >= 0 && selected_idx < app->num_profiles && selected_idx != app->active_profile_idx) {
+    if (selected_idx != app->active_profile_idx) {
         g_print("[GUI] Activating profile %d: %s\n", selected_idx, app->profile_names[selected_idx]);
         char cmd[64];
         snprintf(cmd, sizeof(cmd), "SET_ACTIVE_PROFILE %d", selected_idx);
@@ -690,6 +691,18 @@ static void on_tray_select_kbd_profile(GtkMenuItem *item, gpointer user_data) {
     update_tray_menu(app);
 }
 
+/* Name of a CPU profile in the list, to be freed; NULL if there is none */
+static char *tray_cpu_profile_name(AppData *app, int idx) {
+    GtkTreeIter iter;
+    char *raw = NULL;
+    if (idx < 0 || !gtk_tree_model_iter_nth_child(GTK_TREE_MODEL(app->cpu_custom_profile_store), &iter, NULL, idx))
+        return NULL;
+    gtk_tree_model_get(GTK_TREE_MODEL(app->cpu_custom_profile_store), &iter, 0, &raw, -1);
+    char *name = raw ? g_strdup(cpu_profile_name_from_display(raw)) : NULL;
+    g_free(raw);
+    return name;
+}
+
 /* Callback: select a CPU profile from the system tray menu */
 static void on_tray_select_cpu_profile(GtkRadioMenuItem *radiomenuitem, gpointer user_data) {
     AppData *app = (AppData *)user_data;
@@ -708,21 +721,7 @@ static void on_tray_select_cpu_profile(GtkRadioMenuItem *radiomenuitem, gpointer
 
     int selected_idx = *(int*)idx_ptr;
 
-    /* Get the profile name from the store */
-    char *profile_name = NULL;
-    GtkTreeIter iter;
-    if (gtk_tree_model_get_iter_first(GTK_TREE_MODEL(app->cpu_custom_profile_store), &iter)) {
-        if (selected_idx == 0) {
-            gtk_tree_model_get(GTK_TREE_MODEL(app->cpu_custom_profile_store), &iter, 0, &profile_name, -1);
-        } else {
-            for (int k = 1; k < selected_idx; k++) {
-                if (!gtk_tree_model_iter_next(GTK_TREE_MODEL(app->cpu_custom_profile_store), &iter))
-                    break;
-            }
-            gtk_tree_model_get(GTK_TREE_MODEL(app->cpu_custom_profile_store), &iter, 0, &profile_name, -1);
-        }
-    }
-
+    char *profile_name = tray_cpu_profile_name(app, selected_idx);
     gui_event("[GUI] Tray CPU profile selected: index %d (%s)\n", selected_idx, profile_name ? profile_name : "(null)");
 
     if (selected_idx >= 0 && selected_idx != app->cpu_active_custom_profile_idx) {

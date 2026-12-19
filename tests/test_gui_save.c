@@ -99,6 +99,56 @@ static const char *settings_page_of(GtkWidget *stack, GtkWidget *w) {
     return name;
 }
 
+/* --- fake daemon for the connection tests (1.52.6) --- */
+static int conn_accepts;
+static gpointer conn_refuse(gpointer d) {       /* accepts and closes, like for a user without access */
+    int lst = GPOINTER_TO_INT(d), c;
+    while ((c = accept(lst, NULL, NULL)) >= 0) {
+        g_atomic_int_inc(&conn_accepts);
+        close(c);
+    }
+    return NULL;
+}
+static char serve_got[4096];
+static gpointer conn_serve(gpointer d) {        /* one connection, answers every command */
+    int lst = GPOINTER_TO_INT(d), c = accept(lst, NULL, NULL);
+    char b[4096];
+    ssize_t n;
+    while (c >= 0 && (n = recv(c, b, sizeof b - 1, 0)) > 0) {
+        b[n] = '\0';
+        g_strlcat(serve_got, b, sizeof serve_got);
+        send(c, "OK", 3, MSG_NOSIGNAL);
+        if (strstr(b, "GO_AWAY")) break;         /* the daemon is stopped */
+    }
+    if (c >= 0) close(c);
+    return NULL;
+}
+static gpointer conn_answer(gpointer d) {       /* answers one command */
+    int fd = GPOINTER_TO_INT(d);
+    char b[256];
+    if (recv(fd, b, sizeof b, 0) > 0) send(fd, "OK new answer", 14, MSG_NOSIGNAL);
+    return NULL;
+}
+static int open_fds(void) {
+    int n = 0;
+    GDir *d = g_dir_open("/proc/self/fd", 0, NULL);
+    while (d && g_dir_read_name(d)) n++;
+    if (d) g_dir_close(d);
+    return n;
+}
+static int dialogs_seen;
+static gboolean dialogs_close(gpointer d) {
+    (void)d;
+    GList *tl = gtk_window_list_toplevels();
+    for (GList *l = tl; l; l = l->next)
+        if (GTK_IS_MESSAGE_DIALOG(l->data)) {
+            dialogs_seen++;
+            gtk_dialog_response(GTK_DIALOG(l->data), GTK_RESPONSE_OK);
+        }
+    g_list_free(tl);
+    return G_SOURCE_CONTINUE;
+}
+
 int main(int argc, char **argv) {
     (void)argc;
     const char *home = argv[1];
@@ -1309,25 +1359,115 @@ int main(int argc, char **argv) {
         static AppData ka;  /* zeroed */
         ka.kbd_socket_fd = -1;
         memset(ka.kbd_wizard_mapping, -1, sizeof ka.kbd_wizard_mapping);
+        GThread *th = g_thread_new("kbd1", conn_serve, GINT_TO_POINTER(lst));
         CHECK(kbd_ensure_connected(&ka) == 1, "R: GUI connects to the keyboard daemon");
-        int c1 = accept(lst, NULL, NULL);
-        close(c1);                       /* the daemon goes away ... */
+        send_keyboard_command(&ka, "GO_AWAY");   /* the daemon goes away ... */
+        g_thread_join(th);
         close(lst);
         unlink(KBD_SOCKET_PATH);
         lst = socket(AF_UNIX, SOCK_STREAM, 0);   /* ... and comes back */
         bind(lst, (struct sockaddr *)&a, sizeof a);
         listen(lst, 4);
-        send_keyboard_command(&ka, "SET_KEYS_COLOR::1,2,3::5");
-        int c2 = accept4(lst, NULL, NULL, SOCK_NONBLOCK);
-        char got[8192] = "";
-        ssize_t n = c2 >= 0 ? recv(c2, got, sizeof got - 1, 0) : -1;
-        if (n > 0) got[n] = '\0';
-        CHECK(c2 >= 0 && strstr(got, "SET_KEYS_COLOR::1,2,3::5") != NULL,
+        serve_got[0] = '\0';
+        th = g_thread_new("kbd2", conn_serve, GINT_TO_POINTER(lst));
+        const char *rr = send_keyboard_command(&ka, "SET_KEYS_COLOR::1,2,3::5");
+        CHECK(!strcmp(rr, "OK") && ka.kbd_connected, "R: after a daemon restart the command is answered");
+        send_keyboard_command(&ka, "GO_AWAY");
+        shutdown(lst, SHUT_RDWR);
+        g_thread_join(th);
+        CHECK(strstr(serve_got, "SET_KEYS_COLOR::1,2,3::5") != NULL,
               "R: after a daemon restart the command is resent on a new connection");
-        if (c2 >= 0) close(c2);
         close(lst);
         unlink(KBD_SOCKET_PATH);
         if (ka.kbd_socket_fd >= 0) close(ka.kbd_socket_fd);
+    }
+
+    /* T: lost connections, late answers, tray names (1.52.6) */
+    {
+        typedef const char *(*SendFn)(AppData *, const char *);
+        const char *names[3] = { "fan", "CPU", "keyboard" };
+        SendFn fns[3] = { send_command, send_cpu_command, send_keyboard_command_once };
+        for (int k = 0; k < 3; k++) {
+            static AppData ta;
+            memset(&ta, 0, sizeof ta);
+            ta.socket_fd = ta.cpu_socket_fd = ta.kbd_socket_fd = -1;
+            int *fd = k == 0 ? &ta.socket_fd : k == 1 ? &ta.cpu_socket_fd : &ta.kbd_socket_fd;
+            int *up = k == 0 ? &ta.connected : k == 1 ? &ta.cpu_connected : &ta.kbd_connected;
+            char m[128];
+            int sv[2], before = open_fds();
+            /* the daemon closes the connection instead of answering */
+            socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+            *fd = sv[0]; *up = 1;
+            shutdown(sv[1], SHUT_WR);
+            const char *r = fns[k](&ta, "STATUS");
+            close(sv[1]);
+            snprintf(m, sizeof m, "T: %s: connection closed by the daemon -> socket closed, none left open", names[k]);
+            CHECK(!strncmp(r, "ERROR", 5) && *fd == -1 && !*up && open_fds() == before, m);
+            /* a late answer to an earlier command is waiting */
+            socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+            *fd = sv[0]; *up = 1;
+            send(sv[1], "OK late answer", 15, 0);
+            GThread *th = g_thread_new("answer", conn_answer, GINT_TO_POINTER(sv[1]));
+            r = fns[k](&ta, "PING");
+            snprintf(m, sizeof m, "T: %s: a late answer is not taken for the next command's", names[k]);
+            CHECK(!strcmp(r, "OK new answer"), m);
+            g_thread_join(th);
+            /* no answer at all */
+            r = fns[k](&ta, "PING");
+            close(sv[1]);
+            snprintf(m, sizeof m, "T: %s: no answer in 3 s -> error, connection closed", names[k]);
+            CHECK(strstr(r, "No answer") && *fd == -1 && !*up && open_fds() == before, m);
+        }
+
+        /* a keyboard daemon that closes every connection at once */
+        unlink(KBD_SOCKET_PATH);
+        int lst = socket(AF_UNIX, SOCK_STREAM, 0);
+        struct sockaddr_un a = { .sun_family = AF_UNIX };
+        snprintf(a.sun_path, sizeof a.sun_path, "%s", KBD_SOCKET_PATH);
+        bind(lst, (struct sockaddr *)&a, sizeof a);
+        listen(lst, 16);
+        GThread *th = g_thread_new("refuse", conn_refuse, GINT_TO_POINTER(lst));
+        static AppData ra;
+        ra.socket_fd = ra.cpu_socket_fd = ra.kbd_socket_fd = -1;
+        ra.kbd_off_switch = g_object_ref_sink(gtk_switch_new());
+        memset(ra.kbd_wizard_mapping, -1, sizeof ra.kbd_wizard_mapping);
+        kbd_sync_power_switch(&ra);
+        int n = g_atomic_int_get(&conn_accepts);
+        shutdown(lst, SHUT_RDWR);
+        g_thread_join(th);
+        close(lst);
+        unlink(KBD_SOCKET_PATH);
+        CHECK(n >= 1 && n <= 3, "T: a keyboard daemon refusing the connection is not asked without end");
+
+        /* fan daemon stopped: no window from the refresh, one when asked for */
+        char cwd[1024];
+        if (!getcwd(cwd, sizeof cwd)) cwd[0] = 0;
+        g_mkdir_with_parents("nosockets", 0755);
+        if (chdir("nosockets") == 0) {
+            guint tm = g_timeout_add(100, dialogs_close, NULL);
+            connect_to_daemon(&ra, 0);
+            gint64 until = g_get_monotonic_time() + 400000;
+            while (g_get_monotonic_time() < until) { gtk_main_iteration_do(FALSE); g_usleep(5000); }
+            CHECK(dialogs_seen == 0 && !ra.connected && ra.socket_fd == -1, "T: fan daemon stopped: no error window from the refresh");
+            connect_to_daemon(&ra, 1);
+            CHECK(dialogs_seen == 1, "T: fan daemon stopped: one error window at the start with the window open");
+            g_source_remove(tm);
+            if (chdir(cwd) != 0) CHECK(0, "T: back to the test folder");
+        }
+
+        /* tray: the chosen CPU profile's own name */
+        ra.cpu_custom_profile_store = gtk_list_store_new(1, G_TYPE_STRING);
+        const char *pn[3] = { "One", "Two", "Three" };
+        for (int i = 0; i < 3; i++)
+            gtk_list_store_insert_with_values(ra.cpu_custom_profile_store, NULL, -1, 0, pn[i], -1);
+        int right = 1;
+        for (int i = 0; i < 3; i++) {
+            char *nm = tray_cpu_profile_name(&ra, i);
+            if (g_strcmp0(nm, pn[i])) right = 0;
+            g_free(nm);
+        }
+        CHECK(right, "T: tray: each CPU profile is shown with its own name");
+        CHECK(!tray_cpu_profile_name(&ra, 3) && !tray_cpu_profile_name(&ra, -1), "T: tray: no name for an unknown profile");
     }
 
     /* L: About page links can be clicked repeatedly (v1.19.1: was a double free).

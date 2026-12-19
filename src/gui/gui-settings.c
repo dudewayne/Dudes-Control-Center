@@ -51,7 +51,7 @@ static gboolean settings_reconnect_cb(gpointer user_data) {
     if (!dcc_component_disabled(COMP_FAN) && !app->connected) {
         struct stat st;
         if (stat(SOCKET_PATH, &st) == 0) {          /* no error dialog while it starts */
-            connect_to_daemon(app);
+            connect_to_daemon(app, 0);
             if (app->connected) {
                 refresh_profile_list(app);
                 if (app->active_profile_idx >= 0) load_curve_points_for_profile(app, app->active_profile_idx);
