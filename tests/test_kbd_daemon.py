@@ -533,6 +533,33 @@ finally:
     if proc.poll() is None:
         proc.kill()
 
+# LED wizard mapping whose lines grow when converted, with a long last line
+# (1.52.4: the daemon wrote memory from behind its buffer into the file)
+fresh("csv")
+led_names = ["rgb:kbd_backlight"] + [f"rgb:kbd_backlight_{i}" for i in range(1, NLEDS)]
+for n in led_names:
+    wr(f"leds/{n}/multi_intensity", "0 0 0\n")
+    wr(f"leds/{n}/max_brightness", "10\n")
+    wr(f"leds/{n}/brightness", "0\n")
+order = [n for n in os.listdir("leds") if "kbd" in n]
+old = max(range(10), key=lambda i: num(order[i]))      # one digit that becomes up to three
+new = num(order[old])
+os.makedirs("cfg", exist_ok=True)
+with open("cfg/keyboard_led_mapping.csv", "w") as f:
+    f.write("led_id;position;led_index\n" + f"{old};1;\n" * 200 + f"{old};" + "A" * 4000 + "\n")
+proc, s = start()
+try:
+    time.sleep(0.3)
+    check(proc.poll() is None and "LED_COUNT=120" in ask(s, "STATUS"), "long mapping file: the daemon keeps running (1.52.4)")
+    lines = open("cfg/keyboard_led_mapping.csv", errors="replace").read().split("\n")
+    check(order == led_names or ("numbering=name" in lines[0] and lines[1:] == [f"{new};1;"] * 200 + [f"{new};" + "A" * 4000, ""]),
+          "long mapping file: converted completely, nothing else in it")
+    check(stop(proc, s) == 0, "clean exit")
+finally:
+    if proc.poll() is None:
+        proc.kill()
+os.chdir(base)
+
 # no keyboard backlight at all: the daemon keeps running and answers
 fresh("none")
 wr("leds/input3::capslock/brightness", "0\n")

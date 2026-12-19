@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.52.4] - 2026-12-19
 
 ### Fixed
+- **The keyboard daemon no longer writes foreign memory into the key mapping file.** When it converted an old LED wizard mapping (`keyboard_led_mapping.csv` from before 1.18.7) to the new LED numbering, a file with many entries and a very long last line made it read past the end of its buffer and write that memory of the root daemon into the user's file. Only a specially made file does this, not one from the LED wizard, and nothing in the daemon was overwritten. The buffer is now always large enough, and the file stays unchanged if something does not fit. This is finding 2.4 of the code and security review of 1.52.2; the other places in the daemons that build texts this way were checked and are safe.
 
 ## [1.52.3] - 2026-12-19
 

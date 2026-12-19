@@ -927,7 +927,13 @@ static void kbd_migrate_mapping_csv(const char *profiles_path) {
     if (!data) return;                                   /* no wizard mapping yet */
     if (strstr(data, KBD_CSV_NUMBERING_MARK)) { free(data); return; }   /* already new */
 
+    /* Room for every line with the longest possible number (1.52.4). The
+     * buffer used to be 256 bytes larger than the file, and a long line at
+     * the end could move len past it: memory from behind the buffer was then
+     * written into the user's file. */
     size_t cap = strlen(data) + 256, len = 0;
+    for (const char *c = data; *c; c++)
+        if (*c == '\n') cap += 12;
     char *out = malloc(cap);
     if (!out) { free(data); return; }
     len += (size_t)snprintf(out, cap, "led_id;position;led_index;%s\n", KBD_CSV_NUMBERING_MARK);
@@ -939,9 +945,15 @@ static void kbd_migrate_mapping_csv(const char *profiles_path) {
         char *sep = strchr(line, ';');
         int old = atoi(line);
         if (!sep || old < 0 || old >= g_led_state.num_leds) continue;
-        len += (size_t)snprintf(out + len, cap - len, "%d%s\n", g_led_old_to_new[old], sep);
+        int n = snprintf(out + len, cap - len, "%d%s\n", g_led_old_to_new[old], sep);
+        if (n < 0 || (size_t)n >= cap - len) {           /* never write more than was stored */
+            LOG_ERROR("[KBD] Could not convert %s: line too long - file left unchanged", csv);
+            free(out);
+            free(data);
+            return;
+        }
+        len += (size_t)n;
         converted++;
-        if (len + 64 > cap) break;
     }
     if (dcc_user_file_write(csv, out, len) == 0)
         LOG_INFO("[KBD] LED wizard mapping converted to the new LED numbering (%d LEDs): %s", converted, csv);
