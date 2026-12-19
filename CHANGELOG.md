@@ -6,6 +6,10 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 
 ## [Unreleased]
 
+## [1.52.6] - 2026-12-19
+
+### Fixed
+
 ## [1.52.5] - 2026-12-19
 
 ### Fixed
@@ -1307,7 +1311,8 @@ Fixes from the code and security review of 1.50.0.
 - Unix socket IPC between GUI and daemon
 - Watchdog timer and fail-safe mode in daemon
 
-[Unreleased]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.52.5...HEAD
+[Unreleased]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.52.6...HEAD
+[1.52.6]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.52.5...v1.52.6
 [1.52.5]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.52.4...v1.52.5
 [1.52.4]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.52.3...v1.52.4
 [1.52.3]: https://github.com/dudewayne/Dudes-Control-Center/compare/v1.52.2...v1.52.3
