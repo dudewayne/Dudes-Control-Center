@@ -21,7 +21,12 @@ Profiles and the hard limit come from the desktop user's
 .I profiles.json
 (see
 .BR dudes-control-center (7));
-on start the daemon applies the hard limit to all cores.
+on start the daemon applies the hard limit to all cores and the active
+profile: its frequencies, governor, energy preference (EPP) and firmware
+power profile.
+Governor and EPP are checked once more 10 seconds later, because
+.B power-profiles-daemon
+may set them at boot.
 .PP
 On laptops that offer a firmware power profile
 .RI ( /sys/firmware/acpi/platform_profile ,

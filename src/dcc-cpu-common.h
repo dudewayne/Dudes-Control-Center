@@ -233,6 +233,8 @@ int cpu_epp_available(const char *epp);                   /* 1 if listed in ener
 const char *cpu_current_mode(char *gov, size_t gov_size, char *epp, size_t epp_size);
 const char* cpu_default_epp_for(const char *requested_governor);  /* EPP that matches a governor's intent, or NULL */
 int cpu_apply_governor_and_epp(const char *requested_governor, const char *epp, const char *context);
+void cpu_active_mode_restore(const char *why);            /* governor and EPP of the active profile again */
+unsigned cpu_mode_writes(void);                           /* how often governor or EPP were set for all CPUs */
 void cpu_parse_mode(const char *arg, char *gov, size_t gov_size, char *epp, size_t epp_size);  /* "gov[:epp]" */
 void cpu_store_mode(CpuGovernor *gov_out, char *epp_out, const char *mode_arg, const char *context);
 

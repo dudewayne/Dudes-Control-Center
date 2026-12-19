@@ -9,6 +9,7 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ## [1.52.5] - 2026-12-19
 
 ### Fixed
+- **The active CPU profile is applied completely after a start.** After a reboot the CPU daemon set only the profile's frequencies and firmware mode, not its governor and energy preference (EPP): with an active "Performance" profile the CPU could run in power saving mode while the GUI showed the profile as active. Governor and EPP are now set at start too, and checked once more after 10 seconds, because `power-profiles-daemon` sets them at boot as well; the CPU daemon now starts after it. A power mode you choose in those 10 seconds is kept. Without an active profile nothing is changed, as before. This is finding 2.5 of the code and security review of 1.52.2.
 
 ## [1.52.4] - 2026-12-19
 

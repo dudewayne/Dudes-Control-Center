@@ -69,9 +69,9 @@ try:
     a = connect("cpu.sock", timeout=5)
     time.sleep(1.2)   # first enforcement pass
 
-    # no forced settings at startup (v1.17.1)
+    # the active profile's mode at startup (1.52.5), but not EPP 'performance' (v1.17.1)
     epp0 = open("sys/cpu0/cpufreq/energy_performance_preference").read().strip()
-    check(epp0 == "default", f"startup no longer forces EPP 'performance' (EPP is '{epp0}')")
+    check(epp0 == "balance_performance", f"startup sets the active profile's EPP (EPP is '{epp0}')")
     pct = open("sys/intel_pstate/min_perf_pct").read().strip()
     check(pct == "0", f"min_perf_pct=100 left by older versions reset to the driver minimum (got {pct})")
 
@@ -310,6 +310,61 @@ try:
 finally:
     if proc.poll() is None:
         proc.kill()
+
+# --- The active profile's governor and EPP after a start (1.52.5) ---
+def mode_run(name, governor, epp, active=0):
+    d = os.path.join(base, name)
+    os.makedirs(d + "/cfg")
+    os.makedirs(d + "/logs")
+    make_sysfs(d + "/sys", 4)
+    json.dump({"version": "1.0", "cpu_freq_profiles": {"active_profile_index": active, "profiles": [
+        {"name": "Mode", "governor": governor, "epp": epp, "apply_all_cores": 1, "num_cores": 4,
+         "per_core_max_freq_hz": [3000000000] * 4, "per_core_min_freq_hz": [0] * 4}]}},
+              open(d + "/cfg/profiles.json", "w"))
+    return subprocess.Popen([daemon, "--foreground"], cwd=d, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def modes(name):
+    return {tuple(open(f"{base}/{name}/sys/cpu{c}/cpufreq/{f}").read().strip()
+                  for f in ("scaling_governor", "energy_performance_preference")) for c in range(4)}
+
+
+def overwrite(name, governor, epp):      # like power-profiles-daemon
+    for c in range(4):
+        wr(f"{base}/{name}/sys/cpu{c}/cpufreq/scaling_governor", governor)
+        wr(f"{base}/{name}/sys/cpu{c}/cpufreq/energy_performance_preference", epp)
+
+
+runs = {"m-perf": mode_run("m-perf", "performance", ""), "m-save": mode_run("m-save", "powersave", "power"),
+        "m-none": mode_run("m-none", "performance", "", active=-1), "m-user": mode_run("m-user", "performance", "")}
+try:
+    time.sleep(2)
+    check(modes("m-perf") == {("performance", "default")}, f"start: performance governor set on every core ({modes('m-perf')})")
+    check(read_khz("m-perf/sys", 3, "scaling_max_freq") == 3000000, "start: the profile's frequencies as well")
+    check(modes("m-save") == {("powersave", "power")}, "start: powersave with EPP power set on every core")
+    check(modes("m-none") == {("powersave", "default")}, "start without an active profile: governor and EPP unchanged")
+    overwrite("m-perf", "powersave", "balance_performance")
+    overwrite("m-none", "powersave", "balance_performance")
+    os.chdir("m-user")
+    u = connect("cpu.sock", timeout=5)
+    check(ask(u, "SET_POWER_MODE|Power Save").startswith("OK"), "a power mode chosen right after the start")
+    os.chdir(base)
+    time.sleep(10)
+    check(modes("m-perf") == {("performance", "balance_performance")}, "changed by another program during the start: set again")
+    check(modes("m-user") == {("powersave", "power")}, "the mode the user chose meanwhile is kept")
+    check(modes("m-none") == {("powersave", "balance_performance")}, "no active profile: another program's mode is kept")
+    overwrite("m-perf", "powersave", "balance_performance")
+    time.sleep(6)
+    check(modes("m-perf") == {("powersave", "balance_performance")}, "later changes by other programs are left alone")
+    u.close()
+    for p in runs.values():
+        p.send_signal(signal.SIGTERM)
+    check(all(p.wait(timeout=5) == 0 for p in runs.values()), "clean exit of all four")
+finally:
+    for p in runs.values():
+        if p.poll() is None:
+            p.kill()
+check(open("m-save/logs/CPU_DAEMON.log").read().count("Mode (start)") == 1, "the mode is logged once, the later check finds it set")
 
 log = open("logs/CPU_DAEMON.log").read()
 check("SIGHUP: reloading configuration" in log, "SIGHUP reload runs in the main loop")

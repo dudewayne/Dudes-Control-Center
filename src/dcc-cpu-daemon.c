@@ -1209,6 +1209,9 @@ static int create_socket_server(void) {
  * 5 s threshold in the 1.50.0 test) */
 #ifndef STANDBY_MIN_SEC
 #define STANDBY_MIN_SEC 0.5
+/* power-profiles-daemon sets governor and EPP as well when it starts: look
+ * once more after this time whether the active profile's mode is still set */
+#define START_MODE_RECHECK_SEC 10
 #endif
 
 /* Time spent in standby so far: CLOCK_BOOTTIME minus CLOCK_MONOTONIC */
@@ -1271,6 +1274,9 @@ int main(int argc, char *argv[]) {
     double last_check = 0, last_enforce = 0, last_battery = 0;
     battery_limit_enforce(0);   /* the stored charge limit (1.46.0) */
     platform_profile_restore("start");   /* firmware mode of the active profile (1.50.0) */
+    cpu_active_mode_restore("start");   /* its governor and EPP (1.52.5); the loop sets its frequencies */
+    unsigned start_writes = cpu_mode_writes();
+    double start_recheck = mono_now() + START_MODE_RECHECK_SEC;   /* 0 = done */
     double suspended = boot_minus_mono();
 
     /* Main loop: sleep in select() until a client talks or a timer is due */
@@ -1320,6 +1326,12 @@ int main(int argc, char *argv[]) {
         if (now - last_check >= AUTO_CHECK_INTERVAL_SEC) {
             check_auto_conditions();
             last_check = now;
+        }
+
+        /* Unless a client has chosen a mode since then */
+        if (start_recheck > 0 && now >= start_recheck) {
+            if (cpu_mode_writes() == start_writes) cpu_active_mode_restore("start, changed by another program");
+            start_recheck = 0;
         }
 
         /* Resumed from standby (the boot clock counts the sleep, the

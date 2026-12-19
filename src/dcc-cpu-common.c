@@ -473,6 +473,44 @@ void cpu_store_mode(CpuGovernor *gov_out, char *epp_out, const char *mode_arg, c
     }
 }
 
+/* The EPP that goes with a governor, NULL where none is to be set */
+static const char *mode_epp(const char *gov, const char *requested_governor, const char *epp) {
+    if (strcmp(gov, "performance") == 0) return NULL;   /* the performance governor pins EPP itself */
+    return (epp && *epp) ? epp : cpu_default_epp_for(requested_governor);
+}
+
+/* After a start: governor and EPP of the active profile (1.52.5). Only its
+ * frequency limits and firmware mode used to be set, so the CPU could run in
+ * another mode than the profile shown as active. Nothing is written when the
+ * CPU already runs in that mode, or without an active profile. */
+void cpu_active_mode_restore(const char *why) {
+    int idx = g_cpu_state.active_custom_profile_idx;
+    if (idx < 0 || idx >= g_cpu_state.num_custom_profiles) return;
+    const CpuCustomProfile *p = &g_cpu_state.custom_profiles[idx];
+    const char *requested = enum_to_governor(p->governor);
+    const char *gov = cpu_governor_resolve(requested);
+    if (!gov) return;                                   /* no frequency scaling here, e.g. in a VM */
+    const char *epp = mode_epp(gov, requested, p->epp);
+    if (epp && !cpu_epp_available(epp)) epp = NULL;
+
+    int differs = 0, cpu_count = get_cpu_count();
+    for (int i = 0; i < cpu_count && !differs; i++) {
+        char cur[64];
+        if (sysfs_read_string(i, "cpufreq/scaling_governor", cur, sizeof cur) == 0) {
+            cur[strcspn(cur, "\n")] = '\0';
+            differs = strcmp(cur, gov) != 0;
+        }
+        if (epp && !differs && sysfs_read_string(i, "cpufreq/energy_performance_preference", cur, sizeof cur) == 0) {
+            cur[strcspn(cur, "\n")] = '\0';
+            differs = strcmp(cur, epp) != 0;
+        }
+    }
+    if (!differs) return;
+    char ctx[160];
+    snprintf(ctx, sizeof ctx, "%s (%s)", p->name, why);
+    cpu_apply_governor_and_epp(requested, p->epp, ctx);
+}
+
 /* Apply governor (resolved to an available one) and the matching EPP.
  * Returns -1 if the governor could not be set. */
 int cpu_apply_governor_and_epp(const char *requested_governor, const char *epp, const char *context) {
@@ -489,10 +527,7 @@ int cpu_apply_governor_and_epp(const char *requested_governor, const char *epp, 
     }
 
     /* EPP after the governor (switching governors can reset it) */
-    const char *want = (epp && *epp) ? epp : cpu_default_epp_for(requested_governor);
-    if (strcmp(gov, "performance") == 0) {
-        want = NULL;   /* the performance governor pins EPP itself */
-    }
+    const char *want = mode_epp(gov, requested_governor, epp);
     if (want) {
         if (cpu_epp_available(want)) {
             set_all_cpus_epp(want);
@@ -743,8 +778,12 @@ int set_cpu_epp(int cpu_id, const char *epp) {
     return sysfs_write_string(cpu_id, "cpufreq/energy_performance_preference", epp);
 }
 
+static unsigned g_mode_writes = 0;
+unsigned cpu_mode_writes(void) { return g_mode_writes; }
+
 /* Set Energy Performance Preference for all CPUs */
 int set_all_cpus_epp(const char *epp) {
+    g_mode_writes++;
     int cpu_count = get_cpu_count();
     int errors = 0;
 
@@ -779,6 +818,7 @@ int set_intel_pstate_min_perf_pct(int pct) {
 
 /* --- Set governor/frequency for all CPUs --- */
 int set_all_cpus_governor(const char *governor) {
+    g_mode_writes++;
     int cpu_count = get_cpu_count();
     int errors = 0;
 

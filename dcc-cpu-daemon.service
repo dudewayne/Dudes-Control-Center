@@ -1,6 +1,8 @@
 [Unit]
 Description=Dudes Control Center CPU Daemon
-After=network.target
+# power-profiles-daemon sets governor and EPP at its start, the active CPU
+# profile comes after it (1.52.5)
+After=network.target power-profiles-daemon.service
 # Switched off in the GUI's Settings tab (dcc-component, 1.27.0)
 ConditionPathExists=!/etc/dudes-control-center/disabled-cpu
 
