@@ -11,6 +11,9 @@ Programs and services were named `dudes-control-center-*` before 1.19.0 (for exa
 ### Fixed
 - **Many fan commands at once no longer stop the temperature checks.** Every fan write takes half a second, and the fan daemon worked through everything one client had sent before it did anything else: 78 `SET_MANUAL` commands in one packet kept it from the temperature checks, the 95 °C emergency override and the systemd watchdog for 39 seconds, after which systemd restarted it. Each client now gets a short turn, and its remaining commands are carried out in order between the temperature checks and the other clients. The GUI waits for every answer and never sent such bursts.
 - **A missing or invalid number no longer switches the fans off.** The fan daemon read text as 0, so `SET_MANUAL abc`, or `SET_MANUAL` without a number, answered OK and stopped the fans (only the emergency override at 95 °C was left). `dcc-fan-cli --set abc` did the same. All numbers in fan daemon commands are now checked completely, and wrong ones are refused with an error and without any change; `SET_AUTO` takes only 0 or 1.
+- **A damaged fan curve in `profiles.json` is not used in part any more.** When the saved curve had an invalid point (edited by hand, or a damaged file), the fan daemon lost the hottest point instead: 60% at 92 °C where the curve said 100%. Temperatures and speeds out of range were taken as they were. Such a profile now gets the built-in safe curve, which the GUI then shows, and the daemon logs a warning with the profile's name. The daemon does not change the file; the next save in the GUI stores the built-in curve.
+
+These are findings of the code and security review of 1.52.2.
 
 ## [1.52.2] - 2026-12-10
 

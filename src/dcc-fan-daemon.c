@@ -205,6 +205,28 @@ static void init_default_profile(void) {
     active_profile_idx = 0;
 }
 
+/* The curve points of one saved profile. Returns 0, or the number (from 1)
+ * of the first point that is incomplete, out of range or one too many. No
+ * curve at all is no error: the built-in curve is used for empty profiles. */
+static int load_curve(FanProfile *p, const cJSON *curve_array) {
+    const int max = (int)(sizeof p->points / sizeof p->points[0]);
+    p->num_points = 0;
+    if (!curve_array) return 0;
+    if (!cJSON_IsArray(curve_array)) return 1;
+    const cJSON *point;
+    cJSON_ArrayForEach(point, curve_array) {
+        const cJSON *temp = cJSON_GetObjectItem(point, "temperature");
+        const cJSON *fan = cJSON_GetObjectItem(point, "fan_percent");
+        if (p->num_points >= max || !cJSON_IsNumber(temp) || !cJSON_IsNumber(fan) ||
+            temp->valueint < 0 || temp->valueint > CURVE_TEMP_MAX || fan->valueint < 0 || fan->valueint > 100)
+            return p->num_points + 1;
+        p->points[p->num_points].temperature = temp->valueint;
+        p->points[p->num_points].fan_percent = fan->valueint;
+        p->num_points++;
+    }
+    return 0;
+}
+
 /* Load all profiles from disk as JSON */
 static void load_profiles(void) {
     /* Read as the file's owner, never through a symlink (see secure.h) */
@@ -285,6 +307,7 @@ static void load_profiles(void) {
         p->num_points = 0;
 
         cJSON *profile_obj = cJSON_GetArrayItem(profiles_array, i);
+        snprintf(p->name, sizeof(p->name), "Profile_%d", i);
         if (!cJSON_IsObject(profile_obj)) continue;
 
         /* Read name */
@@ -292,26 +315,19 @@ static void load_profiles(void) {
         if (cJSON_IsString(name)) {
             strncpy(p->name, name->valuestring, sizeof(p->name) - 1);
             p->name[sizeof(p->name) - 1] = '\0';
-        } else {
-            snprintf(p->name, sizeof(p->name), "Profile_%d", i);
         }
 
         /* Read curve points */
         cJSON *curve_array = cJSON_GetObjectItem(profile_obj, "curve_points");
-        if (cJSON_IsArray(curve_array)) {
-            int num_points = cJSON_GetArraySize(curve_array);
-            for (int j = 0; j < num_points && j < 50; j++) {
-                cJSON *point = cJSON_GetArrayItem(curve_array, j);
-                if (cJSON_IsObject(point)) {
-                    cJSON *temp = cJSON_GetObjectItem(point, "temperature");
-                    cJSON *fan = cJSON_GetObjectItem(point, "fan_percent");
-                    if (cJSON_IsNumber(temp) && cJSON_IsNumber(fan)) {
-                        p->points[j].temperature = temp->valueint;
-                        p->points[j].fan_percent = fan->valueint;
-                        p->num_points++;
-                    }
-                }
-            }
+        int bad = load_curve(p, curve_array);
+        if (bad) {
+            /* Not the valid points only (1.52.3): without its hottest point a
+             * curve keeps the fans too slow. The safe curve is stored in the
+             * profile, so clients show what is really used. */
+            memcpy(p->points, DEFAULT_CURVE, sizeof DEFAULT_CURVE);
+            p->num_points = DEFAULT_CURVE_POINTS;
+            LOG_WARN("Fan curve of profile '%s' in %s is damaged (point %d) - using the built-in safe curve for it",
+                     p->name, PROFILE_PATH, bad);
         }
     }
     

@@ -4,6 +4,7 @@
  * GET_PROFILE stack overflow fixed in v1.16.1). No hardware access.
  * Build: see "make test".
  */
+#define PROFILE_PATH_OVERRIDE "cfg/profiles.json"   /* in the test's work directory */
 #define main daemon_main
 #include "dcc-fan-daemon.c"
 #undef main
@@ -15,6 +16,23 @@ static int count_lines(const char *s) {
     int n = 0;
     for (; *s; s++) if (*s == '\n') n++;
     return n;
+}
+
+/* load_profiles() with these points in the first of two profiles */
+static void load_points(const char *points) {
+    mkdir("cfg", 0755);
+    FILE *f = fopen("cfg/profiles.json", "w");
+    if (!f) { perror("cfg/profiles.json"); exit(1); }
+    fprintf(f, "{\"version\":\"1.0\",\"fan_profiles\":{\"active_profile_index\":0,\"profiles\":["
+               "{\"name\":\"Test\",\"curve_points\":%s},{\"name\":\"Other\",\"curve_points\":["
+               "{\"temperature\":40,\"fan_percent\":11},{\"temperature\":90,\"fan_percent\":99}]}]}}", points);
+    fclose(f);
+    memset(profiles, 0x55, sizeof profiles);   /* old data must not show through */
+    load_profiles();
+}
+#define PT(t, f) "{\"temperature\":" #t ",\"fan_percent\":" #f "}"
+static int builtin_curve(const FanProfile *p) {
+    return p->num_points == DEFAULT_CURVE_POINTS && !memcmp(p->points, DEFAULT_CURVE, sizeof DEFAULT_CURVE);
 }
 
 int main(void) {
@@ -86,6 +104,40 @@ int main(void) {
           !fan_duty_plausible(-1, 0), "EC duty 0 while spinning is not believed");
     format_fan_text(ft, sizeof ft, "CPU Fan", 0, 0);
     CHECK(strcmp(ft, "CPU Fan: 0 RPM (0%)") == 0, "fans off: 0 RPM (0%)");
+
+    /* saved curves (1.52.3): a damaged one is replaced by the built-in curve;
+     * it used to lose its hottest point */
+    load_points("[" PT(50, 30) "," PT(70, 60) "," PT(90, 100) "]");
+    CHECK(num_profiles == 2 && profiles[0].num_points == 3 && profiles[0].points[2].temperature == 90 &&
+          get_target_duty_from_temp(92) == 100, "valid saved curve loaded");
+    static const char *damaged[] = {
+        "[" PT("x", 30) "," PT(50, 30) "," PT(70, 60) "," PT(90, 100) "]",
+        "[" PT(50, 30) "," PT(70, 60) ",{\"temperature\":90}]",
+        "[" PT(50, 30) ",null," PT(90, 100) "]",
+        "[" PT(50, 30) "," PT(9000, 7) "]",
+        "[" PT(-5, 30) "," PT(90, 100) "]",
+        "[" PT(50, 30) "," PT(90, 101) "]",
+        "\"text\"",
+    };
+    int ok = 1;
+    for (size_t i = 0; i < sizeof damaged / sizeof damaged[0]; i++) {
+        load_points(damaged[i]);
+        if (num_profiles != 2 || !builtin_curve(&profiles[0]) || strcmp(profiles[0].name, "Test") ||
+            profiles[1].num_points != 2 || profiles[1].points[1].fan_percent != 99 || get_target_duty_from_temp(92) != 100) {
+            printf("wrong for %s\n", damaged[i]);
+            ok = 0;
+        }
+    }
+    CHECK(ok, "damaged saved curve -> built-in curve, the other profile unchanged (1.52.3)");
+    char many[4096] = "[";
+    for (int i = 0; i < 51; i++)
+        snprintf(many + strlen(many), sizeof many - strlen(many), "%s{\"temperature\":%d,\"fan_percent\":%d}",
+                 i ? "," : "", 40 + i, i < 50 ? 30 : 100);
+    strcat(many, "]");
+    load_points(many);
+    CHECK(builtin_curve(&profiles[0]), "more than 50 saved points -> built-in curve, not a cut one");
+    load_points("[]");
+    CHECK(profiles[0].num_points == 0 && get_target_duty_from_temp(92) == 100, "empty saved curve stays empty, built-in curve used");
 
     printf("\n%d failure(s)\n", fails);
     return fails != 0;
