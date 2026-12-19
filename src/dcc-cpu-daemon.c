@@ -159,6 +159,40 @@ static int cpu_command_is_query(const char *action) {
 }
 
 /* --- Handle client commands --- */
+static void enforce_frequency_limits(void);
+
+/* SET_MIN_FREQ, SET_MAX_FREQ: one limit for every core, kept by the periodic
+ * check until a profile is applied (1.52.7: it was answered with OK and
+ * undone within seconds). The hard limit stays the ceiling. */
+static void set_manual_freq(const char *arg, int is_max, char *response, size_t resp_size) {
+    const char *what = is_max ? "max" : "min";
+    uint64_t freq = parse_frequency(arg);
+    char why[96];
+    if (freq == 0) {
+        snprintf(response, resp_size, "ERROR Invalid frequency (e.g. 3.5GHz)\n");
+        return;
+    }
+    if (hard_limit_check(freq, why, sizeof why) != 0) {
+        snprintf(response, resp_size, "ERROR Failed to set %s frequency: %s\n", what, why);
+        return;
+    }
+    uint64_t hard = get_hard_max_freq_hz();
+    int capped = freq > hard;
+    if (capped) freq = hard;
+    if ((is_max ? set_all_cpus_max_freq(freq) : set_all_cpus_min_freq(freq)) != 0) {
+        snprintf(response, resp_size, "ERROR Failed to set %s frequency\n", what);
+        return;
+    }
+    if (is_max) g_cpu_state.manual_max_hz = freq;
+    else g_cpu_state.manual_min_hz = freq;
+    char freq_buf[32];
+    format_frequency(freq, freq_buf, sizeof freq_buf);
+    LOG_INFO("[DAEMON] %s frequency of every core set to %s%s, until a profile is applied",
+             is_max ? "Max" : "Min", freq_buf, capped ? " (hard limit)" : "");
+    snprintf(response, resp_size, "OK %s frequency set to %s%s\n", is_max ? "Max" : "Min", freq_buf,
+             capped ? " (hard limit)" : "");
+}
+
 static void handle_command(const char *cmd, char *response, size_t resp_size) {
     char action[32], arg1[256], arg2[256], arg3[64], arg4[ARG4_LEN];
 
@@ -309,6 +343,7 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
         }
 
         if (cpu_profile_apply(arg1) == 0) {
+            enforce_frequency_limits();   /* without frequencies: the profile's again */
             snprintf(response, resp_size, "OK Governor Policy '%s' applied successfully\n", arg1);
             LOG_INFO("[DAEMON] Governor Policy '%s' applied successfully", arg1);
         } else {
@@ -385,14 +420,10 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
             }
         }
 
-        if (found >= 0) {
-            g_cpu_state.active_profile_idx = found;
-            LOG_INFO("[CPU] Governor changed to '%s' (profile idx=%d)", gov_name, found);
-        } else {
-            LOG_INFO("[CPU] Governor changed to '%s' (no matching profile)", gov_name);
-        }
-
         if (set_all_cpus_governor(gov_name) == 0) {
+            if (found >= 0) g_cpu_state.active_profile_idx = found;
+            LOG_INFO("[CPU] Governor changed to '%s' (%s)", gov_name,
+                     found >= 0 ? g_cpu_state.profiles[found].name : "no matching policy");
             snprintf(response, resp_size, "OK Governor set to '%s'\n", gov_name);
         } else {
             snprintf(response, resp_size, "ERROR Failed to set governor '%s'\n", gov_name);
@@ -400,39 +431,25 @@ static void handle_command(const char *cmd, char *response, size_t resp_size) {
         return;
     }
 
-    /* --- SET_MIN_FREQ <frequency> --- */
+    /* --- SET_MIN_FREQ <frequency> --- every core, until a profile is applied */
     if (strcmp(action, "SET_MIN_FREQ") == 0) {
         if (!arg1[0]) {
             snprintf(response, resp_size, "ERROR No frequency specified\n");
             return;
         }
 
-        uint64_t freq = parse_frequency(arg1);
-        if (set_all_cpus_min_freq(freq) == 0) {
-            char freq_buf[32];
-            format_frequency(freq, freq_buf, sizeof(freq_buf));
-            snprintf(response, resp_size, "OK Min frequency set to %s\n", freq_buf);
-        } else {
-            snprintf(response, resp_size, "ERROR Failed to set min frequency\n");
-        }
+        set_manual_freq(arg1, 0, response, resp_size);
         return;
     }
 
-    /* --- SET_MAX_FREQ <frequency> --- */
+    /* --- SET_MAX_FREQ <frequency> --- every core, until a profile is applied */
     if (strcmp(action, "SET_MAX_FREQ") == 0) {
         if (!arg1[0]) {
             snprintf(response, resp_size, "ERROR No frequency specified\n");
             return;
         }
 
-        uint64_t freq = parse_frequency(arg1);
-        if (set_all_cpus_max_freq(freq) == 0) {
-            char freq_buf[32];
-            format_frequency(freq, freq_buf, sizeof(freq_buf));
-            snprintf(response, resp_size, "OK Max frequency set to %s\n", freq_buf);
-        } else {
-            snprintf(response, resp_size, "ERROR Failed to set max frequency\n");
-        }
+        set_manual_freq(arg1, 1, response, resp_size);
         return;
     }
 
@@ -992,7 +1009,7 @@ static void check_auto_conditions(void) {
         if (condition_met && g_cpu_state.active_profile_idx != i) {
             LOG_INFO("[DAEMON] Auto-switching to policy '%s' (condition: %s)",
                      profile->name, enum_to_governor(profile->governor));
-            cpu_profile_apply(profile->name);
+            if (cpu_profile_apply(profile->name) == 0) enforce_frequency_limits();
             break;
         }
     }
@@ -1124,7 +1141,8 @@ static void client_accept(void) {
 /* Re-apply frequency limits every few seconds (the kernel/thermald may change them).
  * Per core the target max is the active custom profile's value, capped by the
  * hard limit; without a profile value it is the hard limit itself. The hard
- * limit is therefore a ceiling: lower per-core values are kept, not raised. */
+ * limit is therefore a ceiling: lower per-core values are kept, not raised.
+ * Limits set by hand take the place of the profile's (1.52.7). */
 static void enforce_frequency_limits(void) {
     uint64_t hard_limit = get_hard_max_freq_hz();
     int cpu_count = get_cpu_count();
@@ -1134,6 +1152,11 @@ static void enforce_frequency_limits(void) {
         g_cpu_state.active_custom_profile_idx < g_cpu_state.num_custom_profiles) {
         active_profile = &g_cpu_state.custom_profiles[g_cpu_state.active_custom_profile_idx];
     }
+
+    /* What a core reported after it was last set. The driver may round a value
+     * (frequency tables), then it never equals the target: without this it was
+     * written again every few seconds (1.52.7). */
+    static struct { uint64_t max_set, max_got, min_set, min_got; } last[MAX_CPUS];
 
     int max_changed = 0, min_changed = 0;
     for (int i = 0; i < cpu_count && i < MAX_CPUS; i++) {
@@ -1145,12 +1168,24 @@ static void enforce_frequency_limits(void) {
                 target_max = active_profile->per_core_max_freq_hz[i];
             }
             target_min = active_profile->per_core_min_freq_hz[i];
-            if (target_min > target_max) target_min = target_max;
         }
+        if (g_cpu_state.manual_max_hz)
+            target_max = g_cpu_state.manual_max_hz < hard_limit ? g_cpu_state.manual_max_hz : hard_limit;
+        if (g_cpu_state.manual_min_hz) target_min = g_cpu_state.manual_min_hz;
+        /* Hybrid CPUs: the efficiency cores end below the hard limit, and the
+         * kernel cuts every higher value (1.52.7) */
+        uint64_t hw_max = cpu_hw_max_freq(i);
+        if (hw_max && target_max > hw_max) target_max = hw_max;
+        if (target_min > target_max) target_min = target_max;
 
         uint64_t current_max = get_cpu_max_freq(i);
-        if (current_max != 0 && current_max != target_max) {
-            if (set_cpu_max_freq(i, target_max) == 0) max_changed++;
+        if (current_max != 0 && current_max != target_max &&
+            !(last[i].max_set == target_max && last[i].max_got == current_max)) {
+            if (set_cpu_max_freq(i, target_max) == 0) {
+                max_changed++;
+                last[i].max_set = target_max;
+                last[i].max_got = get_cpu_max_freq(i);
+            }
         }
 
         /* A minimum set by the profile is enforced exactly, in both directions:
@@ -1158,8 +1193,13 @@ static void enforce_frequency_limits(void) {
          * after the profile was re-saved with 0.8 GHz). */
         if (target_min > 0) {
             uint64_t current_min = get_cpu_min_freq(i);
-            if (current_min != 0 && current_min != target_min) {
-                if (set_cpu_min_freq(i, target_min) == 0) min_changed++;
+            if (current_min != 0 && current_min != target_min &&
+                !(last[i].min_set == target_min && last[i].min_got == current_min)) {
+                if (set_cpu_min_freq(i, target_min) == 0) {
+                    min_changed++;
+                    last[i].min_set = target_min;
+                    last[i].min_got = get_cpu_min_freq(i);
+                }
             }
         }
     }

@@ -34,6 +34,8 @@ RestrictAddressFamilies=AF_UNIX AF_NETLINK
 MemoryDenyWriteExecute=yes
 # the stored battery charge limit
 ReadWritePaths=-/etc/dudes-control-center
+# Created at start if it is missing (1.52.7): ReadWritePaths skips it then
+ConfigurationDirectory=dudes-control-center
 
 [Install]
 WantedBy=multi-user.target

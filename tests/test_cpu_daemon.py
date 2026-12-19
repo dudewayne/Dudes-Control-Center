@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fakesys import Checker, ask, connect, make_sysfs, read_khz, wr  # noqa: E402
 
 base, daemon = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+cli = os.path.abspath(sys.argv[3])
 os.chdir(base)
 NCPU = 24
 check = Checker()
@@ -365,6 +366,88 @@ finally:
         if p.poll() is None:
             p.kill()
 check(open("m-save/logs/CPU_DAEMON.log").read().count("Mode (start)") == 1, "the mode is logged once, the later check finds it set")
+
+# --- Hybrid CPU, no profile saved yet; limits set by hand; the CLI (1.52.7) ---
+hyb = os.path.join(base, "hybrid")
+os.makedirs(hyb + "/cfg")
+os.makedirs(hyb + "/logs")
+make_sysfs(hyb + "/sys", 4)
+for cpu in (2, 3):                       # efficiency cores: end at 4.3 GHz
+    wr(f"{hyb}/sys/cpu{cpu}/cpufreq/cpuinfo_max_freq", 4300000)
+    wr(f"{hyb}/sys/cpu{cpu}/cpufreq/scaling_max_freq", 4300000)
+json.dump({"version": "1.0"}, open(hyb + "/cfg/profiles.json", "w"))
+hp = subprocess.Popen([daemon, "--foreground"], cwd=hyb, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def kmax():
+    return [read_khz("sys", c, "scaling_max_freq") for c in range(4)]
+
+
+def kmin():
+    return [read_khz("sys", c, "scaling_min_freq") for c in range(4)]
+
+
+def run_cli(*args):
+    return subprocess.run([cli, *args], capture_output=True, text=True, timeout=10)
+
+
+try:
+    os.chdir(hyb)
+    h = connect("cpu.sock", timeout=5)
+    ask(h, "SET_HARD_LIMIT|5000000000")
+    time.sleep(6)
+    check(kmax() == [5000000, 5000000, 4300000, 4300000], f"hybrid CPU: every core gets at most what it can do ({kmax()})")
+    n = open("logs/CPU_DAEMON.log").read().count("[ENFORCE]")
+    r = ask(h, "CREATE_CUSTOM_PROFILE|First|performance")
+    check(r.startswith("OK") and "[*]" not in ask(h, "LIST_CUSTOM_PROFILES"), "the first profile created is not active yet")
+    time.sleep(5.5)
+    check(open("logs/CPU_DAEMON.log").read().count("[ENFORCE]") == n, "nothing to do for the periodic check: nothing written or logged")
+
+    check(ask(h, "SET_MAX_FREQ|2.5GHz").startswith("OK Max") and ask(h, "SET_MIN_FREQ|1.2GHz").startswith("OK Min"), "limits set by hand")
+    time.sleep(6)
+    check(kmax() == [2500000] * 4 and kmin() == [1200000] * 4, f"limits set by hand stay ({kmax()}, {kmin()})")
+    r = ask(h, "SET_MAX_FREQ|5.2GHz")
+    check("5.00 GHz (hard limit)" in r and kmax()[0] == 5000000, "a maximum above the hard limit is capped, and the answer says so")
+    check(ask(h, "SET_MAX_FREQ|1MHz").startswith("ERROR"), "a maximum below what the cores can do is refused")
+    ask(h, "SET_MAX_FREQ|2.5GHz")
+    ask(h, "SAVE_CUSTOM_PROFILE|0|performance|0|" + ",".join(["800000000,3000000000"] * 4))
+    ask(h, "APPLY_CUSTOM_PROFILE|0")
+    check(kmax() == [3000000] * 4 and kmin() == [800000] * 4, f"a profile applied: its limits count again ({kmax()}, {kmin()})")
+    ask(h, "CREATE_GOVERNOR|Slow|powersave|1GHz|2GHz")
+    ask(h, "APPLY_GOVERNOR|Slow")
+    time.sleep(6)
+    check(kmax() == [2000000] * 4 and kmin() == [1000000] * 4, "a governor policy's own frequencies stay")
+    ask(h, "APPLY_GOVERNOR|Performance")
+    check(kmax() == [3000000] * 4 and kmin() == [800000] * 4, "a policy without frequencies: the profile's again, at once")
+
+    ask(h, "DELETE_GOVERNOR|Power Save")
+    ask(h, "CREATE_GOVERNOR|New|powersave")
+    check("New (gov=powersave, epp=-" in ask(h, "LIST_GOVERNORS"), "a new policy does not inherit a deleted one's EPP")
+
+    # exit codes and checks of dcc-cpu-cli
+    check(run_cli().returncode == 0 and "CPU Cores: 4" in run_cli().stdout, "cli: status")
+    r = run_cli("--apply-profile", "0")
+    check(r.returncode == 0 and r.stdout.startswith("OK"), "cli: --apply-profile 0")
+    r = run_cli("--apply-profile", "7")
+    check(r.returncode != 0 and r.stderr.startswith("ERROR"), "cli: an index that does not exist: error exit code")
+    r = run_cli("--apply-profile", "abc")
+    check(r.returncode != 0 and "not a profile index" in r.stderr, "cli: --apply-profile abc does not apply profile 0")
+    check(run_cli("--governor", "performance").returncode == 0 and run_cli("--governor", "nope").returncode != 0,
+          "cli: --governor exit codes")
+    check(run_cli("--hard-limit", "4.5").returncode == 0 and run_cli("--hard-limit", "0.01").returncode != 0 and
+          run_cli("--hard-limit", "4.5x").returncode != 0, "cli: --hard-limit exit codes")
+    check("Hard Limit: 4.50 GHz" in run_cli("--hard-limit-get").stdout, "cli: --hard-limit-get")
+    h.close()
+    hp.send_signal(signal.SIGSTOP)
+    r = run_cli("--list-profiles")
+    hp.send_signal(signal.SIGCONT)
+    check(r.returncode != 0 and "No answer" in r.stderr, "cli: a daemon that hangs: error after 5 s, no endless wait")
+    hp.send_signal(signal.SIGTERM)
+    check(hp.wait(timeout=5) == 0, "clean exit")
+finally:
+    os.chdir(base)
+    if hp.poll() is None:
+        hp.kill()
 
 log = open("logs/CPU_DAEMON.log").read()
 check("SIGHUP: reloading configuration" in log, "SIGHUP reload runs in the main loop")

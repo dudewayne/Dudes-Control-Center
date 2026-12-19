@@ -121,8 +121,17 @@ typedef struct {
     /* Custom profiles (per-core frequency control, JSON storage) */
     CpuCustomProfile custom_profiles[MAX_CPU_CUSTOM_PROFILES];
     int num_custom_profiles;
-    int active_custom_profile_idx;  /* Index of currently active custom profile */
+    int active_custom_profile_idx;  /* Index of currently active custom profile, -1 = none */
+
+    /* Limits set by hand (SET_MIN_FREQ, SET_MAX_FREQ, a governor policy with
+     * frequencies): used instead of the active profile's until a profile is
+     * applied (1.52.7). 0 = none. */
+    uint64_t manual_min_hz;
+    uint64_t manual_max_hz;
 } CpuControlState;
+
+/* The highest frequency the core can run at, 0 = unknown */
+uint64_t cpu_hw_max_freq(int cpu_id);
 
 /* --- Function prototypes for CPU access --- */
 

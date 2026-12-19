@@ -343,7 +343,7 @@ CPU_DAEMON_DEPS = src/dcc-cpu-daemon.c src/dcc-cpu-common.c src/dcc-cpu-common.h
 
 TEST_BINS = $(TEST_BUILD)/test_fan_responses $(TEST_BUILD)/test_fan_safety \
             $(TEST_BUILD)/test_secure_allow $(TEST_BUILD)/test_secure_deny \
-            $(TEST_BUILD)/cpud_test $(TEST_BUILD)/test_gui_save $(TEST_BUILD)/kbdd_test $(TEST_BUILD)/kbdcli_test \
+            $(TEST_BUILD)/cpud_test $(TEST_BUILD)/test_gui_save $(TEST_BUILD)/kbdd_test $(TEST_BUILD)/kbdcli_test $(TEST_BUILD)/cpucli_test \
             $(TEST_BUILD)/test_paths $(TEST_BUILD)/test_fan_backend $(TEST_BUILD)/report_test \
             $(TEST_BUILD)/test_virt
 
@@ -390,12 +390,15 @@ $(TEST_BUILD)/cpud_test: $(CPU_DAEMON_DEPS) | $(TEST_BUILD)
 
 # The real keyboard daemon against a fake /sys/class/leds ("leds")
 # The keyboard CLI against the test daemon's socket "kbd.sock"
+$(TEST_BUILD)/cpucli_test: src/dcc-cpu-cli.c | $(TEST_BUILD)
+	$(CC) $(TEST_CFLAGS) -DCPU_SOCKET_PATH='"cpu.sock"' -o $@ src/dcc-cpu-cli.c
+
 $(TEST_BUILD)/kbdcli_test: src/dcc-kbd-cli.c | $(TEST_BUILD)
 	$(CC) $(TEST_CFLAGS) -DKBD_SOCKET_PATH='"kbd.sock"' -o $@ src/dcc-kbd-cli.c
 
 $(TEST_BUILD)/kbdd_test: $(KBD_DAEMON_DEPS) | $(TEST_BUILD)
 	$(CC) $(TEST_CFLAGS) -DDCC_VIRT_ROOT='"novm"' $(CJSON_CFLAGS) -DKBD_SOCKET_PATH='"kbd.sock"' -DKBD_LOG_DIR='"logs"' \
-	  -DKBD_LEDS_DIR='"leds"' -DKBD_STATE_DIR='"state"' -DMAIN_PROFILES_PATH='"cfg/profiles.json"' -DDCC_AUTH_GROUP='"$(TEST_GROUP)"' \
+	  -DKBD_LEDS_DIR='"leds"' -DKBD_STATE_DIR='"state"' -DKBD_RESCAN_SEC=3 -DMAIN_PROFILES_PATH='"cfg/profiles.json"' -DDCC_AUTH_GROUP='"$(TEST_GROUP)"' \
 	  -o $@ src/dcc-kbd-daemon.c src/dcc-kbd-common.c $(LOG_SRC) $(SECURE_SRC) $(CJSON_LIBS)
 
 $(TEST_BUILD)/test_gui_save: tests/test_gui_save.c src/dcc-gui.c $(GUI_PARTS) $(COMMON_SRC) $(REPORT_SRC) $(REPORT_HDR) $(LOG_SRC) $(LOG_HDR) | $(TEST_BUILD)

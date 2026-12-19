@@ -7,7 +7,7 @@
  *   ./dcc-cpu-cli                    - Show CPU status (default)
  *   ./dcc-cpu-cli --list-profiles    - List custom CPU profiles
  *   ./dcc-cpu-cli --apply-profile 0  - Apply custom profile by index
- *   ./dcc-cpu-cli --governor perf    - Set governor
+ *   ./dcc-cpu-cli --governor performance - Set governor
  *   ./dcc-cpu-cli --hard-limit 3.8   - Set hard limit (GHz)
  *   ./dcc-cpu-cli --hard-limit-get   - Get hard limit
  */
@@ -20,11 +20,15 @@
 #include <sys/un.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <poll.h>
 #include <stdint.h>
 #include <inttypes.h>
 
+#ifndef CPU_SOCKET_PATH   /* overridable for tests */
 #define CPU_SOCKET_PATH "/run/dcc-cpu.sock"
-#define CPU_BUFFER_SIZE 4096
+#endif
+#define CPU_BUFFER_SIZE 16384    /* the daemon's longest reply */
+#define REPLY_TIMEOUT_MS 5000
 #define PROGRAM_NAME "dcc-cpu-cli"
 
 /* --- Daemon socket communication --- */
@@ -56,28 +60,54 @@ static int connect_to_cpu_daemon(void) {
     return fd;
 }
 
+/* One command, one reply. The daemon ends every reply with a NUL byte; it may
+ * arrive in parts (1.52.7: one read() without a time limit before). */
 static const char *send_command(int fd, const char *cmd, char *response, size_t resp_size) {
     if (fd < 0) return NULL;
 
-    /* Send command */
     /* The daemon reads newline-terminated commands */
     char line[1024];
-    snprintf(line, sizeof(line), "%s\n", cmd);
-    ssize_t sent = write(fd, line, strlen(line));
-    if (sent < 0) {
+    int n = snprintf(line, sizeof(line), "%s\n", cmd);
+    if (n < 0 || (size_t)n >= sizeof line) {
+        fprintf(stderr, "Error: Command too long\n");
+        return NULL;
+    }
+    if (send(fd, line, (size_t)n, MSG_NOSIGNAL) != n) {
         fprintf(stderr, "Error: Failed to send command: %s\n", strerror(errno));
         return NULL;
     }
 
-    /* Read response */
-    ssize_t received = read(fd, response, resp_size - 1);
-    if (received < 0) {
-        fprintf(stderr, "Error: Failed to read response: %s\n", strerror(errno));
+    size_t got = 0;
+    while (got < resp_size - 1) {
+        struct pollfd p = { .fd = fd, .events = POLLIN };
+        int r = poll(&p, 1, REPLY_TIMEOUT_MS);
+        if (r < 0 && errno == EINTR) continue;
+        if (r <= 0) {
+            fprintf(stderr, "Error: No answer from the CPU daemon\n");
+            return NULL;
+        }
+        ssize_t k = read(fd, response + got, resp_size - 1 - got);
+        if (k < 0) {
+            fprintf(stderr, "Error: Failed to read response: %s\n", strerror(errno));
+            return NULL;
+        }
+        if (k == 0) break;                       /* closed, e.g. after "Permission denied" */
+        if (memchr(response + got, '\0', (size_t)k)) return response;
+        got += (size_t)k;
+    }
+    response[got] = '\0';
+    if (got == 0) {
+        fprintf(stderr, "Error: The CPU daemon closed the connection\n");
         return NULL;
     }
-
-    response[received] = '\0';
     return response;
+}
+
+/* Print the daemon's answer to a change; an error is the exit code as well */
+static int print_answer(const char *resp) {
+    int ok = strncmp(resp, "OK", 2) == 0;
+    fputs(resp, ok ? stdout : stderr);
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /* --- Mode implementations --- */
@@ -101,6 +131,7 @@ static int run_default_mode(int fd) {
     const char *resp = send_command(fd, "STATUS", response, sizeof(response));
     if (!resp) return EXIT_FAILURE;
 
+    if (!strncmp(resp, "ERROR", 5)) return print_answer(resp);
     printf("=== Dudes Control Center - CPU Status ===\n");
 
     const char *tmp = strstr(resp, "NUM_CPUS=");
@@ -169,8 +200,7 @@ static int run_battery_limit(int fd, const char *arg) {
     snprintf(cmd, sizeof cmd, "SET_BATTERY_LIMIT|%ld", pct);
     const char *resp = send_command(fd, cmd, response, sizeof response);
     if (!resp) return EXIT_FAILURE;
-    printf("%s", resp);
-    return strncmp(resp, "OK", 2) == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+    return print_answer(resp);
 }
 
 static int run_list_profiles(int fd) {
@@ -178,6 +208,7 @@ static int run_list_profiles(int fd) {
     const char *resp = send_command(fd, "LIST_CUSTOM_PROFILES", response, sizeof(response));
     if (!resp) return EXIT_FAILURE;
 
+    if (!strncmp(resp, "ERROR", 5)) return print_answer(resp);
     printf("=== Custom CPU Profiles ===\n");
     printf("%s", resp);
     return EXIT_SUCCESS;
@@ -191,8 +222,7 @@ static int run_apply_profile(int fd, int idx) {
     const char *resp = send_command(fd, cmd, response, sizeof(response));
     if (!resp) return EXIT_FAILURE;
 
-    printf("%s", resp);
-    return EXIT_SUCCESS;
+    return print_answer(resp);
 }
 
 static int run_set_governor(int fd, const char *governor) {
@@ -203,8 +233,7 @@ static int run_set_governor(int fd, const char *governor) {
     const char *resp = send_command(fd, cmd, response, sizeof(response));
     if (!resp) return EXIT_FAILURE;
 
-    printf("%s", resp);
-    return EXIT_SUCCESS;
+    return print_answer(resp);
 }
 
 static int run_set_hard_limit(int fd, double ghz) {
@@ -216,8 +245,7 @@ static int run_set_hard_limit(int fd, double ghz) {
     const char *resp = send_command(fd, cmd, response, sizeof(response));
     if (!resp) return EXIT_FAILURE;
 
-    printf("%s", resp);
-    return EXIT_SUCCESS;
+    return print_answer(resp);
 }
 
 /* Daemon log level (1.34.3): SET_LOG_LEVEL|<level>, GET_LOG_LEVEL */
@@ -243,7 +271,7 @@ static int run_get_hard_limit(int fd) {
         double ghz = (double)hz / 1000000000.0;
         printf("Hard Limit: %.2f GHz\n", ghz);
     } else {
-        printf("%s", resp);
+        return print_answer(resp);
     }
     return EXIT_SUCCESS;
 }
@@ -269,7 +297,7 @@ static void print_usage(void) {
     printf("  %s                     # Show current CPU status\n", PROGRAM_NAME);
     printf("  %s --list-profiles     # List all custom profiles\n", PROGRAM_NAME);
     printf("  %s --apply-profile 0   # Apply first custom profile\n", PROGRAM_NAME);
-    printf("  %s --governor perf     # Set performance governor\n", PROGRAM_NAME);
+    printf("  %s --governor performance  # Set performance governor\n", PROGRAM_NAME);
     printf("  %s --hard-limit 3.8    # Set hard limit to 3.8 GHz\n", PROGRAM_NAME);
     printf("  %s --hard-limit-get    # Show current hard limit\n", PROGRAM_NAME);
     printf("  %s --log-level DEBUG   # Log every command, also STATUS\n", PROGRAM_NAME);
@@ -314,8 +342,15 @@ int main(int argc, char *argv[]) {
                 close(fd);
                 return EXIT_FAILURE;
             }
-            int idx = atoi(argv[++i]);
-            int result = run_apply_profile(fd, idx);
+            const char *num = argv[++i];
+            char *end = NULL;
+            long idx = strtol(num, &end, 10);
+            if (end == num || *end || idx < 0 || idx > 9999) {
+                fprintf(stderr, "Error: '%s' is not a profile index (see --list-profiles)\n", num);
+                close(fd);
+                return EXIT_FAILURE;
+            }
+            int result = run_apply_profile(fd, (int)idx);
             close(fd);
             return result;
         }
@@ -339,8 +374,10 @@ int main(int argc, char *argv[]) {
                 close(fd);
                 return EXIT_FAILURE;
             }
-            double ghz = atof(argv[++i]);
-            if (ghz <= 0) {
+            const char *num = argv[++i];
+            char *end = NULL;
+            double ghz = strtod(num, &end);
+            if (end == num || *end || !(ghz > 0 && ghz < 1000)) {
                 fprintf(stderr, "Error: Hard limit must be a positive GHz value\n");
                 close(fd);
                 return EXIT_FAILURE;

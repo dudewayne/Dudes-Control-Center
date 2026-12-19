@@ -262,6 +262,7 @@ int main(int argc, char *argv[]) {
             snprintf(cmd, sizeof(cmd), "SET_LOG_LEVEL %s", level_arg);
             if (daemon_send_command(cmd, resp, sizeof(resp)) == 0) {
                 printf("%s", resp);
+                if (!strncmp(resp, "ERROR", 5)) return EXIT_FAILURE;
             } else {
                 fprintf(stderr, "Error: Failed to set log level\n");
                 return EXIT_FAILURE;
@@ -273,6 +274,7 @@ int main(int argc, char *argv[]) {
             char resp[256];
             if (daemon_send_command("GET_LOG_LEVEL", resp, sizeof(resp)) == 0) {
                 printf("%s", resp);
+                if (!strncmp(resp, "ERROR", 5)) return EXIT_FAILURE;
             } else {
                 fprintf(stderr, "Error: Failed to get log level\n");
                 return EXIT_FAILURE;

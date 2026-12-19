@@ -31,7 +31,10 @@
 #endif
 
 /* --- Global state --- */
-CpuControlState g_cpu_state = {0};
+/* No custom profile is active until one is applied or loaded as active
+ * (1.52.7: the index started at 0, so the first profile someone created
+ * counted as active and its limits were enforced) */
+CpuControlState g_cpu_state = { .active_custom_profile_idx = -1 };
 
 /* --- Runtime hard frequency limit (configurable) --- */
 static uint64_t g_hard_max_freq_hz = HARD_MAX_FREQ_HZ_DEFAULT;
@@ -206,6 +209,10 @@ static uint64_t sysfs_read_freq(int cpu_id, const char *filename) {
     fclose(fp);
 
     return val_khz * 1000;  /* sysfs reports in kHz, convert to Hz */
+}
+
+uint64_t cpu_hw_max_freq(int cpu_id) {
+    return sysfs_read_freq(cpu_id, "cpufreq/cpuinfo_max_freq");
 }
 
 /* Write text to a (sysfs) file. 1.50.1 and older ignored fclose(), which is
@@ -856,6 +863,16 @@ int set_all_cpus_max_freq(uint64_t freq_hz) {
     return (errors == 0) ? 0 : -1;
 }
 
+/* The active profile's limits count again. A minimum set by hand goes back to
+ * the core's own: a profile without a minimum would leave it in place. */
+static void manual_limits_clear(void) {
+    if (g_cpu_state.manual_min_hz) {
+        for (int i = 0; i < get_cpu_count() && i < MAX_CPUS; i++)
+            set_cpu_min_freq(i, sysfs_read_freq(i, "cpufreq/cpuinfo_min_freq"));
+    }
+    g_cpu_state.manual_min_hz = g_cpu_state.manual_max_hz = 0;
+}
+
 /* Clamp all CPUs to the current hard limit without increasing frequencies */
 int clamp_cpus_to_hard_limit(void) {
     uint64_t hard_limit = get_hard_max_freq_hz();
@@ -902,6 +919,7 @@ int cpu_profile_create(const char *name, CpuGovernor governor,
     }
 
     CpuProfile *p = &g_cpu_state.profiles[g_cpu_state.num_profiles];
+    memset(p, 0, sizeof *p);   /* the slot may hold a deleted policy (its EPP) */
     strncpy(p->name, name, CPU_PROFILE_NAME_MAX - 1);
     p->name[CPU_PROFILE_NAME_MAX - 1] = '\0';
     p->governor = governor;
@@ -936,10 +954,9 @@ int cpu_profile_delete(const char *name) {
     }
     g_cpu_state.num_profiles--;
 
-    /* Reset active index if needed */
-    if (g_cpu_state.active_profile_idx >= g_cpu_state.num_profiles) {
-        g_cpu_state.active_profile_idx = g_cpu_state.num_profiles - 1;
-    }
+    /* Keep the active index on the same policy; the active one deleted: none */
+    if (idx < g_cpu_state.active_profile_idx) g_cpu_state.active_profile_idx--;
+    else if (idx == g_cpu_state.active_profile_idx) g_cpu_state.active_profile_idx = -1;
 
     LOG_INFO("[CPU] Deleted profile '%s'", name);
     return 0;
@@ -960,6 +977,14 @@ int cpu_profile_apply(const char *name) {
         LOG_ERROR("[CPU] Failed to apply policy '%s'", name);
         return -1;
     }
+
+    /* The policy's own frequencies replace the active profile's until a
+     * profile is applied (1.52.7: the periodic check undid them within
+     * seconds). A policy without frequencies leaves the profile's. */
+    uint64_t hard = get_hard_max_freq_hz();
+    manual_limits_clear();
+    g_cpu_state.manual_min_hz = p->min_freq_hz < hard ? p->min_freq_hz : hard;
+    g_cpu_state.manual_max_hz = p->max_freq_hz < hard ? p->max_freq_hz : hard;
 
     /* Set min freq if specified */
     if (p->min_freq_hz > 0) {
@@ -1589,6 +1614,7 @@ int cpu_custom_profile_save_json(void) {
 int cpu_custom_profile_load_json(void) {
     /* Clear any existing profiles to avoid duplicates on reload/restart */
     g_cpu_state.num_custom_profiles = 0;
+    g_cpu_state.active_custom_profile_idx = -1;
 
     const char *path = get_main_profiles_path();
 
@@ -1730,6 +1756,10 @@ int cpu_custom_profile_load_json(void) {
         }
     }
 
+    if (g_cpu_state.active_custom_profile_idx < 0 ||
+        g_cpu_state.active_custom_profile_idx >= g_cpu_state.num_custom_profiles)
+        g_cpu_state.active_custom_profile_idx = -1;
+
     cJSON_Delete(root);
     LOG_INFO("[CPU] Loaded %d custom profiles from %s (cpu_freq_profiles section)",
              g_cpu_state.num_custom_profiles, path);
@@ -1742,6 +1772,8 @@ int cpu_custom_profile_apply(int idx) {
 
     CpuCustomProfile *p = &g_cpu_state.custom_profiles[idx];
     LOG_INFO("[CPU] Applying custom profile '%s' (index %d)", p->name, idx);
+
+    manual_limits_clear();
 
     /* Set governor (non-fatal: continue with frequencies even if governor fails).
      * A governor this system does not offer is replaced by the closest one. */
